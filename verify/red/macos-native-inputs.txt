@@ -1,0 +1,5 @@
+FAIL the bundle is missing a native URL scheme
+PASS the registered AppKit drop view accepts supported files and rejects mixed batches
+FAIL waiting for 1 occurrence(s) of POPOVER_CLOSED
+The drop view accepted files but swallowed the synthetic tray click before mouse events were forwarded.
+FAIL cold Launch Services file delivery

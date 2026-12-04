@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use objc2::{MainThreadMarker, rc::Retained};
 use objc2_app_kit::{
@@ -10,6 +10,8 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 thread_local! {
     static NATIVE_POPOVER: RefCell<Option<NativePopover>> = const { RefCell::new(None) };
+    static CONTENT_LOADED: Cell<bool> = const { Cell::new(false) };
+    static SHOW_PENDING: Cell<bool> = const { Cell::new(false) };
 }
 
 struct NativePopover {
@@ -40,11 +42,13 @@ pub fn install(window: WebviewWindow) -> Result<(), Box<dyn std::error::Error>> 
         controller.setView(&content);
         popover.setContentViewController(Some(&controller));
         popover.setBehavior(NSPopoverBehavior::Transient);
+        crate::macos_inputs::install_drop_target(window.app_handle(), &button);
         NATIVE_POPOVER.replace(Some(NativePopover {
             popover,
             button,
             was_shown_on_mouse_down: false,
         }));
+        show_pending(window.app_handle());
         Ok(())
     })??;
     Ok(())
@@ -92,15 +96,35 @@ pub fn show(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         NATIVE_POPOVER.with_borrow(|state| {
-            if let Some(state) = state {
+            if CONTENT_LOADED.get()
+                && let Some(state) = state
+            {
                 state.show(&handle);
+            } else {
+                // AppKit can ignore an early presentation before the webview is ready.
+                SHOW_PENDING.set(true);
             }
         });
     });
 }
 
+pub fn content_loaded(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        CONTENT_LOADED.set(true);
+        show_pending(&handle);
+    });
+}
+
+fn show_pending(app: &AppHandle) {
+    if CONTENT_LOADED.get() && SHOW_PENDING.replace(false) {
+        show(app);
+    }
+}
+
 pub fn close(app: &AppHandle) {
     let _ = app.run_on_main_thread(|| {
+        SHOW_PENDING.set(false);
         NATIVE_POPOVER.with_borrow(|state| {
             if let Some(state) = state {
                 state.popover.close();
@@ -130,6 +154,7 @@ pub fn tray_click(app: &AppHandle, button_state: MouseButtonState) {
                         state.was_shown_on_mouse_down = state.popover.isShown()
                     }
                     MouseButtonState::Up => {
+                        SHOW_PENDING.set(false);
                         if close_on_mouse_up(
                             &mut state.was_shown_on_mouse_down,
                             state.popover.isShown(),

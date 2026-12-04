@@ -41,6 +41,8 @@ Pass the same target triple to `node build-cli.mjs` and `tauri build --target` w
 
 The macOS package uses the existing native macOS app icon. Run `bash verify/macos-bundle-icon.sh "BUNDLE.app"` from the repository root with ImageMagick to compare the bundled icon with that artwork.
 
+macOS opens the popover when Finder reopens the running app or delivers a supported file or URL. The status item accepts APK, IPA, APP and GZ drags, and the package advertises APK, IPA and GZ as alternate document associations. To check Launch Services and the registered AppKit drag destination, build with the CLI bundle config and the additional config `{"productName":"Tray Link Input QA","identifier":"com.traylink.rust-input-qa"}`, then run `bash verify/macos-input-runtime.sh "Tray Link Input QA.app"` from the repository root. The check uses a temporary profile and a scratch copy of the QA bundle.
+
 For a signed update build on macOS, supply the updater public key in `plugins.updater.pubkey` through an additional Tauri build config and make the matching private key available to the Tauri CLI through `TAURI_SIGNING_PRIVATE_KEY`. Use `src-tauri/tauri.release.conf.json` alongside the key config to generate updater artifacts. For a universal archive, generate the manifest with `node build-updater-manifest.mjs VERSION ARCHIVE.app.tar.gz RELEASE_ASSET_BASE_URL > latest.json`. The release needs the archive and its matching `latest.json`. The app checks the signed channel before enabling the Install Update button.
 
 ## Linux and Windows packages

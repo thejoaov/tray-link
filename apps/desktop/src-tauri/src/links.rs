@@ -50,11 +50,15 @@ pub fn initial(app: &AppHandle) -> Option<String> {
 pub fn has_link(args: &[String]) -> bool {
     args.iter()
         .skip(1)
-        .any(|argument| Url::parse(argument).is_ok_and(|url| url.scheme() == SCHEME))
+        .any(|argument| Url::parse(argument).is_ok_and(|url| handles_scheme(url.scheme())))
+}
+
+fn handles_scheme(scheme: &str) -> bool {
+    scheme == SCHEME || (cfg!(target_os = "macos") && scheme == "expomenubar")
 }
 
 fn deliver(app: &AppHandle, url: Url) {
-    if url.scheme() != SCHEME {
+    if !handles_scheme(url.scheme()) {
         return;
     }
     if let Ok(mut current) = app.state::<InitialLink>().0.lock() {
@@ -177,6 +181,17 @@ fn normalize_expo_link(url: &Url) -> Option<Url> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_the_native_macos_scheme_available() {
+        let for_args = |url: &str| has_link(&["tray-link-desktop".into(), url.into()]);
+        assert!(for_args("tlink://exp.host/demo"));
+        assert_eq!(
+            for_args("expomenubar://exp.host/demo"),
+            cfg!(target_os = "macos")
+        );
+        assert!(!for_args("file:///tmp/build.apk"));
+    }
 
     #[test]
     fn preserves_the_expo_route_and_query_when_delivering_the_link() {

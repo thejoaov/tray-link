@@ -28,8 +28,8 @@ tauri = { version = "~2.13.0", features = ["tray-icon"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["NSApplication", "NSPopover", "NSScreen", "NSStatusBarButton", "NSStatusItem", "NSView", "NSViewController", "NSWindow"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["NSGeometry"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSApplication", "NSDragging", "NSEvent", "NSPasteboard", "NSPopover", "NSScreen", "NSStatusBarButton", "NSStatusItem", "NSView", "NSViewController", "NSWindow"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSGeometry", "NSNotification", "NSURL"] }
 plist = "1"
 tauri-plugin-updater = "2"
 

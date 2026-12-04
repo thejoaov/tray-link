@@ -10,6 +10,8 @@ mod icons;
 mod links;
 mod local_views;
 #[cfg(target_os = "macos")]
+mod macos_inputs;
+#[cfg(target_os = "macos")]
 mod macos_popover;
 mod popover;
 mod project_removal;
@@ -29,15 +31,17 @@ const MACOS_POPOVER_STYLE: &str = r#"
 "#;
 
 fn main() -> tauri::Result<()> {
-    let builder = tauri::Builder::default();
-    #[cfg(not(target_os = "macos"))]
-    let builder = builder.manage(tray::TrayBounds::default());
-    builder
-        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+    let builder =
+        tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, args, _| {
             if !args.iter().any(|arg| arg == "--autostart") && !links::has_link(&args) {
                 tray::show_popover(app, None);
             }
-        }))
+        }));
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.manage(tray::TrayBounds::default());
+    #[cfg(target_os = "macos")]
+    let builder = builder.plugin(macos_inputs::plugin());
+    builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(links::InitialLink::default())
@@ -111,7 +115,12 @@ fn main() -> tauri::Result<()> {
             #[cfg(target_os = "macos")]
             let builder = builder
                 .transparent(true)
-                .initialization_script(MACOS_POPOVER_STYLE);
+                .initialization_script(MACOS_POPOVER_STYLE)
+                .on_page_load(|window, payload| {
+                    if payload.event() == tauri::webview::PageLoadEvent::Finished {
+                        macos_popover::content_loaded(window.app_handle());
+                    }
+                });
             let popover = builder.build()?;
 
             #[cfg(target_os = "linux")]

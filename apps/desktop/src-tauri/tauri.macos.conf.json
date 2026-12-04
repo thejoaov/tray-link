@@ -1,5 +1,21 @@
 {
   "bundle": {
-    "icon": ["../../menu-bar/macos/TrayLink-macOS/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png"]
+    "icon": ["../../menu-bar/macos/TrayLink-macOS/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png"],
+    "fileAssociations": [
+      { "ext": ["apk"], "name": "APK", "role": "Viewer", "rank": "Alternate" },
+      { "ext": ["ipa"], "name": "IPA", "role": "Viewer", "rank": "Alternate" },
+      {
+        "ext": ["gz"],
+        "contentTypes": ["org.gnu.gnu-zip-archive"],
+        "name": "tar.gz",
+        "role": "Viewer",
+        "rank": "Alternate"
+      }
+    ]
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": ["tlink", "expomenubar"] }
+    }
   }
 }

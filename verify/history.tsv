@@ -81,3 +81,22 @@ ts	id	event	commit	hash	note	result
 2026-12-04T16:38:46Z	linux-sway-tray	run	no-commit	0642fa6a4c53aeea	exit 0, 7.3 s	holds
 2026-12-04T16:40:28Z	macos-bundle-icon	run	3e0e2c1	4f35ae14a61ccf4a	exit 0, 0.1 s	holds
 2026-12-04T16:40:29Z	macos-bundle-icon	sync	3e0e2c1	4f35ae14a61ccf4a	The pre-commit formatter collapsed the one-entry icon list. The packaged macOS pixels still match the native artwork exactly.	holds
+2026-12-04T16:50:29Z	desktop-links	run	8954bdd	1c0f10b600f56757	exit 0, 14 s	holds
+2026-12-04T16:50:43Z	desktop-links	sync	8954bdd	1c0f10b600f56757	macOS accepts its existing expomenubar alias. The Expo loopback URL and origin policy and the Linux and Windows schemes still pass.	holds
+2026-12-04T16:50:43Z	macos-popover-click	run	8954bdd	fcf46b0134b2b382	exit 0, 0.2 s	holds
+2026-12-04T16:50:43Z	macos-popover-click	sync	8954bdd	fcf46b0134b2b382	The new drop destination is a child of the status item pointer view. Its existing click-toggle transition passes.	holds
+2026-12-04T16:52:48Z	macos-native-inputs	add	8954bdd	d190a9e253b97d9d	macOS reopens the hidden popover for a Finder activation, supported file, or legacy URL and accepts complete native file drops while preserving the status item click.	unchecked
+2026-12-04T16:53:44Z	macos-native-inputs	run	8954bdd	4c47a20f6906d0b5	exit 1, 13.7 s	broken
+2026-12-04T16:54:32Z	macos-native-inputs	run	8954bdd	d056ef4e61b9fdba	exit 0, 4.2 s	holds
+2026-12-04T16:54:36Z	macos-native-inputs	sync	8954bdd	d056ef4e61b9fdba	Ran Launch Services and AppKit against the QA bundle. The dedicated pointer check observes both mouse selectors on the original status-item responder.	holds
+2026-12-04T16:55:12Z	macos-bundle-icon	run	8954bdd	c6a079797e81ee24	exit 0, 0.1 s	holds
+2026-12-04T16:55:12Z	macos-bundle-icon	sync	8954bdd	c6a079797e81ee24	The macOS bundle now declares legacy document and protocol associations. Pixel comparison of the packaged native icon still passes.	holds
+2026-12-04T16:55:24Z	linux-sway-tray	run	no-commit	1435554c8a052a12	exit 0, 7.3 s	holds
+2026-12-04T16:55:31Z	linux-sway-tray	sync	no-commit	1435554c8a052a12	Rechecked both Wayland paths after registering the macOS-only input plugin. Popover width, focus, dismissal and Settings passed.	holds
+2026-12-04T16:58:51Z	macos-native-inputs	amend	8954bdd	b4f82d9d74c5696a	was {"property":"macOS reopens the hidden popover for a Finder activation, supported file, or legacy URL and accepts complete native file drops while preserving the status item click.","covers":"apps/desktop/src-tauri/src/macos_inputs.rs,apps/desktop/src-tauri/tauri.macos.conf.json,verify/macos-input-runtime.sh,verify/macos-input-observer.m","command":"bash verify/macos-input-runtime.sh \"${TRAY_LINK_MACOS_INPUT_APP:?select the built macOS input QA app}\"","level":"sampled"} evidence: Launch Services delivered a file before startup completed, and the old popover never appeared. The verifier now covers cold as well as warm launch.	unchecked
+2026-12-04T17:00:31Z	macos-native-inputs	run	8954bdd	2dcb929723893a91	exit 0, 6.2 s	holds
+2026-12-04T17:00:37Z	macos-native-inputs	sync	8954bdd	2dcb929723893a91	The QA bundle passed launch file delivery and presentation both while running and when started by Launch Services. Reopen, the legacy URL, draggable native files, mixed-drop rejection and the existing pointer responder also passed.	holds
+2026-12-04T17:00:37Z	macos-popover-click	run	8954bdd	be43c2d3075619f4	exit 0, 16.3 s	holds
+2026-12-04T17:00:53Z	macos-popover-click	sync	8954bdd	be43c2d3075619f4	Cold requests wait for the embedded popover document. A status item press on an open transient popover still dismisses without reopening.	holds
+2026-12-04T17:01:14Z	linux-sway-tray	run	no-commit	c418ba8f6eb1c216	exit 0, 7.4 s	holds
+2026-12-04T17:01:21Z	linux-sway-tray	sync	no-commit	c418ba8f6eb1c216	The embedded popover completion callback is macOS-only. Rebuilt Linux and repeated the complete Waybar check on Wayland and Xwayland.	holds
