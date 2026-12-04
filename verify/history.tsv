@@ -173,3 +173,11 @@ ts	id	event	commit	hash	note	result
 2026-12-04T18:42:56Z	linux-tray-activation	sync	no-commit	01a781221002d85a	Current Linux release app passed Xfce real-click toggle, dismissal and Settings checks.	holds
 2026-12-04T18:42:57Z	linux-release-package	run	no-commit	c08c70caafd8f1fd	exit 0, 0.6 s	holds
 2026-12-04T18:42:58Z	linux-release-package	sync	no-commit	c08c70caafd8f1fd	The rebuilt Debian package preserves the prior Node entry point and delegates to the private Rust CLI with the same installed profile.	holds
+2026-12-04T18:44:01Z	cli-installer	run	df5dcb4	d3e515e82d1cec9f	exit 0, 0.5 s	holds
+2026-12-04T18:44:02Z	cli-installer	sync	df5dcb4	d3e515e82d1cec9f	Passed with the current Cargo CLI build and freshly packaged universal macOS app.	holds
+2026-12-04T18:44:02Z	macos-universal-bundle	run	df5dcb4	2411027088e40577	exit 0, 0 s	holds
+2026-12-04T18:44:02Z	macos-universal-bundle	sync	df5dcb4	2411027088e40577	Passed with the current Cargo CLI build and freshly packaged universal macOS app.	holds
+2026-12-04T18:44:02Z	macos-installed-bundle	run	df5dcb4	10e468f390305bfa	exit 0, 0.1 s	holds
+2026-12-04T18:44:02Z	macos-installed-bundle	sync	df5dcb4	10e468f390305bfa	Passed with the current Cargo CLI build and freshly packaged universal macOS app.	holds
+2026-12-04T18:44:12Z	linux-package-private-cli	run	no-commit	54a83afc1114098a	exit 0, 0.3 s	holds
+2026-12-04T18:44:13Z	linux-package-private-cli	sync	no-commit	54a83afc1114098a	The preview still keeps its CLI private. Only the installed-profile resource map adds the legacy entry point.	holds
