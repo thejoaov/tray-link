@@ -4,6 +4,9 @@ version = "2.3.0"
 edition = "2024"
 publish = false
 
+[features]
+installed-profile = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

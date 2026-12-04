@@ -45,7 +45,22 @@ The macOS package uses the existing native macOS app icon. Run `bash verify/maco
 
 macOS opens the popover when Finder reopens the running app or delivers a supported file or URL. The status item accepts APK, IPA, APP and GZ drags, and the package advertises APK, IPA and GZ as alternate document associations. To check Launch Services and the registered AppKit drag destination, build with the CLI bundle config and the additional config `{"productName":"Tray Link Input QA","identifier":"com.traylink.rust-input-qa"}`, then run `bash verify/macos-input-runtime.sh "Tray Link Input QA.app"` from the repository root. The check uses a temporary profile and a scratch copy of the QA bundle.
 
-For a signed update build on macOS, supply the updater public key in `plugins.updater.pubkey` through an additional Tauri build config and make the matching private key available to the Tauri CLI through `TAURI_SIGNING_PRIVATE_KEY`. Use `src-tauri/tauri.release.conf.json` alongside the key config to generate updater artifacts. For a universal archive, generate the manifest with `node build-updater-manifest.mjs VERSION ARCHIVE.app.tar.gz RELEASE_ASSET_BASE_URL > latest.json`. The release needs the archive and its matching `latest.json`. The app checks the signed channel before enabling the Install Update button.
+## macOS distribution
+
+The macOS distribution profile keeps the `dev.expo.traylink` bundle identifier and opens the existing `TrayLink/config.json` directly from the desktop and CLI. The native installer and Homebrew can keep using `Contents/Resources/tlink-arm64` and `Contents/Resources/tlink-x64`. Both paths delegate to the bundled universal command.
+
+Build the distribution bundle from `apps/desktop`.
+
+```sh
+node build-cli.mjs universal-apple-darwin --installed-profile
+npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --target universal-apple-darwin --bundles app --config src-tauri/tauri.installed.conf.json
+```
+
+Run `bash verify/macos-installed-bundle.sh "BUNDLE.app"` from the repository root to test the original bundle identity, both CLI paths and invocation through an external symlink. Use `TRAY_LINK_PREVIEW_CONFIG_DIR` for scratch data when testing the distribution bundle.
+
+The **Build (Manual)** workflow also accepts `build-macos-rust` and uploads this bundle as `Tray-Link-macOS-universal.zip` under the `macos-rust-distribution-candidate` artifact.
+
+For signed macOS updates, add `src-tauri/tauri.release.conf.json` and a config containing `plugins.updater.pubkey` to the distribution build. Make the matching private key available to the Tauri CLI through `TAURI_SIGNING_PRIVATE_KEY`. For a universal archive, generate the manifest with `node build-updater-manifest.mjs VERSION ARCHIVE.app.tar.gz RELEASE_ASSET_BASE_URL > latest.json`. The release needs the archive and its matching `latest.json`. The app checks the signed channel before enabling the Install Update button.
 
 ## Linux and Windows packages
 
@@ -82,6 +97,8 @@ Run `bash verify/linux-sway-tray.sh APP_BINARY wayland` and repeat with `xwaylan
 On Linux, `python3 verify/project-removal-ui.py apps/desktop/src-tauri/target/debug/tray-link-desktop` exercises the application with WebKitWebDriver and a temporary profile. Build the preview first and run the check in a graphical session with `tauri-driver` and `WebKitWebDriver` on PATH. It covers favorites, editor launch and recent history, tag editing, collapsing groups, search, pointer reordering and the four removal scenarios.
 
 Pass `--upgrade-cli apps/cli-rust/target/debug/tlink-preview` to start that test with a previous profile and check that the CLI sees subsequent changes made in the app. Run `python3 verify/preview-upgrade.py CLI_BINARY` to check CLI-first startup, concurrent writes and `tlink migrate --dry-run`. Add `--desktop APP_BINARY` to also check desktop startup in an empty profile.
+
+The same WebDriver check accepts `--installed-cli CLI_BINARY` to test that the app and CLI work directly in the established `TrayLink` directory. Build both binaries with `--features installed-profile` for that check.
 
 ## Parity status
 

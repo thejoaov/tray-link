@@ -26,6 +26,11 @@ on:
         required: false
         default: true
         type: boolean
+      build-macos-rust:
+        description: "Build the macOS Rust distribution candidate"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   build:
@@ -36,3 +41,44 @@ jobs:
       build-macos-electron: ${{ inputs.build-macos-electron }}
       build-macos-native: ${{ inputs.build-macos-native }}
     secrets: inherit
+
+  build-macos-rust:
+    if: inputs.build-macos-rust
+    runs-on: macos-15
+    permissions:
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust targets
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-apple-darwin --target x86_64-apple-darwin
+
+      - name: Build the Rust app and CLI
+        working-directory: apps/desktop
+        run: |
+          node build-cli.mjs universal-apple-darwin --installed-profile
+          npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build \
+            --target universal-apple-darwin --bundles app --config src-tauri/tauri.installed.conf.json
+
+      - name: Verify and archive the Mac bundle
+        run: |
+          set -euo pipefail
+          bundle="apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/Tray Link.app"
+          codesign --force --sign - "$bundle/Contents/MacOS/tlink"
+          codesign --force --sign - "$bundle"
+          codesign --verify --deep --strict "$bundle"
+          bash verify/macos-installed-bundle.sh "$bundle"
+          mkdir -p artifacts
+          ditto -c -k --sequesterRsrc --keepParent "$bundle" artifacts/Tray-Link-macOS-universal.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-rust-distribution-candidate
+          path: artifacts/Tray-Link-macOS-universal.zip
+          if-no-files-found: error

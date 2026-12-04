@@ -39,10 +39,13 @@ ELEMENT = "element-6066-11e4-a52e-4f735466cecf"
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("app_binary", type=Path)
-parser.add_argument("--upgrade-cli", type=Path)
+profiles = parser.add_mutually_exclusive_group()
+profiles.add_argument("--upgrade-cli", type=Path)
+profiles.add_argument("--installed-cli", type=Path)
 args = parser.parse_args()
 app_path = str(args.app_binary.resolve(strict=True))
-upgrade_cli = args.upgrade_cli.resolve(strict=True) if args.upgrade_cli else None
+cli_option = args.upgrade_cli or args.installed_cli
+cli = cli_option.resolve(strict=True) if cli_option else None
 
 with tempfile.TemporaryDirectory() as temporary:
     folder = Path(temporary)
@@ -75,13 +78,14 @@ with tempfile.TemporaryDirectory() as temporary:
     }
     env = dict(os.environ, WEBKIT_DISABLE_DMABUF_RENDERER="1")
     env.pop("TRAY_LINK_PREVIEW_UPGRADE_SOURCE_DIR", None)
-    if upgrade_cli:
+    if cli:
         # Use the normal Linux configuration paths inside an isolated XDG profile.
         env.pop("TRAY_LINK_PREVIEW_CONFIG_DIR", None)
         env["XDG_CONFIG_HOME"] = str(profile)
         previous = profile / "TrayLink" / "config.json"
         previous.parent.mkdir()
-        config = profile / "com.traylink.rust-preview" / "config.json"
+        preview_config = profile / "com.traylink.rust-preview" / "config.json"
+        config = previous if args.installed_cli else preview_config
         initial["future-preference"] = {"kept": True}
         source_bytes = json.dumps({
             "projects": json.dumps(initial["projects"]),
@@ -169,12 +173,15 @@ with tempfile.TemporaryDirectory() as temporary:
         popover()
         wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 4)
         wait_for(lambda: body_has("Recents"))
-        if upgrade_cli:
+        if cli:
             assert names() == list(paths)
-            cli_list = subprocess.check_output([upgrade_cli, "list"], env=env, text=True)
+            cli_list = subprocess.check_output([cli, "list"], env=env, text=True)
             assert all(name in cli_list for name in paths)
-            assert previous.read_bytes() == source_bytes
-            print("PASS the desktop seeded its normal profile and the CLI found the same projects", flush=True)
+            if args.upgrade_cli:
+                assert previous.read_bytes() == source_bytes
+            else:
+                assert not preview_config.exists(), "FAIL the installed app or CLI created a preview profile"
+            print("PASS the desktop and the CLI found the existing projects", flush=True)
         click('[data-row="smoke-1"] [aria-label="Mark as favorite"]')
         wait_for(lambda: project("Remove Registration").get("isFavorite") is True)
         click('[data-row="smoke-1"] [aria-label="Remove from favorites"]')
@@ -287,13 +294,18 @@ with tempfile.TemporaryDirectory() as temporary:
         print("PASS direct registration removal with confirmation disabled", flush=True)
         error_log = json.loads(config.read_text()).get("error-log", [])
         assert "project-list:build-view" not in json.dumps(error_log)
-        if upgrade_cli:
-            cli_list = subprocess.check_output([upgrade_cli, "list"], env=env, text=True)
+        if cli:
+            cli_list = subprocess.check_output([cli, "list"], env=env, text=True)
             assert "Cancel Removal" in cli_list
             assert all(name not in cli_list for name in paths if name != "Cancel Removal")
             assert json.loads(config.read_text())["future-preference"] == {"kept": True}
-            assert previous.read_bytes() == source_bytes
-            print("PASS the CLI observed desktop deletions and the original profile stayed intact", flush=True)
+            if args.installed_cli:
+                assert not preview_config.exists()
+                assert previous.read_bytes() != source_bytes
+                print("PASS the desktop and CLI kept using the installed TrayLink profile", flush=True)
+            else:
+                assert previous.read_bytes() == source_bytes
+                print("PASS the CLI observed desktop deletions and the original profile stayed intact", flush=True)
     finally:
         if root:
             try:

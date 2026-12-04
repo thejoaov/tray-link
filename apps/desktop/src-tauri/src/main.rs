@@ -3,7 +3,7 @@
 #[cfg(not(target_os = "macos"))]
 use tauri::WindowEvent;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
-use tray_core::storage::Store;
+use tray_core::storage::{INSTALLED_PROFILE, Store};
 
 mod commands;
 mod icons;
@@ -62,9 +62,14 @@ fn main() -> tauri::Result<()> {
         .setup(|app| {
             app.manage(Store::open_preview(
                 || {
-                    app.path()
-                        .app_config_dir()
-                        .map_err(|error| error.to_string())
+                    if cfg!(feature = "installed-profile") {
+                        app.path()
+                            .config_dir()
+                            .map(|directory| directory.join(INSTALLED_PROFILE))
+                    } else {
+                        app.path().app_config_dir()
+                    }
+                    .map_err(|error| error.to_string())
                 },
                 true,
             )?);

@@ -1,0 +1,16 @@
+{
+  "identifier": "dev.expo.traylink",
+  "build": {
+    "features": ["installed-profile"]
+  },
+  "bundle": {
+    "active": true,
+    "externalBin": ["binaries/installed/tlink"],
+    "macOS": {
+      "files": {
+        "Resources/tlink-arm64": "../macos-tlink-compat.sh",
+        "Resources/tlink-x64": "../macos-tlink-compat.sh"
+      }
+    }
+  }
+}

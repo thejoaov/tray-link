@@ -7,7 +7,6 @@
   },
   "bundle": {
     "active": true,
-    "externalBin": ["binaries/tlink"],
     "createUpdaterArtifacts": true
   }
 }

@@ -5,18 +5,23 @@ import { fileURLToPath } from 'node:url'
 
 const desktop = dirname(fileURLToPath(import.meta.url))
 const cli = resolve(desktop, '../cli-rust')
-const triple = process.argv[2] ?? execFileSync('rustc', ['--print', 'host-tuple'], { encoding: 'utf8' }).trim()
+const [target, profile, ...extra] = process.argv.slice(2)
+if (extra.length || (profile && profile !== '--installed-profile')) {
+  throw new Error('Usage: node build-cli.mjs [TARGET [--installed-profile]]')
+}
+const triple = target ?? execFileSync('rustc', ['--print', 'host-tuple'], { encoding: 'utf8' }).trim()
 if (!/^[a-z0-9_]+(?:-[a-z0-9_]+)+$/.test(triple)) throw new Error(`Invalid Rust target: ${triple}`)
 
 const targetDirectory = join(cli, 'target')
-const binaries = join(desktop, 'src-tauri', 'binaries')
+const binaries = join(desktop, 'src-tauri', 'binaries', profile ? 'installed' : '')
+const features = profile ? ['--features', 'installed-profile'] : []
 const targets = triple === 'universal-apple-darwin' ? ['aarch64-apple-darwin', 'x86_64-apple-darwin'] : [triple]
 mkdirSync(binaries, { recursive: true })
 
 const sidecars = targets.map((target) => {
   execFileSync(
     'cargo',
-    ['build', '--locked', '--release', '--target', target, '--target-dir', targetDirectory, '--manifest-path', join(cli, 'Cargo.toml')],
+    ['build', '--locked', '--release', '--target', target, '--target-dir', targetDirectory, '--manifest-path', join(cli, 'Cargo.toml'), ...features],
     { stdio: 'inherit' },
   )
   const extension = target.split('-').includes('windows') ? '.exe' : ''
@@ -37,7 +42,7 @@ if (triple.split('-').includes('linux')) {
   const config = {
     bundle: {
       active: true,
-      resources: { [`binaries/tlink-${triple}`]: 'cli/tlink' },
+      resources: { [`binaries/${profile ? 'installed/' : ''}tlink-${triple}`]: 'cli/tlink' },
       linux: {
         deb: { depends: ['pkexec | policykit-1'] },
         rpm: { depends: ['polkit'] },

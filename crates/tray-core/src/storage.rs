@@ -5,6 +5,8 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+pub const INSTALLED_PROFILE: &str = "TrayLink";
+
 pub fn read_preview_legacy_config() -> Option<Value> {
     let path = PathBuf::from(std::env::var_os("TRAY_LINK_PREVIEW_LEGACY_DIR")?);
     if !path.is_absolute() {
@@ -40,7 +42,7 @@ impl Store {
                 }
                 // Both Electron and the native macOS app use this sibling directory.
                 None if override_directory.is_none() => {
-                    directory.parent().map(|base| base.join("TrayLink"))
+                    directory.parent().map(|base| base.join(INSTALLED_PROFILE))
                 }
                 None => None,
             };

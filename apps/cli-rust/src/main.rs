@@ -6,7 +6,7 @@ use path_clean::PathClean;
 use serde_json::{Map, Value, json};
 use std::path::PathBuf;
 use std::process::ExitCode;
-use tray_core::storage::Store;
+use tray_core::storage::{INSTALLED_PROFILE, Store};
 use uuid::Uuid;
 
 mod config;
@@ -72,8 +72,13 @@ fn run(cli: Cli) -> Result<String, String> {
     let dry_run = matches!(&cli.command, Command::Migrate { dry_run: true, .. });
     let store = Store::open_preview(
         || {
+            let profile = if cfg!(feature = "installed-profile") {
+                INSTALLED_PROFILE
+            } else {
+                "com.traylink.rust-preview"
+            };
             dirs::config_dir()
-                .map(|directory| directory.join("com.traylink.rust-preview"))
+                .map(|directory| directory.join(profile))
                 .ok_or_else(|| "Could not find the Tray Link config directory".into())
         },
         !dry_run,

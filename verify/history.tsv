@@ -116,3 +116,29 @@ ts	id	event	commit	hash	note	result
 2026-12-04T17:12:05Z	preview-profile-upgrade	sync	547c3e7	34c81e10ef9b3950	Repeated the CLI upgrade regression after improving the desktop test diagnostics.	holds
 2026-12-04T17:12:43Z	linux-sway-tray	run	no-commit	7b6d25d4845c0780	exit 0, 7.4 s	holds
 2026-12-04T17:12:50Z	linux-sway-tray	sync	no-commit	7b6d25d4845c0780	Tested the rebuilt desktop after adding profile adoption to startup. Both Wayland paths still passed.	holds
+2026-12-04T17:21:12Z	macos-installed-bundle	add	bf19cb4	a401f426c33605f4	The macOS distribution bundle preserves its identifier, both original CLI locations, and invocation from existing Homebrew or manual links.	unchecked
+2026-12-04T17:21:12Z	cli-projects	run	bf19cb4	b7fc942e730cd67e	exit 0, 8.3 s	holds
+2026-12-04T17:21:20Z	cli-projects	sync	bf19cb4	b7fc942e730cd67e	The preview mode kept its profile. All Rust Anything reference CLI cases were replayed after adding the optional installed mode.	holds
+2026-12-04T17:21:21Z	desktop-tool-forms	run	bf19cb4	ae2d1118146a37cc	exit 0, 5.4 s	holds
+2026-12-04T17:21:26Z	desktop-tool-forms	sync	bf19cb4	ae2d1118146a37cc	The canonical installed profile is named in the same store module. The existing custom tool tests still pass.	holds
+2026-12-04T17:21:26Z	project-removal	run	bf19cb4	5501df5b4b7e1773	exit 0, 0.3 s	holds
+2026-12-04T17:21:26Z	project-removal	sync	bf19cb4	5501df5b4b7e1773	The shared file lock and write behavior were unchanged. Both installed and preview removal checks passed.	holds
+2026-12-04T17:21:26Z	cli-installer	run	bf19cb4	e7816a9764b45414	exit 0, 0.2 s	holds
+2026-12-04T17:21:27Z	cli-installer	sync	bf19cb4	e7816a9764b45414	The build script generates installed sidecars in a separate directory. The existing CLI installer ownership tests pass.	holds
+2026-12-04T17:21:27Z	signed-updates	run	bf19cb4	e37d54e8de8b7f83	exit 0, 0.2 s	holds
+2026-12-04T17:21:27Z	signed-updates	sync	bf19cb4	e37d54e8de8b7f83	The update profile composes with the installed bundle profile. The same signing gate tests pass.	holds
+2026-12-04T17:21:27Z	preview-profile-upgrade	run	bf19cb4	a05e14dcb61f29ac	exit 0, 0.4 s	holds
+2026-12-04T17:21:28Z	preview-profile-upgrade	sync	bf19cb4	a05e14dcb61f29ac	The default preview still seeds its separate profile only once. The entire CLI upgrade test passed.	holds
+2026-12-04T17:22:11Z	macos-installed-bundle	run	bf19cb4	a401f426c33605f4	exit 0, 0.1 s	holds
+2026-12-04T17:22:12Z	macos-universal-bundle	run	bf19cb4	404d6cbea0f6d135	exit 0, 0 s	holds
+2026-12-04T17:22:12Z	macos-universal-bundle	sync	bf19cb4	404d6cbea0f6d135	Verified the existing preview package remains universal, and the newly built installed flavor has both architecture slices and preserves both legacy CLI paths.	holds
+2026-12-04T17:22:42Z	linux-installed-profile	add	bf19cb4	4e34ebe97340a7dc	In distribution mode, the desktop and CLI work directly in the old TrayLink profile, and the CLI observes changes made by the desktop there.	unchecked
+2026-12-04T17:22:42Z	macos-native-inputs	run	bf19cb4	315a555f6f54baff	exit 0, 7.1 s	holds
+2026-12-04T17:22:50Z	macos-native-inputs	sync	bf19cb4	315a555f6f54baff	The preview retains the per-app configuration path. Warm and cold file delivery passed with the rebuilt Mac QA preview.	holds
+2026-12-04T17:22:50Z	preview-profile-upgrade	run	bf19cb4	f6278b8cd008c3f9	exit 0, 0.5 s	holds
+2026-12-04T17:22:50Z	preview-profile-upgrade	sync	bf19cb4	f6278b8cd008c3f9	The default preview still copies the previous profile one time. The alternate installed-profile test preserves the existing path instead.	holds
+2026-12-04T17:23:44Z	linux-installed-profile	run	no-commit	4e34ebe97340a7dc	exit 0, 5.9 s	holds
+2026-12-04T17:23:50Z	linux-package-private-cli	run	no-commit	467fdffb77f8f13e	exit 0, 0.7 s	holds
+2026-12-04T17:23:50Z	linux-package-private-cli	sync	no-commit	467fdffb77f8f13e	Regenerated the default Linux sidecar and Debian package. The preview still carries the private tlink resource and the protocol handler.	holds
+2026-12-04T17:23:50Z	linux-sway-tray	run	no-commit	841c202382503d82	exit 0, 7.4 s	holds
+2026-12-04T17:23:58Z	linux-sway-tray	sync	no-commit	841c202382503d82	Retested both Sway backends with the rebuilt preview after adding the optional installed-profile build.	holds
