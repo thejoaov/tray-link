@@ -1,27 +1,18 @@
-use std::borrow::Cow;
 use std::path::Path;
-use std::sync::LazyLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use maud::{DOCTYPE, Markup, html};
+use maud::{Markup, html};
 use serde::Deserialize;
-use serde_json::{Value, json};
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use serde_json::json;
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tray_core::storage::Store;
 
-const FORM_QUERY: &str = "view=custom-tool";
-const PREFERENCES: &str = "user-preferences";
+use crate::local_views::{self, PREFERENCES, text};
+
 const ICON_EXTENSIONS: &[&str] = &[
     "app", "exe", "appimage", "desktop", "png", "ico", "icns", "apk", "ipa", "tar", "gzip",
 ];
-
-static TRANSLATIONS: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../../menu-bar/src/services/translations/tool-forms.json"
-    ))
-    .expect("tool form translations must be valid JSON")
-});
 
 #[derive(Clone, Copy)]
 pub enum ToolKind {
@@ -91,84 +82,42 @@ pub fn open(
     width: f64,
     height: f64,
 ) -> Result<WebviewWindow, String> {
-    let locale = locale(&app.state::<Store>());
+    let locale = current_locale(&app.state::<Store>());
     let title = text(locale, kind.fields().title);
-    let document = render(kind, locale).into_string().into_bytes();
-    WebviewWindowBuilder::new(
-        app,
-        label,
-        WebviewUrl::App(format!("index.html?{FORM_QUERY}").into()),
-    )
-    .on_navigation(|url| {
-        crate::is_local_renderer(url)
-            && matches!(url.path(), "/" | "/index.html")
-            && url.query() == Some(FORM_QUERY)
-    })
-    .on_web_resource_request(move |request, response| {
-        let uri = request.uri();
-        if matches!(uri.path(), "/" | "/index.html") && uri.query() == Some(FORM_QUERY) {
-            *response.body_mut() = Cow::Owned(document.clone());
-        }
-    })
-    .title(title)
-    .inner_size(width, height)
-    .resizable(false)
-    .build()
-    .map_err(|error| error.to_string())
+    local_views::open(app, label, title, (width, height), render(kind, locale))
 }
 
-fn locale(store: &Store) -> &'static str {
+fn current_locale(store: &Store) -> &'static str {
     let preferences = store.read().ok();
-    let value = preferences
-        .as_ref()
-        .and_then(|data| data.get(PREFERENCES))
-        .and_then(|data| data["locale"].as_str());
-    match value {
-        Some("pt") => "pt",
-        Some("es") => "es",
-        _ => "en",
-    }
-}
-
-fn text(locale: &str, key: &str) -> &'static str {
-    TRANSLATIONS[locale][key]
-        .as_str()
-        .or_else(|| TRANSLATIONS["en"][key].as_str())
-        .expect("tool form translation key must exist")
+    local_views::locale(preferences.as_ref().and_then(|data| data.get(PREFERENCES)))
 }
 
 fn render(kind: ToolKind, locale: &str) -> Markup {
     let fields = kind.fields();
-    html! {
-        (DOCTYPE)
-        html lang=(locale) {
-            head {
-                meta charset="UTF-8";
-                meta name="viewport" content="width=device-width, initial-scale=1";
-                title { (text(locale, fields.title)) }
-                link rel="stylesheet" href="./global.css";
-                link rel="stylesheet" href="./tool-form.css";
-                script src="./tool-form.js" defer {}
-            }
-            body {
-                form id="custom-tool" novalidate {
-                    h1 { (text(locale, fields.heading)) }
-                    @for ((name, label), example) in [
-                        ("name", "name"),
-                        ("binary", "binary"),
-                        ("command", "openCommandTemplate"),
-                        ("iconSource", "appIconSource"),
-                    ].into_iter().zip(fields.examples) {
-                        label for=(name) { (text(locale, label)) }
-                        input id=(name) name=(name) type="text" placeholder=(example) autocomplete="off" spellcheck="false";
-                    }
-                    button id="choose-icon" type="button" { (text(locale, "chooseAppIcon")) }
-                    button id="save-tool" type="submit" { (text(locale, fields.save)) }
-                    p id="tool-form-error" role="alert" hidden {}
-                }
-            }
+    let content = html! {
+    form id="custom-tool" novalidate {
+        h1 { (text(locale, fields.heading)) }
+        @for ((name, label), example) in [
+            ("name", "name"),
+            ("binary", "binary"),
+            ("command", "openCommandTemplate"),
+            ("iconSource", "appIconSource"),
+        ].into_iter().zip(fields.examples) {
+            label for=(name) { (text(locale, label)) }
+            input id=(name) name=(name) type="text" placeholder=(example) autocomplete="off" spellcheck="false";
         }
+        button id="choose-icon" type="button" { (text(locale, "chooseAppIcon")) }
+        button id="save-tool" type="submit" { (text(locale, fields.save)) }
+        p id="tool-form-error" role="alert" hidden {}
     }
+    };
+    local_views::document(
+        locale,
+        text(locale, fields.title),
+        "./tool-form.css",
+        "./tool-form.js",
+        content,
+    )
 }
 
 #[derive(Deserialize)]
@@ -248,7 +197,7 @@ pub async fn save_custom_tool(webview: WebviewWindow, draft: ToolDraft) -> Resul
         .duration_since(UNIX_EPOCH)
         .map_err(|error| error.to_string())?;
     if let Err(error) = save(&store, kind, draft, &now.as_millis().to_string()) {
-        let locale = locale(&store);
+        let locale = current_locale(&store);
         let message = match error {
             SaveError::Missing(field) => field.to_owned(),
             SaveError::InvalidIcon => text(locale, "invalidAppIcon").to_owned(),
@@ -276,6 +225,7 @@ pub async fn save_custom_tool(webview: WebviewWindow, draft: ToolDraft) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value;
 
     fn draft(name: &str, icon_source: &str) -> ToolDraft {
         ToolDraft {

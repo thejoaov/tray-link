@@ -1,8 +1,8 @@
+import desktopDialogs from './desktop-dialogs.json'
 import { en } from './en'
-import toolForms from './tool-forms.json'
 
 export const pt: typeof en = {
-  ...toolForms.pt,
+  ...desktopDialogs.pt,
   settings: 'Configurações',
   language: 'Idioma',
   defaultEditor: 'Editor padrão',
@@ -38,13 +38,7 @@ export const pt: typeof en = {
   noProjectsFound: 'Nenhum projeto encontrado.',
   clickToAddProject: 'Clique em + para adicionar um projeto.',
   adjustSearchOrAddProject: 'Tente outra busca ou adicione um novo projeto.',
-  removeProjectTitle: 'Remover projeto?',
-  deleteFilesFromDisk: 'Excluir arquivos do disco',
-  cancel: 'Cancelar',
-  remove: 'Remover',
   close: 'Fechar',
-  deleteFailed: 'Falha ao excluir',
-  couldNotDeleteFromDisk: 'Não foi possível excluir {{path}} do disco.',
   loading: 'Carregando...',
   settingsMenu: 'Configurações…',
   quit: 'Sair',

@@ -1,0 +1,3 @@
+Seeded defect in a temporary copy: changed the terminal form's preference key from customTerminals to customEditors.
+Ran the Rust tool form test saves_each_tool_in_its_own_list_and_preserves_other_preferences.
+FAIL  expected customTerminals[0].name to be "Example terminal" and found null.

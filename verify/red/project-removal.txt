@@ -1,0 +1,3 @@
+Seeded defect in a temporary copy: inverted the decision to remove files from disk.
+Ran the Rust test removing_a_registration_preserves_files_and_other_config.
+FAIL  reading the fixture file returned NotFound after removing only the registration.

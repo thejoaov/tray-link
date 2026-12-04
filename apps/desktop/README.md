@@ -1,6 +1,6 @@
 # Tray Link Rust preview
 
-This preview uses a Rust host with Tauri and the system WebView. The custom-tool forms render in Rust. The project popover and Settings still use the existing React Native Web renderer. The reference applications continue to ship through the existing release workflows.
+This preview uses a Rust host with Tauri and the system WebView. The custom-tool forms and project removal dialog render in Rust. The project popover and Settings still use the existing React Native Web renderer. The reference applications continue to ship through the existing release workflows.
 
 ## Run locally
 
@@ -28,12 +28,14 @@ npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --debug --bundles
 
 `bash verify/cli-projects.sh` builds the Rust CLI preview and replays cases recorded from the existing `tlink`. The cases compare output, exit codes and configuration file changes for all six top-level commands. The preview CLI requires `TRAY_LINK_PREVIEW_CONFIG_DIR`; use `TRAY_LINK_PREVIEW_LEGACY_DIR` to point at a directory containing a separate legacy fixture.
 
+On Linux, `python3 verify/project-removal-ui.py apps/desktop/src-tauri/target/debug/tray-link-desktop` exercises the application with WebKitWebDriver and a temporary profile. Build the preview first and run the check in a graphical session with `tauri-driver` and `WebKitWebDriver` on PATH. It covers cancellation, removing a registration, deleting a temporary directory and direct registration removal.
+
 ## Parity status
 
 | Surface | Evidence | Work remaining |
 | --- | --- | --- |
-| Tray and popover | Rust Anything gate passes for geometry. The macOS bundle opens the project list and Settings in WKWebView and uses AppKit popover material behind a transparent WKWebView. The desktop host passed an all-targets Cargo check in Linux ARM64. | Check click and focus behavior across screens, scales and platforms. The Linux preview opens via a tray menu item. |
+| Tray and popover | Rust Anything gate passes for geometry. The macOS bundle opens the project list and Settings in WKWebView and uses AppKit popover material behind a transparent WKWebView. The desktop host passed an all-targets Cargo check on Linux ARM64 and a cross-check for the Windows x64 GNU target. | Check click and focus behavior across screens, scales and platforms. The Linux preview opens via a tray menu item. |
 | Interface | Rust renders the editor, terminal and AI tool forms with shared translations and styles. On macOS, verified field validation, saving each tool, the native icon picker and the new editor appearing in Settings. Compared the English editor with the preceding renderer and checked the Portuguese AI form. | Port the remaining screens. Compare the full interface against Electron on Windows and Linux and against React Native macOS on macOS. |
-| Projects and preferences | Rust reads JSON and JSON-encoded legacy values from an isolated configuration. | Import and round-trip actual Electron and native macOS data in fixtures. Verify settings, ordering, recents, tags and favorites through the UI. |
-| Desktop integrations | Folder and tool launch commands, file pickers, fixture-based legacy import and Settings windows have Rust handlers. | Verify launches and legacy import per platform. Port deep links, launch on login, remaining platform icons and disk removal. |
+| Projects and preferences | Rust reads JSON and JSON-encoded legacy values from an isolated configuration. On macOS, verified confirmation, cancellation with disk deletion selected and removing a registration while preserving every fixture file. On Linux, WebDriver also verified disk deletion of a temporary fixture and direct removal with confirmation disabled. | Import and round-trip actual Electron and native macOS data in fixtures. Verify settings, ordering, recents, tags and favorites through the UI. |
+| Desktop integrations | Folder and tool launch commands, file pickers, fixture-based legacy import, project disk removal and Settings windows have Rust handlers. | Verify launches and legacy import per platform. Port deep links, launch on login and remaining platform icons. |
 | CLI and distributions | Rust Anything replays the CLI fixture cases against the Rust preview. | Check native terminal launches, interactive selection and remaining error cases. Port the updater and installer paths and validate the resulting artifacts. |

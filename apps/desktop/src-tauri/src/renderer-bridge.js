@@ -36,6 +36,7 @@
         ...methods('MenuBar', [
           'openPopover',
           'closePopover',
+          'requestProjectRemoval',
           'exitApp',
           'runCli',
           'showMultiOptionAlert',

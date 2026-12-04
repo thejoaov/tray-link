@@ -5,6 +5,8 @@ use tray_core::storage::Store;
 
 mod commands;
 mod icons;
+mod local_views;
+mod project_removal;
 mod tool_forms;
 mod tray;
 
@@ -26,10 +28,14 @@ fn main() -> tauri::Result<()> {
         }))
         .plugin(tauri_plugin_dialog::init())
         .manage(tray::TrayBounds::default())
+        .manage(local_views::Documents::default())
+        .manage(project_removal::PendingRemoval::default())
         .invoke_handler(tauri::generate_handler![
             commands::invoke_desktop,
             tool_forms::choose_tool_icon,
             tool_forms::save_custom_tool,
+            project_removal::confirm_project_removal,
+            project_removal::cancel_project_removal,
         ])
         .setup(|app| {
             let directory = match std::env::var_os("TRAY_LINK_PREVIEW_CONFIG_DIR") {
@@ -44,6 +50,7 @@ fn main() -> tauri::Result<()> {
             let builder =
                 WebviewWindowBuilder::new(app, POPOVER, WebviewUrl::App("index.html".into()))
                     .initialization_script(BRIDGE)
+                    .on_web_resource_request(local_views::responder(app.handle()))
                     .on_navigation(is_local_renderer)
                     .title("Tray Link")
                     .inner_size(380.0, 600.0)
@@ -102,6 +109,7 @@ fn open_window(
             WebviewUrl::App(format!("index.html?moduleName={module}").into()),
         )
         .initialization_script(BRIDGE)
+        .on_web_resource_request(local_views::responder(app))
         .on_navigation(is_local_renderer)
         .title(title)
         .inner_size(width, height)
@@ -129,7 +137,6 @@ fn window_label(module: &str) -> Result<&'static str, String> {
         "CustomEditorWindow" => Ok("custom-editor"),
         "CustomTerminalWindow" => Ok("custom-terminal"),
         "CustomAiToolWindow" => Ok("custom-ai-tool"),
-        "RemoveProjectWindow" => Ok("remove-project"),
         _ => Err(format!("Unknown Tray Link window: {module}")),
     }
 }

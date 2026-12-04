@@ -32,6 +32,10 @@ pub async fn invoke_desktop(
             tray::hide_popover(&app);
             Ok(Value::Null)
         }
+        ("MenuBar", "requestProjectRemoval") if webview.label() == POPOVER => {
+            crate::project_removal::request(&app, text(0)?)?;
+            Ok(Value::Null)
+        }
         ("MenuBar", "exitApp") => {
             app.exit(0);
             Ok(Value::Null)

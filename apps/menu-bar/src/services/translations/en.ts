@@ -1,7 +1,7 @@
-import toolForms from './tool-forms.json'
+import desktopDialogs from './desktop-dialogs.json'
 
 export const en = {
-  ...toolForms.en,
+  ...desktopDialogs.en,
   settings: 'Settings',
   language: 'Language',
   defaultEditor: 'Default editor',
@@ -37,13 +37,7 @@ export const en = {
   noProjectsFound: 'No projects found.',
   clickToAddProject: 'Click + to add a new project.',
   adjustSearchOrAddProject: 'Try another search or add a new project.',
-  removeProjectTitle: 'Remove project?',
-  deleteFilesFromDisk: 'Delete files from disk',
-  cancel: 'Cancel',
-  remove: 'Remove',
   close: 'Close',
-  deleteFailed: 'Delete failed',
-  couldNotDeleteFromDisk: 'Could not delete {{path}} from disk.',
   loading: 'Loading...',
   settingsMenu: 'Settings…',
   quit: 'Quit',

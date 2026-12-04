@@ -1,4 +1,4 @@
-import { EmitterSubscription } from 'react-native'
+import { EmitterSubscription, Platform } from 'react-native'
 
 import { DeviceEventEmitter } from '../modules/DeviceEventEmitter'
 
@@ -16,6 +16,22 @@ export type ConfirmProjectRemovePayload = {
 }
 
 const CONFIRM_PROJECT_REMOVE_EVENT = 'confirmProjectRemove'
+const PROJECT_REMOVED_EVENT = 'projectRemoved'
+
+type RemovalBridge = {
+  requestProjectRemoval?: (id: string) => Promise<void>
+}
+
+export const requestRustProjectRemoval = (id: string): Promise<void> | undefined => {
+  if (Platform.OS !== 'web') return undefined
+  const { requireElectronModule } = require('@tray-link/rn-electron-modules') as {
+    requireElectronModule: <T>(name: string) => T
+  }
+  return requireElectronModule<RemovalBridge>('MenuBar').requestProjectRemoval?.(id)
+}
+
+export const subscribeProjectRemoved = (listener: (id: string) => void): EmitterSubscription =>
+  DeviceEventEmitter.addListener(PROJECT_REMOVED_EVENT, listener)
 
 let pendingProjectRemove: PendingProjectRemove | null = null
 

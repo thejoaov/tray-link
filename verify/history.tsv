@@ -6,3 +6,12 @@ ts	id	event	commit	hash	note	result
 2026-12-04T13:42:08Z	cli-projects	run	956b6a0	6dd12696d7c223da	exit 0, 3.5 s	holds
 2026-12-04T13:54:41Z	tool-forms	add	71bd0c6	bd132f0590f814f8	Each valid custom tool is appended to the appropriate preference list without changing the other preferences, and an invalid draft is rejected before writing.	unchecked
 2026-12-04T13:54:57Z	tool-forms	run	71bd0c6	bd132f0590f814f8	exit 0, 12.1 s	holds
+2026-12-04T14:08:46Z	tool-forms	retire	e1eed8a		The translations moved to the shared desktop dialog module; desktop-tool-forms now covers the same property.	retired
+2026-12-04T14:08:46Z	desktop-tool-forms	add	e1eed8a	c598f72bbfab6133	Each valid custom tool is appended to its own preference list without changing the others, and an invalid draft is rejected before writing.	unchecked
+2026-12-04T14:08:46Z	project-removal	add	e1eed8a	71c7a1aea7a6038d	A removal updates only the selected project registration, touches disk only when explicitly selected, and preserves the configuration and unrelated paths.	unchecked
+2026-12-04T14:08:46Z	desktop-tool-forms	run	e1eed8a	c598f72bbfab6133	exit 0, 12.6 s	holds
+2026-12-04T14:08:59Z	project-removal	run	e1eed8a	71c7a1aea7a6038d	exit 0, 9.4 s	holds
+2026-12-04T14:14:07Z	desktop-tool-forms	run	e1eed8a	5a6465b93f3835d6	exit 0, 11.9 s	holds
+2026-12-04T14:14:24Z	desktop-tool-forms	sync	e1eed8a	5a6465b93f3835d6	Read the shared local document routing and duplicate-window guard. Each tool still validates and saves through the same Rust preference handler.	holds
+2026-12-04T14:14:24Z	project-removal	run	e1eed8a	78884ca00b23b197	exit 0, 0.4 s	holds
+2026-12-04T14:14:30Z	project-removal	sync	e1eed8a	78884ca00b23b197	Read the shared local document routing and duplicate-window guard. The Rust removal state still applies disk deletion only after the confirmed selection and keeps unrelated paths and preferences intact.	holds

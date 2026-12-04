@@ -17,7 +17,13 @@
     "invalidAppIcon": "Could not resolve an icon from the selected app.",
     "invalidEditor": "Invalid editor",
     "invalidTerminal": "Invalid terminal",
-    "invalidAiTool": "Invalid AI tool"
+    "invalidAiTool": "Invalid AI tool",
+    "removeProjectTitle": "Remove project?",
+    "deleteFilesFromDisk": "Delete files from disk",
+    "cancel": "Cancel",
+    "remove": "Remove",
+    "deleteFailed": "Delete failed",
+    "couldNotDeleteFromDisk": "Could not delete {{path}} from disk."
   },
   "pt": {
     "addCustomEditor": "Adicionar editor personalizado",
@@ -37,7 +43,13 @@
     "invalidAppIcon": "Não foi possível resolver um ícone do app selecionado.",
     "invalidEditor": "Editor inválido",
     "invalidTerminal": "Terminal inválido",
-    "invalidAiTool": "Ferramenta de IA inválida"
+    "invalidAiTool": "Ferramenta de IA inválida",
+    "removeProjectTitle": "Remover projeto?",
+    "deleteFilesFromDisk": "Excluir arquivos do disco",
+    "cancel": "Cancelar",
+    "remove": "Remover",
+    "deleteFailed": "Falha ao excluir",
+    "couldNotDeleteFromDisk": "Não foi possível excluir {{path}} do disco."
   },
   "es": {
     "addCustomEditor": "Agregar editor personalizado",
@@ -57,6 +69,12 @@
     "invalidAppIcon": "No se pudo resolver un icono de la app seleccionada.",
     "invalidEditor": "Editor inválido",
     "invalidTerminal": "Terminal inválido",
-    "invalidAiTool": "Herramienta de IA inválida"
+    "invalidAiTool": "Herramienta de IA inválida",
+    "removeProjectTitle": "¿Eliminar proyecto?",
+    "deleteFilesFromDisk": "Eliminar archivos del disco",
+    "cancel": "Cancelar",
+    "remove": "Eliminar",
+    "deleteFailed": "Error al eliminar",
+    "couldNotDeleteFromDisk": "No se pudo eliminar {{path}} del disco."
   }
 }

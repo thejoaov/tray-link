@@ -40,7 +40,12 @@ import {
   ToolOption,
 } from '../services/preferences'
 import { projectStore } from '../services/projectStore'
-import { setPendingProjectRemove, subscribeProjectRemoveConfirm } from '../services/removeProjectDialog'
+import {
+  requestRustProjectRemoval,
+  setPendingProjectRemove,
+  subscribeProjectRemoveConfirm,
+  subscribeProjectRemoved,
+} from '../services/removeProjectDialog'
 import { MAX_UI_HEIGHT, PROJECT_LIST_HEIGHT } from '../utils/constants'
 import { WindowsNavigator } from '../windows'
 import Footer from './Footer'
@@ -670,10 +675,16 @@ export const ProjectList = () => {
         })
       }
     })
+    const removedSubscription = subscribeProjectRemoved((id) => {
+      void loadProjects()
+      setContextMenuProjectId((current) => (current === id ? null : current))
+      setToolSelectionProjectId((current) => (current === id ? null : current))
+    })
 
     return () => {
       preferencesSubscription.remove()
       removeSubscription.remove()
+      removedSubscription.remove()
     }
   }, [loadProjects])
 
@@ -1421,6 +1432,14 @@ export const ProjectList = () => {
   }, [projectSortMode, t])
 
   const handleRequestRemove = (project: Project) => {
+    const rustRemoval = requestRustProjectRemoval(project.id)
+    if (rustRemoval) {
+      rustRemoval.catch((error) => {
+        void logError('project-list:requestRustProjectRemoval', error, { projectId: project.id })
+      })
+      return
+    }
+
     if (!preferences.requireProjectDeletionConfirmation && !preferences.removeFromDiskByDefault) {
       executeProjectRemoval({
         id: project.id,
