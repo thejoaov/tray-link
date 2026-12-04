@@ -98,12 +98,14 @@ pub async fn settings_view(
 ) -> Result<view::Fragment, String> {
     require_settings(&window)?;
     let config = store.read()?;
-    let source = legacy::read(window.app_handle());
+    let app = window.app_handle();
+    let source = legacy::read(app);
     let rendered = view::render(
         &config,
         legacy::count(source.as_ref()),
-        cli::status(window.app_handle(), &config),
-        updates::configured(window.app_handle()),
+        cli::status(app, &config),
+        &app.package_info().version.to_string(),
+        updates::configured(app),
     )?;
     window
         .set_title(view::text(rendered.language, "settings"))

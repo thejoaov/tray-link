@@ -184,7 +184,11 @@ pub async fn popover_action(
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) fn cache_release(store: &Store, release: Option<&Value>) -> Result<(), String> {
+pub(crate) fn cache_release(
+    store: &Store,
+    release: Option<&Value>,
+    current_version: &str,
+) -> Result<(), String> {
     let latest = release.and_then(|release| {
         let has_asset = release["assets"].as_array()?.iter().any(|asset| {
             asset["name"].as_str().is_some_and(|name| {
@@ -203,7 +207,7 @@ pub(crate) fn cache_release(store: &Store, release: Option<&Value>) -> Result<()
             .as_str()
             .filter(|value| !value.is_empty())
             .or_else(|| release["name"].as_str())
-            .unwrap_or(env!("CARGO_PKG_VERSION"));
+            .unwrap_or(current_version);
         let lower = version.to_ascii_lowercase();
         let version = if lower.starts_with("tray-link-v") {
             &version[11..]

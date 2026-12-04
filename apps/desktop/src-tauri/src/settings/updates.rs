@@ -53,7 +53,7 @@ mod macos {
         release: Option<&Value>,
     ) -> Result<(), String> {
         if !configured(app) {
-            crate::popover::cache_release(store, release)?;
+            crate::popover::cache_release(store, release, &app.package_info().version.to_string())?;
             notify_settings(app)?;
         }
         Ok(())

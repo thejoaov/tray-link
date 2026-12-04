@@ -142,3 +142,11 @@ ts	id	event	commit	hash	note	result
 2026-12-04T17:23:50Z	linux-package-private-cli	sync	no-commit	467fdffb77f8f13e	Regenerated the default Linux sidecar and Debian package. The preview still carries the private tlink resource and the protocol handler.	holds
 2026-12-04T17:23:50Z	linux-sway-tray	run	no-commit	841c202382503d82	exit 0, 7.4 s	holds
 2026-12-04T17:23:58Z	linux-sway-tray	sync	no-commit	841c202382503d82	Retested both Sway backends with the rebuilt preview after adding the optional installed-profile build.	holds
+2026-12-04T17:39:15Z	desktop-release-version	add	9977fea	3f230e1709811814	The Rust app takes its version from the repository package.json and Settings shows the running bundle version.	unchecked
+2026-12-04T17:40:54Z	desktop-release-version	run	9977fea	3f230e1709811814	exit 0, 2.5 s	holds
+2026-12-04T17:41:10Z	desktop-settings	run	9977fea	6070c37613468c50	exit 0, 0.4 s	holds
+2026-12-04T17:41:10Z	desktop-settings	sync	9977fea	6070c37613468c50	Settings renders the running package version while keeping preference writes and tag behavior. The isolated confirmation mutation failed.	holds
+2026-12-04T17:41:10Z	signed-updates	run	9977fea	1a3a8acccd3a5d40	exit 0, 0.2 s	holds
+2026-12-04T17:41:10Z	signed-updates	sync	9977fea	1a3a8acccd3a5d40	Settings displays the running package version and still requires a signing key. The isolated unsigned-button mutation failed.	holds
+2026-12-04T17:41:10Z	desktop-links	run	9977fea	acd35efd488f4213	exit 0, 0.2 s	holds
+2026-12-04T17:41:11Z	desktop-links	sync	9977fea	acd35efd488f4213	The Tauri config reads the repository version. Origins and schemes are unchanged, and the isolated mutation dropping query parameters failed.	holds

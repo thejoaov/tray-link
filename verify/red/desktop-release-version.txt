@@ -1,0 +1,7 @@
+FAIL A hardcoded Tauri version stays fixed when the repository release version changes.
+
+Baseline check on the hardcoded `2.3.0` in `tauri.conf.json`:
+
+test settings::view::tests::desktop_uses_the_repository_release_version ... FAILED
+Tauri version must read the repository package.json: No such file or directory
+test result: FAILED. 0 passed; 1 failed

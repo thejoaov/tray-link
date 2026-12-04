@@ -83,6 +83,7 @@ pub fn render(
     config: &Map<String, Value>,
     legacy_count: usize,
     cli_status: cli::Status,
+    current_version: &str,
     signed_updates: bool,
 ) -> Result<Fragment, String> {
     let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
@@ -172,7 +173,7 @@ pub fn render(
             }
         }
         (cli_section(language, prefs, cli_status))
-        (updates_section(language, config, signed_updates))
+        (updates_section(language, config, current_version, signed_updates))
         section {
             h2 { (t("advanced")) }
             div class="card" {
@@ -242,7 +243,12 @@ fn cli_section(language: &str, prefs: &Value, status: cli::Status) -> Markup {
     }
 }
 
-fn updates_section(language: &str, config: &Map<String, Value>, signed: bool) -> Markup {
+fn updates_section(
+    language: &str,
+    config: &Map<String, Value>,
+    current_version: &str,
+    signed: bool,
+) -> Markup {
     let t = |key| text(language, key);
     let updater = config.get("app-updater-state").unwrap_or(&Value::Null);
     let available = super::updates::signed_version(updater, signed);
@@ -255,7 +261,7 @@ fn updates_section(language: &str, config: &Map<String, Value>, signed: bool) ->
                 div class="row" {
                     span class="item-text" {
                         (t("currentVersion"))
-                        small { (env!("CARGO_PKG_VERSION")) }
+                        small { (current_version) }
                     }
                 }
                 div class="row" {
@@ -365,6 +371,21 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn desktop_uses_the_repository_release_version() {
+        let config: Value = serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
+        let crate_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let repository_version = crate_dir
+            .join("../../../package.json")
+            .canonicalize()
+            .unwrap();
+        let version_source = crate_dir
+            .join(config["version"].as_str().unwrap())
+            .canonicalize()
+            .expect("Tauri version must read the repository package.json");
+        assert_eq!(version_source, repository_version);
+    }
+
+    #[test]
     fn renders_saved_locale_and_preferences_without_interpreting_project_html() {
         let config = json!({
             "user-preferences":{"locale":"pt","removeFromDiskByDefault":true},
@@ -374,6 +395,7 @@ mod tests {
             config.as_object().unwrap(),
             0,
             cli::Status::default(),
+            "2.2.9",
             false,
         )
         .unwrap();
@@ -386,15 +408,16 @@ mod tests {
                 .contains("class=\"switch\" checked disabled")
         );
         assert!(fragment.content.contains("data-color=\"#fff\""));
+        assert!(fragment.content.contains("<small>2.2.9</small>"));
     }
 
     #[test]
     fn requires_a_signed_release_channel_before_enabling_update_installation() {
         let config = json!({"app-updater-state":{"signedVersion":"2.4.0"}});
         let config = config.as_object().unwrap();
-        let preview = updates_section("en", config, false).into_string();
+        let preview = updates_section("en", config, "2.2.9", false).into_string();
         assert!(preview.contains("data-action=\"installUpdate\" disabled"));
-        let release = updates_section("en", config, true).into_string();
+        let release = updates_section("en", config, "2.2.9", true).into_string();
         assert!(!release.contains("data-action=\"installUpdate\" disabled"));
         assert!(release.contains("Version 2.4.0 is available"));
     }
