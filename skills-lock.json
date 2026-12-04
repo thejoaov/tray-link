@@ -13,12 +13,6 @@
       "skillPath": "skills/draft-first-approval/SKILL.md",
       "computedHash": "a15a060a698e70eb41d14dcc5341256cb13319978b4fe0b05fbb22c067fb3ca2"
     },
-    "electron-tray-app": {
-      "source": "thejoaov/skills",
-      "sourceType": "github",
-      "skillPath": "skills/electron-tray-app/SKILL.md",
-      "computedHash": "9266d16ed10b5a2429694106b0e2e594e8d5dfcc81ea7f26fb57d14f0c7105a9"
-    },
     "feature-management": {
       "source": "thejoaov/skills",
       "sourceType": "github",

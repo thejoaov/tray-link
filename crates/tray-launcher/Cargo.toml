@@ -1,0 +1,5 @@
+[package]
+name = "tray-launcher"
+version = "2.3.0"
+edition = "2024"
+publish = false

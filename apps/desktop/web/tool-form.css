@@ -1,0 +1,77 @@
+body {
+  margin: 0;
+  color: var(--text-color);
+  font-family: system-ui, sans-serif;
+}
+
+form {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: max-content;
+  min-inline-size: min(100%, 247.5px);
+  max-inline-size: 100%;
+  padding: 16px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+label {
+  font-size: 12px;
+  line-height: 18px;
+  opacity: 0.75;
+}
+
+input {
+  box-sizing: border-box;
+  inline-size: auto;
+  min-inline-size: 0;
+  min-height: 36px;
+  border: 1px solid var(--grid-color);
+  border-radius: 4px;
+  padding: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  line-height: 18px;
+}
+
+input::placeholder {
+  color: var(--text-color);
+  opacity: 1;
+}
+
+button {
+  min-height: 32px;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 14px;
+  background: var(--control-accent-color);
+  color: white;
+  font-family: "Inter-SemiBold", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:active,
+button:disabled {
+  opacity: 0.7;
+}
+
+:focus-visible {
+  outline: 2px solid var(--keyboard-focus-indicator-color);
+  outline-offset: 1px;
+}
+
+#tool-form-error {
+  margin: 0;
+  color: var(--system-red-color);
+  font-size: 12px;
+}

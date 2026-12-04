@@ -1,0 +1,4 @@
+FAIL Removing the origin allowlist in a scratch build let a request from a non-Expo origin read the local status endpoint.
+test links::tests::serves_status_and_rejects_external_origins_and_non_expo_links ... FAILED
+  left: 200
+ right: 403

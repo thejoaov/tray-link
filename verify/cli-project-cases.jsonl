@@ -1,0 +1,26 @@
+{"name":"remove by identifier","args":["remove","demo"]}
+{"name":"remove by name","args":["remove","Example project"]}
+{"name":"missing project","args":["remove","missing"]}
+{"name":"remove name is case sensitive","args":["remove","example project"]}
+{"name":"list projects","args":["list"]}
+{"name":"list when empty","args":["list"],"files":{"fixture/config.json":"{}\n"}}
+{"name":"add project with a custom name","args":["add","__fixture_project__","--name","Projeto de teste"]}
+{"name":"open in the default editor and terminal","args":["open","demo"]}
+{"name":"open by case insensitive name using a custom editor slug","args":["open","example project","--editor","fixture-editor"]}
+{"name":"open in the default terminal only","args":["open","demo","--terminal"]}
+{"name":"open with the default AI tool","args":["open","demo","--ai"]}
+{"name":"open unknown project","args":["open","missing"]}
+{"name":"open with an unknown editor slug","args":["open","demo","--editor","unknown-slug"]}
+{"name":"list known editors","args":["config","list","editor"]}
+{"name":"list AI tools for a project","args":["config","list","ai","--project","demo"]}
+{"name":"set a custom global editor","args":["config","set","editor","fixture-editor"]}
+{"name":"set the project editor","args":["config","set","editor","fixture-editor","--project","demo"]}
+{"name":"clear the project terminal","args":["config","set","terminal","--clear","--project","demo"]}
+{"name":"clear the global terminal","args":["config","set","terminal","--clear"]}
+{"name":"config missing project","args":["config","list","editor","--project","missing"]}
+{"name":"config unsupported tool type","args":["config","list","unknown"]}
+{"name":"preview legacy migration without writes","args":["migrate","--dry-run"]}
+{"name":"migrate data and skip an existing path","args":["migrate"]}
+{"name":"migrate with force flag","args":["migrate","--force"]}
+{"name":"migrate with no legacy data","args":["migrate"],"remove":["fixture/legacy/config.json"]}
+{"name":"list with custom tools and Unicode names","args":["list"],"files":{"fixture/config.json":"{\"projects\":[{\"id\":\"alpha\",\"name\":\"Apresentação 東京\",\"path\":\"/fixtures/O'Brien\",\"isFavorite\":true,\"defaultEditor\":\"sample-editor\",\"defaultTerminal\":\"example-terminal\"}],\"user-preferences\":{\"customEditors\":[{\"name\":\"Example Editor ++\",\"command\":\"sample-editor\"}]}}\n"}}

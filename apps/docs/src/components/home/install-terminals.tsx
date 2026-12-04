@@ -7,7 +7,7 @@ import { Check, Copy, Download, TerminalSquare } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { IconType } from 'react-icons'
 import { FaWindows } from 'react-icons/fa6'
-import { SiApple, SiDebian, SiDotnet, SiFedora, SiHomebrew, SiMacos } from 'react-icons/si'
+import { SiDebian, SiFedora, SiHomebrew, SiMacos } from 'react-icons/si'
 import { cn } from '@/lib/cn'
 
 export type InstallMethodOption = {
@@ -49,10 +49,8 @@ const installMethodIcons: Record<string, IconType> = {
   'homebrew-macos': SiHomebrew,
   'linux-fedora': SiFedora,
   'linux-debian': SiDebian,
-  'macos-intel': SiMacos,
-  'macos-arm64': SiApple,
+  'macos-universal': SiMacos,
   'windows-setup': FaWindows,
-  'windows-nuget': SiDotnet,
 }
 
 function InstallMethodIcon({ methodId, size = 16 }: { methodId: string; size?: number }) {

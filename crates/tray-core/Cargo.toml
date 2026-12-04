@@ -1,0 +1,17 @@
+[package]
+name = "tray-core"
+version = "2.3.0"
+edition = "2024"
+publish = false
+
+[features]
+project-list = ["dep:chrono", "dep:icu_casemap", "dep:icu_collator", "dep:icu_locale_core"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"], optional = true }
+icu_casemap = { version = "2.4", optional = true }
+icu_collator = { version = "2.4", optional = true }
+icu_locale_core = { version = "2.4", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tempfile = "3"

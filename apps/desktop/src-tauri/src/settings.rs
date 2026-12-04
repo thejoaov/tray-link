@@ -1,0 +1,281 @@
+pub(crate) mod cli;
+mod data;
+mod legacy;
+pub(crate) mod updates;
+mod view;
+
+use serde::Deserialize;
+use serde_json::{Value, json};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+use tauri_plugin_autostart::ManagerExt;
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+use tray_core::storage::Store;
+
+use crate::{
+    POPOVER, local_views,
+    popover::tools::{Kind, Tools},
+};
+
+const LABEL: &str = "settings";
+
+pub fn open(app: &AppHandle, width: f64, height: f64) -> Result<(), String> {
+    let config = app.state::<Store>().read()?;
+    let language = local_views::locale(config.get(local_views::PREFERENCES));
+    let title = view::text(language, "settings");
+    local_views::open(
+        app,
+        LABEL,
+        title,
+        (width, height),
+        local_views::document(
+            language,
+            title,
+            "./settings.css",
+            "./settings.js",
+            view::shell(),
+        ),
+    )?
+    .set_focus()
+    .map_err(|error| error.to_string())
+}
+
+#[derive(Deserialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Action {
+    Locale {
+        locale: String,
+    },
+    Grouping {
+        mode: String,
+    },
+    Toggle {
+        key: data::Toggle,
+        value: bool,
+    },
+    Startup {
+        enabled: bool,
+    },
+    DefaultTool {
+        kind: Kind,
+        command: String,
+    },
+    AddTool {
+        kind: Kind,
+    },
+    OpenConfig,
+    OpenLink {
+        target: view::Link,
+    },
+    CheckUpdates {
+        release: Option<Value>,
+    },
+    InstallUpdate,
+    InstallCli,
+    UninstallCli,
+    Migrate,
+    ReloadTools {
+        catalog: Option<Value>,
+    },
+    SaveFavorites {
+        order: Vec<String>,
+    },
+    SaveTag {
+        old: String,
+        name: String,
+        color: String,
+    },
+    RemoveTag {
+        tag: String,
+    },
+}
+
+#[tauri::command]
+pub async fn settings_view(
+    window: WebviewWindow,
+    store: State<'_, Store>,
+) -> Result<view::Fragment, String> {
+    require_settings(&window)?;
+    let config = store.read()?;
+    let app = window.app_handle();
+    let source = legacy::read(app);
+    let rendered = view::render(
+        &config,
+        legacy::count(source.as_ref()),
+        cli::status(app, &config),
+        &app.package_info().version.to_string(),
+        updates::configured(app),
+    )?;
+    window
+        .set_title(view::text(rendered.language, "settings"))
+        .map_err(|error| error.to_string())?;
+    Ok(rendered)
+}
+
+#[tauri::command]
+pub async fn settings_action(
+    window: WebviewWindow,
+    store: State<'_, Store>,
+    action: Action,
+) -> Result<(), String> {
+    require_settings(&window)?;
+    let app = window.app_handle();
+    match action {
+        Action::Locale { locale } => {
+            if !matches!(locale.as_str(), "en" | "pt" | "es") {
+                return Err("Unknown language".into());
+            }
+            data::set_preference(&store, "locale", json!(locale))?;
+        }
+        Action::Grouping { mode } => {
+            if !matches!(
+                mode.as_str(),
+                "none" | "tag" | "parentFolder" | "alphabetical"
+            ) {
+                return Err("Unknown grouping".into());
+            }
+            data::set_preference(&store, "groupingMode", json!(mode))?;
+        }
+        Action::Toggle { key, value } => data::set_preference(&store, key.key(), json!(value))?,
+        Action::Startup { enabled } => {
+            let previous = app
+                .autolaunch()
+                .is_enabled()
+                .map_err(|error| error.to_string())?;
+            set_startup(app, enabled)?;
+            if let Err(error) = data::set_preference(&store, "launchOnLogin", json!(enabled)) {
+                if let Err(rollback) = set_startup(app, previous) {
+                    return Err(format!(
+                        "{error}. Restoring startup registration failed: {rollback}"
+                    ));
+                }
+                return Err(error);
+            }
+        }
+        Action::DefaultTool { kind, command } => {
+            let command = if command.is_empty() {
+                Value::Null
+            } else {
+                let config = store.read()?;
+                let prefs = config.get(local_views::PREFERENCES).unwrap_or(&Value::Null);
+                if Tools::read(&config, prefs, false)
+                    .option(kind, &command)
+                    .is_none()
+                {
+                    return Err("The selected tool is no longer available".into());
+                }
+                json!(command)
+            };
+            data::set_preference(&store, kind.preference(), command)?;
+        }
+        Action::AddTool { kind } => {
+            use crate::tool_forms::ToolKind;
+            let kind = match kind {
+                Kind::Editor => ToolKind::Editor,
+                Kind::Terminal => ToolKind::Terminal,
+                Kind::AiTool => ToolKind::Ai,
+            };
+            return crate::tool_forms::open(app, kind);
+        }
+        Action::OpenConfig => {
+            let config = store.read()?;
+            let prefs = config.get(local_views::PREFERENCES).unwrap_or(&Value::Null);
+            let language = local_views::locale(Some(prefs));
+            if !store.path().exists() {
+                store.update(|_| ())?;
+            }
+            if prefs[Kind::Editor.preference()]
+                .as_str()
+                .is_some_and(|editor| tray_launcher::open_editor_file(store.path(), editor))
+                || open::that_detached(store.path()).is_ok()
+            {
+                return Ok(());
+            }
+            return Err(view::text(language, "openConfigFileFailed").into());
+        }
+        Action::OpenLink { target } => {
+            return open::that_detached(target.url(&store.read()?))
+                .map_err(|error| error.to_string());
+        }
+        Action::CheckUpdates { release } => {
+            #[cfg(target_os = "macos")]
+            updates::check(app, &store, release.as_ref()).await?;
+            #[cfg(not(target_os = "macos"))]
+            let _ = release;
+        }
+        Action::InstallUpdate => {
+            #[cfg(target_os = "macos")]
+            return updates::install(app, &store).await;
+            #[cfg(not(target_os = "macos"))]
+            return Err("In-app updates are only available on macOS".into());
+        }
+        Action::InstallCli => cli::install(app, &store)?,
+        Action::UninstallCli => cli::uninstall(app, &store)?,
+        Action::Migrate => {
+            if let Some(source) = legacy::read(app) {
+                legacy::import(&store, &source)?;
+                changed_projects(app)?;
+            }
+        }
+        Action::ReloadTools { catalog } => {
+            crate::popover::tools::reload(&store, catalog)?;
+        }
+        Action::SaveFavorites { order } => {
+            data::save_favorites(&store, &order)?;
+            return changed_projects(app);
+        }
+        Action::SaveTag { old, name, color } => {
+            data::change_tag(&store, &old, Some((&name, &color)))?;
+            return changed_projects(app);
+        }
+        Action::RemoveTag { tag } => {
+            let config = store.read()?;
+            let language = local_views::locale(config.get(local_views::PREFERENCES));
+            if app
+                .dialog()
+                .message(view::text(language, "deleteTagConfirmation"))
+                .title(view::text(language, "deleteTag"))
+                .parent(&window)
+                .buttons(MessageDialogButtons::OkCancelCustom(
+                    view::text(language, "remove").into(),
+                    view::text(language, "cancel").into(),
+                ))
+                .blocking_show()
+            {
+                data::change_tag(&store, &tag, None)?;
+                return changed_projects(app);
+            }
+            return Ok(());
+        }
+    }
+    app.emit("preferencesChanged", ())
+        .map_err(|error| error.to_string())
+}
+
+fn changed_projects(app: &AppHandle) -> Result<(), String> {
+    app.emit_to(POPOVER, "popoverDataChanged", ())
+        .map_err(|error| error.to_string())
+}
+
+fn require_settings(window: &WebviewWindow) -> Result<(), String> {
+    if window.label() != LABEL {
+        return Err("This command is available from Settings".into());
+    }
+    Ok(())
+}
+
+pub fn set_startup(app: &AppHandle, enabled: bool) -> Result<(), String> {
+    let startup = app.autolaunch();
+    if startup.is_enabled().map_err(|error| error.to_string())? == enabled {
+        return Ok(());
+    }
+    if enabled {
+        startup.enable()
+    } else {
+        startup.disable()
+    }
+    .map_err(|error| error.to_string())
+}

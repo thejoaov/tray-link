@@ -1,0 +1,2 @@
+FAIL search failed to keep matching names and paths after replacing the containment check in a scratch copy.
+1 distinct difference in 6 cases:

@@ -7,21 +7,22 @@ import { Callout } from 'fumadocs-ui/components/callout'
 
 ## Visão Geral
 
-O Tray Link registra um esquema de URL personalizado para que ferramentas externas, scripts e fluxos de desenvolvimento possam interagir com o app em execução. Nas builds Electron, um pequeno **servidor HTTP local** também expõe endpoints para integrações confiáveis, como o Expo CLI.
+O Tray Link registra um esquema de URL personalizado para que ferramentas externas, scripts e fluxos de desenvolvimento possam interagir com o app em execução. Um pequeno **servidor HTTP local** oferece endpoints para integrações confiáveis, como o Expo CLI.
 
 ## Esquemas de URL
 
 | Plataforma | Esquema | Observações |
 | --- | --- | --- |
-| Windows / Linux | `tlink://` | Registrado como handler padrão de protocolo |
-| macOS (Electron) | `tlink-debug://` | Usado para evitar conflito com a build nativa macOS |
-| macOS (nativo) | Usa o registro de protocolo do React Native macOS | Separado do esquema debug do Electron |
+| Todas | `tlink://` | Protocolo principal |
+| macOS | `expomenubar://` | Protocolo anterior do macOS |
+| macOS | `tlink-debug://` | Protocolo anterior do Electron no macOS |
+| Linux | `tray-link://` | Protocolo anterior do Linux |
 
 Quando o Tray Link recebe uma URL, emite um evento `open-url` para a janela do app. Apenas uma instância do app roda por vez — lançamentos adicionais encaminham a URL para a instância existente.
 
-## Servidor Local (Electron)
+## Servidor local
 
-Quando o Tray Link inicia, um servidor Express escuta em uma destas portas (primeira disponível):
+Ao iniciar, o servidor escuta na primeira porta disponível em `127.0.0.1`:
 
 `35783`, `47909`, `44171`, `50799`
 
@@ -59,7 +60,7 @@ Fluxo de exemplo:
 
 ## Abrindo URLs Externas pelo App
 
-O Tray Link usa a API `Linking` da plataforma para abrir URLs externas (páginas de release, repositório GitHub, perfil do criador) a partir das Configurações. No Electron, isso delega para `shell.openExternal`.
+As Configurações abrem links externos no navegador padrão.
 
 ## Relacionado
 

@@ -1,0 +1,18 @@
+FAIL releasing the button reopened a popover dismissed during mouse-down after removing the saved visibility check.
+
+running 1 test
+test tests::closing_click_does_not_reopen_a_transient_popover ... FAILED
+
+failures:
+
+---- tests::closing_click_does_not_reopen_a_transient_popover stdout ----
+
+thread 'tests::closing_click_does_not_reopen_a_transient_popover' (16517389) panicked at .100x/macos-popover-red.vpQPSc/check.rs:13:9:
+assertion failed: close_on_mouse_up(&mut was_shown, false)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::closing_click_does_not_reopen_a_transient_popover
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

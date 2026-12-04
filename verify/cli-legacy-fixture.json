@@ -1,0 +1,17 @@
+{
+  "projects": [
+    {
+      "id": "already-present",
+      "name": "Keep project",
+      "path": "/fixtures/keep",
+      "position": 1
+    },
+    {
+      "id": "new-legacy",
+      "name": "Legacy project",
+      "path": "/fixtures/legacy",
+      "position": 0,
+      "isFavorite": true
+    }
+  ]
+}

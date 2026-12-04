@@ -1,0 +1,4 @@
+Seeded defect in a temporary copy: inverted the project ID comparison in remove so it kept the requested ID and discarded other IDs.
+Ran Rust Anything app replay against the copied binary for remove-by-identifier.
+FAIL  0/1 cases passed
+remove-by-identifier: file fixture/config.json $.projects[0].id (value)

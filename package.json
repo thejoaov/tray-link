@@ -2,30 +2,22 @@
   "name": "@tray-link/tray-link",
   "version": "2.3.0",
   "private": true,
-  "packageManager": "bun@1.0.0",
+  "packageManager": "bun@1.2.3",
   "workspaces": [
-    "apps/*",
-    "packages/*",
-    "apps/menu-bar/electron",
-    "apps/menu-bar/modules/*"
+    "apps/docs"
   ],
   "scripts": {
-    "cli": "cd apps/cli && bun run cli",
-    "dev": "turbo run dev",
-    "dev:macos": "turbo run dev:macos --filter=@tray-link/menu-bar",
-    "build": "turbo run build",
+    "cli": "cargo run --locked --manifest-path apps/cli-rust/Cargo.toml --",
+    "dev": "cargo run --locked --manifest-path apps/desktop/src-tauri/Cargo.toml",
+    "docs:dev": "bun run --cwd apps/docs dev",
+    "build": "bun run --cwd apps/docs build",
     "lint": "biome check . --fix",
-    "typecheck": "turbo run typecheck",
-    "macos": "cd apps/menu-bar && bun run macos",
-    "electron:package": "cd apps/menu-bar && bun run export:web && cd electron && bun run make",
-    "postinstall": "patch-package && lefthook install"
+    "typecheck": "bun run --cwd apps/docs types:check",
+    "postinstall": "lefthook install"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.5",
     "lefthook": "2.1.2",
-    "patch-package": "^8.0.1",
-    "postinstall-postinstall": "^2.1.0",
-    "turbo": "2.8.12",
     "typescript": "^5.9.3"
   },
   "engines": {

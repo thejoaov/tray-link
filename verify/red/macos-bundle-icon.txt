@@ -1,0 +1,1 @@
+FAIL the macOS bundle icon differs from the native macOS artwork

@@ -1,0 +1,17 @@
+FAIL the seeded manifest omits the Intel macOS entry
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    platforms: {
+      'darwin-aarch64': {
+        signature: 'test signature',
+        url: 'https://example.test/releases/2.3.0/Tray%20Link.app.tar.gz'
+      },
+-     'darwin-x86_64': {
+-       signature: 'test signature',
+-       url: 'https://example.test/releases/2.3.0/Tray%20Link.app.tar.gz'
+-     }
+    },
+    version: '2.3.0'
+  }

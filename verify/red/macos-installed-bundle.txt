@@ -1,0 +1,3 @@
+FAIL missing the existing macOS CLI path tlink-arm64
+
+FAIL the existing macOS Electron CLI path is missing from the bundle built before the compatibility shim.

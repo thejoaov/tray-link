@@ -7,32 +7,26 @@ on:
   workflow_dispatch:
     inputs:
       build-linux:
-        description: "Build Linux (Electron)"
-        required: false
-        default: true
+        description: Build Linux DEB and RPM packages
         type: boolean
+        default: true
       build-windows:
-        description: "Build Windows (Electron)"
-        required: false
-        default: true
+        description: Build the Windows x64 installer
         type: boolean
-      build-macos-electron:
-        description: "Build macOS (Electron)"
-        required: false
         default: true
+      build-macos:
+        description: Build the macOS universal ZIP
         type: boolean
-      build-macos-native:
-        description: "Build macOS (Native)"
-        required: false
         default: true
-        type: boolean
 
 jobs:
-  build:
-    uses: ./.github/workflows/build.yml
+  build-macos:
+    if: inputs.build-macos
+    uses: ./.github/workflows/build-macos-rust.yml
+
+  build-linux-and-windows:
+    if: inputs.build-linux || inputs.build-windows
+    uses: ./.github/workflows/build-desktop-rust.yml
     with:
-      build-linux: ${{ inputs.build-linux }}
-      build-windows: ${{ inputs.build-windows }}
-      build-macos-electron: ${{ inputs.build-macos-electron }}
-      build-macos-native: ${{ inputs.build-macos-native }}
-    secrets: inherit
+      linux: ${{ inputs.build-linux }}
+      windows: ${{ inputs.build-windows }}

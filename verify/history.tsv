@@ -1,0 +1,292 @@
+ts	id	event	commit	hash	note	result
+2026-12-04T13:28:57Z	tray-position	add	70d49cf	0c4b533da777fb99	The Rust popover selects the same corner and keeps the same work-area padding as Electron for recorded display rectangles.	unchecked
+2026-12-04T13:30:11Z	tray-position	run	70d49cf	0c4b533da777fb99	exit 0, 5.6 s	holds
+2026-12-04T13:35:37Z	tray-position	run	956b6a0	0c4b533da777fb99	exit 0, 12.6 s	holds
+2026-12-04T13:42:08Z	cli-projects	add	956b6a0	6dd12696d7c223da	Rust CLI operations match the reference output, exit status and configuration changes for the recorded project, launch, settings and migration cases.	unchecked
+2026-12-04T13:42:08Z	cli-projects	run	956b6a0	6dd12696d7c223da	exit 0, 3.5 s	holds
+2026-12-04T13:54:41Z	tool-forms	add	71bd0c6	bd132f0590f814f8	Each valid custom tool is appended to the appropriate preference list without changing the other preferences, and an invalid draft is rejected before writing.	unchecked
+2026-12-04T13:54:57Z	tool-forms	run	71bd0c6	bd132f0590f814f8	exit 0, 12.1 s	holds
+2026-12-04T14:08:46Z	tool-forms	retire	e1eed8a		The translations moved to the shared desktop dialog module; desktop-tool-forms now covers the same property.	retired
+2026-12-04T14:08:46Z	desktop-tool-forms	add	e1eed8a	c598f72bbfab6133	Each valid custom tool is appended to its own preference list without changing the others, and an invalid draft is rejected before writing.	unchecked
+2026-12-04T14:08:46Z	project-removal	add	e1eed8a	71c7a1aea7a6038d	A removal updates only the selected project registration, touches disk only when explicitly selected, and preserves the configuration and unrelated paths.	unchecked
+2026-12-04T14:08:46Z	desktop-tool-forms	run	e1eed8a	c598f72bbfab6133	exit 0, 12.6 s	holds
+2026-12-04T14:08:59Z	project-removal	run	e1eed8a	71c7a1aea7a6038d	exit 0, 9.4 s	holds
+2026-12-04T14:14:07Z	desktop-tool-forms	run	e1eed8a	5a6465b93f3835d6	exit 0, 11.9 s	holds
+2026-12-04T14:14:24Z	desktop-tool-forms	sync	e1eed8a	5a6465b93f3835d6	Read the shared local document routing and duplicate-window guard. Each tool still validates and saves through the same Rust preference handler.	holds
+2026-12-04T14:14:24Z	project-removal	run	e1eed8a	78884ca00b23b197	exit 0, 0.4 s	holds
+2026-12-04T14:14:30Z	project-removal	sync	e1eed8a	78884ca00b23b197	Read the shared local document routing and duplicate-window guard. The Rust removal state still applies disk deletion only after the confirmed selection and keeps unrelated paths and preferences intact.	holds
+2026-12-04T14:22:29Z	macos-popover-click	add	bdf235e	be7bbf05f107babb	Releasing the status item after a press that started with an open popover keeps it closed even if AppKit dismissed it during the press.	unchecked
+2026-12-04T14:22:29Z	macos-popover-click	run	bdf235e	be7bbf05f107babb	exit 0, 0.3 s	holds
+2026-12-04T14:30:20Z	macos-popover-click	run	9ae645f	3d45a3232e531e78	exit 0, 11.9 s	holds
+2026-12-04T14:30:53Z	macos-popover-click	sync	9ae645f	3d45a3232e531e78	Read the AppKit activation change before showing the anchored popover. The saved state for a click and the release decision still run unchanged.	holds
+2026-12-04T14:44:38Z	project-list	add	e16a9b1	8304e8024e984db6	Given the same projects, ordering, grouping, search and collapse settings, Rust produces the same visible rows, project indices, tags and recents as the desktop reference.	unchecked
+2026-12-04T14:44:38Z	project-list	run	e16a9b1	8304e8024e984db6	exit 0, 6.8 s	holds
+2026-12-04T15:04:26Z	desktop-tool-forms	run	fd3ea91	2be7f0d919f15a3f	exit 0, 2.5 s	holds
+2026-12-04T15:04:59Z	desktop-tool-forms	sync	fd3ea91	2be7f0d919f15a3f	Read the shared document registration extraction. Dialog creation still inserts the same page before the webview loads, and form validation, storage, and submission are unchanged.	holds
+2026-12-04T15:04:59Z	project-removal	run	fd3ea91	fde7d52a09504e08	exit 0, 2.3 s	holds
+2026-12-04T15:06:47Z	project-removal	sync	fd3ea91	fde7d52a09504e08	Read the shared register function now used by the popover and local dialogs. The close, removal and disk safety paths are unchanged, and the normal removal window passed recording and Linux WebDriver checks.	holds
+2026-12-04T15:07:21Z	popover-actions	add	fd3ea91	f93919499661da02	Project reorder resolves the current project IDs, preserves other project records and leaves storage intact when the target has disappeared.	unchecked
+2026-12-04T15:07:21Z	popover-actions	run	fd3ea91	f93919499661da02	exit 0, 23.3 s	holds
+2026-12-04T15:27:10Z	desktop-settings	add	708c122	7741b2d8c6499de6	Settings preserves unrelated preferences, requires confirmation for disk deletion, and updates current favorites and shared tags without restoring stale projects.	unchecked
+2026-12-04T15:27:10Z	desktop-settings	run	708c122	7741b2d8c6499de6	exit 0, 4 s	holds
+2026-12-04T15:30:23Z	desktop-settings	run	708c122	40a3d15d45b0aafc	exit 0, 15.2 s	holds
+2026-12-04T15:30:38Z	project-list	run	708c122	32c665cda760f05d	exit 0, 5.8 s	holds
+2026-12-04T15:30:44Z	cli-projects	run	708c122	0426a41e083e7043	exit 0, 3.4 s	holds
+2026-12-04T15:30:47Z	popover-actions	run	708c122	25ab917bf2e2ff66	exit 0, 0.3 s	holds
+2026-12-04T15:31:03Z	desktop-settings	sync	708c122	40a3d15d45b0aafc	Validated Rust Settings transactions and localization and exercised preferences, favorite drag, bulk tags, import and startup in the Linux WebView.	holds
+2026-12-04T15:31:04Z	project-list	sync	708c122	32c665cda760f05d	Reused the existing primary numeric collator for tag names. Rust Anything reconfirmed the project-list projection.	holds
+2026-12-04T15:31:04Z	cli-projects	sync	708c122	0426a41e083e7043	The launcher now shares a shell invocation helper with editor file support. All 26 CLI replay cases still match.	holds
+2026-12-04T15:31:04Z	popover-actions	sync	708c122	25ab917bf2e2ff66	Exposed the project array transaction helper for Settings. Existing popover mutations are unchanged.	holds
+2026-12-04T15:49:00Z	desktop-links	add	0bad6af	e577b7ae4a64413f	The loopback Expo integration accepts requests from supported origins and delivers only valid Expo URL inputs while preserving their route and query.	unchecked
+2026-12-04T15:49:00Z	cli-installer	add	0bad6af	856183be5e3613ca	The installer recognizes only an executable matching a recorded digest and preserves existing commands from other installations.	unchecked
+2026-12-04T15:49:01Z	signed-updates	add	0bad6af	285977e5d96a47f7	An update requires a configured signing key, and an earlier cached version alone cannot enable installation.	unchecked
+2026-12-04T15:49:01Z	desktop-links	run	0bad6af	e577b7ae4a64413f	exit 0, 4.3 s	holds
+2026-12-04T15:49:05Z	cli-installer	run	0bad6af	856183be5e3613ca	exit 0, 0.2 s	holds
+2026-12-04T15:49:05Z	signed-updates	run	0bad6af	285977e5d96a47f7	exit 0, 0.2 s	holds
+2026-12-04T15:49:06Z	desktop-settings	run	0bad6af	f82398ede877d1fc	exit 0, 0.3 s	holds
+2026-12-04T15:49:06Z	cli-projects	run	0bad6af	c450322585e32105	exit 0, 3.5 s	holds
+2026-12-04T15:49:09Z	desktop-settings	sync	0bad6af	f82398ede877d1fc	Reran desktop Settings tests and verified Linux UI installation, removal and tool icons with the updated controls.	holds
+2026-12-04T15:49:10Z	cli-projects	sync	0bad6af	c450322585e32105	Replayed all 26 cases with the new normal profile discovery and packaged CLI.	holds
+2026-12-04T15:51:16Z	desktop-tool-forms	run	0bad6af	a639eb63962125b7	exit 0, 23.4 s	holds
+2026-12-04T15:51:40Z	desktop-tool-forms	sync	0bad6af	a639eb63962125b7	Reran tool form coverage after adding native file artwork on Windows and themed artwork on Linux.	holds
+2026-12-04T15:51:40Z	desktop-links	run	0bad6af	9e36e63c69dc1650	exit 0, 0.3 s	holds
+2026-12-04T15:51:40Z	desktop-links	sync	0bad6af	9e36e63c69dc1650	The Rust desktop changed its embedded static asset source. The tlink scheme and Expo route contracts continue to pass.	holds
+2026-12-04T16:07:40Z	linux-tray-activation	add	491894d	dfe0c10c8d593b73	A click on the Linux status notifier opens or closes the focused popover, clicking outside dismisses it, and its context menu opens Settings.	unchecked
+2026-12-04T16:07:41Z	linux-tray-activation	run	no-commit	dfe0c10c8d593b73	exit 0, 2.8 s	holds
+2026-12-04T16:08:01Z	macos-popover-click	run	491894d	34ccfd3627f38c77	exit 0, 4 s	holds
+2026-12-04T16:08:05Z	macos-popover-click	sync	491894d	34ccfd3627f38c77	Linux status notifier and private CLI resources validated. macOS tray and executable location remain covered by their original checks.	holds
+2026-12-04T16:08:06Z	cli-installer	run	491894d	82b08c48f845d877	exit 0, 0.2 s	holds
+2026-12-04T16:08:06Z	cli-installer	sync	491894d	82b08c48f845d877	Linux status notifier and private CLI resources validated. macOS tray and executable location remain covered by their original checks.	holds
+2026-12-04T16:12:28Z	linux-package-private-cli	add	491894d	1f0e3bd41a02b3ee	The Debian package exposes the tlink URL handler and keeps the executable private until the user installs the command.	unchecked
+2026-12-04T16:12:30Z	linux-tray-activation	run	no-commit	61e49abec96cff30	exit 0, 3.5 s	holds
+2026-12-04T16:12:34Z	linux-tray-activation	sync	no-commit	61e49abec96cff30	Visible project content now passes through the real focused tray window, with GTK descendants mapped.	holds
+2026-12-04T16:12:36Z	linux-package-private-cli	run	no-commit	1f0e3bd41a02b3ee	exit 0, 0.9 s	holds
+2026-12-04T16:17:26Z	macos-universal-bundle	add	2781d2c	d3b45150e3bde6ff	The universal macOS application includes both Intel and Apple Silicon slices for the desktop and CLI and declares the tlink URL scheme.	unchecked
+2026-12-04T16:17:26Z	macos-universal-bundle	run	2781d2c	d3b45150e3bde6ff	exit 0, 0 s	holds
+2026-12-04T16:17:27Z	cli-installer	run	2781d2c	8e743a8d1baeae11	exit 0, 0.7 s	holds
+2026-12-04T16:17:27Z	cli-installer	sync	2781d2c	8e743a8d1baeae11	The CLI helper can now combine two macOS slices; both executables verified in the universal app and ownership tests still pass.	holds
+2026-12-04T16:25:05Z	universal-updater-manifest	add	2781d2c	a96009f69fc8160e	The updater manifest points both macOS architectures at the same signed universal archive using an encoded HTTPS asset URL.	unchecked
+2026-12-04T16:25:18Z	universal-updater-manifest	run	2781d2c	a96009f69fc8160e	exit 0, 0.1 s	holds
+2026-12-04T16:25:18Z	signed-updates	run	2781d2c	7b568156c7d6d766	exit 0, 14 s	holds
+2026-12-04T16:25:32Z	signed-updates	sync	2781d2c	7b568156c7d6d766	Startup and Settings checks share the configured macOS updater. A cached version still cannot enable installation without a configured signing key.	holds
+2026-12-04T16:25:33Z	desktop-settings	run	2781d2c	b6528070c6ae7d3c	exit 0, 0.3 s	holds
+2026-12-04T16:25:33Z	desktop-settings	sync	2781d2c	b6528070c6ae7d3c	Settings refreshes after the automatic update check without changing project preferences.	holds
+2026-12-04T16:26:43Z	signed-updates	run	2781d2c	e8674f3d753b397a	exit 0, 0.3 s	holds
+2026-12-04T16:26:43Z	signed-updates	sync	2781d2c	e8674f3d753b397a	App startup checks the updater from Rust. Both the automatic and manual checks use the same signing configuration and cached installation gate.	holds
+2026-12-04T16:26:54Z	linux-package-private-cli	run	no-commit	0f788d57f5000e6b	exit 0, 0.7 s	holds
+2026-12-04T16:26:55Z	linux-package-private-cli	sync	no-commit	0f788d57f5000e6b	Rechecked the ARM64 Debian package after adding a macOS-only universal CLI path. The x64 Debian package passed the same check.	holds
+2026-12-04T16:37:27Z	macos-bundle-icon	add	fb75d0e	e86167745d2535e5	The macOS application bundle displays the established native macOS app icon.	unchecked
+2026-12-04T16:37:27Z	macos-bundle-icon	run	fb75d0e	e86167745d2535e5	exit 0, 0.1 s	holds
+2026-12-04T16:38:01Z	linux-sway-tray	add	fb75d0e	0642fa6a4c53aeea	Waybar opens a focused popover at its intended width and handles repeat activation, outside dismissal and Settings on Wayland and Xwayland.	unchecked
+2026-12-04T16:38:46Z	linux-sway-tray	run	no-commit	0642fa6a4c53aeea	exit 0, 7.3 s	holds
+2026-12-04T16:40:28Z	macos-bundle-icon	run	3e0e2c1	4f35ae14a61ccf4a	exit 0, 0.1 s	holds
+2026-12-04T16:40:29Z	macos-bundle-icon	sync	3e0e2c1	4f35ae14a61ccf4a	The pre-commit formatter collapsed the one-entry icon list. The packaged macOS pixels still match the native artwork exactly.	holds
+2026-12-04T16:50:29Z	desktop-links	run	8954bdd	1c0f10b600f56757	exit 0, 14 s	holds
+2026-12-04T16:50:43Z	desktop-links	sync	8954bdd	1c0f10b600f56757	macOS accepts its existing expomenubar alias. The Expo loopback URL and origin policy and the Linux and Windows schemes still pass.	holds
+2026-12-04T16:50:43Z	macos-popover-click	run	8954bdd	fcf46b0134b2b382	exit 0, 0.2 s	holds
+2026-12-04T16:50:43Z	macos-popover-click	sync	8954bdd	fcf46b0134b2b382	The new drop destination is a child of the status item pointer view. Its existing click-toggle transition passes.	holds
+2026-12-04T16:52:48Z	macos-native-inputs	add	8954bdd	d190a9e253b97d9d	macOS reopens the hidden popover for a Finder activation, supported file, or legacy URL and accepts complete native file drops while preserving the status item click.	unchecked
+2026-12-04T16:53:44Z	macos-native-inputs	run	8954bdd	4c47a20f6906d0b5	exit 1, 13.7 s	broken
+2026-12-04T16:54:32Z	macos-native-inputs	run	8954bdd	d056ef4e61b9fdba	exit 0, 4.2 s	holds
+2026-12-04T16:54:36Z	macos-native-inputs	sync	8954bdd	d056ef4e61b9fdba	Ran Launch Services and AppKit against the QA bundle. The dedicated pointer check observes both mouse selectors on the original status-item responder.	holds
+2026-12-04T16:55:12Z	macos-bundle-icon	run	8954bdd	c6a079797e81ee24	exit 0, 0.1 s	holds
+2026-12-04T16:55:12Z	macos-bundle-icon	sync	8954bdd	c6a079797e81ee24	The macOS bundle now declares legacy document and protocol associations. Pixel comparison of the packaged native icon still passes.	holds
+2026-12-04T16:55:24Z	linux-sway-tray	run	no-commit	1435554c8a052a12	exit 0, 7.3 s	holds
+2026-12-04T16:55:31Z	linux-sway-tray	sync	no-commit	1435554c8a052a12	Rechecked both Wayland paths after registering the macOS-only input plugin. Popover width, focus, dismissal and Settings passed.	holds
+2026-12-04T16:58:51Z	macos-native-inputs	amend	8954bdd	b4f82d9d74c5696a	was {"property":"macOS reopens the hidden popover for a Finder activation, supported file, or legacy URL and accepts complete native file drops while preserving the status item click.","covers":"apps/desktop/src-tauri/src/macos_inputs.rs,apps/desktop/src-tauri/tauri.macos.conf.json,verify/macos-input-runtime.sh,verify/macos-input-observer.m","command":"bash verify/macos-input-runtime.sh \"${TRAY_LINK_MACOS_INPUT_APP:?select the built macOS input QA app}\"","level":"sampled"} evidence: Launch Services delivered a file before startup completed, and the old popover never appeared. The verifier now covers cold as well as warm launch.	unchecked
+2026-12-04T17:00:31Z	macos-native-inputs	run	8954bdd	2dcb929723893a91	exit 0, 6.2 s	holds
+2026-12-04T17:00:37Z	macos-native-inputs	sync	8954bdd	2dcb929723893a91	The QA bundle passed launch file delivery and presentation both while running and when started by Launch Services. Reopen, the legacy URL, draggable native files, mixed-drop rejection and the existing pointer responder also passed.	holds
+2026-12-04T17:00:37Z	macos-popover-click	run	8954bdd	be43c2d3075619f4	exit 0, 16.3 s	holds
+2026-12-04T17:00:53Z	macos-popover-click	sync	8954bdd	be43c2d3075619f4	Cold requests wait for the embedded popover document. A status item press on an open transient popover still dismisses without reopening.	holds
+2026-12-04T17:01:14Z	linux-sway-tray	run	no-commit	c418ba8f6eb1c216	exit 0, 7.4 s	holds
+2026-12-04T17:01:21Z	linux-sway-tray	sync	no-commit	c418ba8f6eb1c216	The embedded popover completion callback is macOS-only. Rebuilt Linux and repeated the complete Waybar check on Wayland and Xwayland.	holds
+2026-12-04T17:09:18Z	preview-profile-upgrade	add	547c3e7	897313393eb0e00c	A fresh Rust profile adopts the previous shared configuration and preserves the original, while existing Rust data and dry-run behavior remain intact.	unchecked
+2026-12-04T17:09:18Z	preview-profile-upgrade	run	547c3e7	897313393eb0e00c	exit 0, 0.5 s	holds
+2026-12-04T17:09:19Z	cli-projects	run	547c3e7	2c4ed6dd3de1fad0	exit 0, 3.8 s	holds
+2026-12-04T17:09:23Z	cli-projects	sync	547c3e7	2c4ed6dd3de1fad0	Replayed all 26 original CLI cases after adding first-run profile adoption. The separate upgrade fixture also confirms concurrent edits and that --dry-run stays read-only.	holds
+2026-12-04T17:09:23Z	desktop-tool-forms	run	547c3e7	7dd0ed9231119812	exit 0, 18.6 s	holds
+2026-12-04T17:09:41Z	desktop-tool-forms	sync	547c3e7	7dd0ed9231119812	The shared store uses the same exclusive file lock and atomic replacement during existing edits. Custom tool updates still pass.	holds
+2026-12-04T17:09:41Z	project-removal	run	547c3e7	bd83e9ebef86e3e3	exit 0, 0.5 s	holds
+2026-12-04T17:09:42Z	project-removal	sync	547c3e7	bd83e9ebef86e3e3	The shared store initializes only when config.json is absent. Project removal tests and the Linux tool-and-removal flow through a migrated profile passed.	holds
+2026-12-04T17:10:58Z	preview-profile-upgrade	run	547c3e7	0b3efb5454c11a0a	exit 0, 1.3 s	holds
+2026-12-04T17:10:59Z	preview-profile-upgrade	sync	547c3e7	0b3efb5454c11a0a	The prior bundled CLI failed first-run adoption. The rebuilt CLI passed, including a fresh profile, concurrent writers, repeat starts and unchanged source data. The desktop adopted the normal Linux path in a WebView test and an isolated macOS profile on launch.	holds
+2026-12-04T17:10:59Z	macos-native-inputs	run	547c3e7	d0f1f1ac8ed3c96d	exit 0, 6.7 s	holds
+2026-12-04T17:11:06Z	macos-native-inputs	sync	547c3e7	d0f1f1ac8ed3c96d	The native QA bundle was rebuilt with the shared store initialization and passed the existing warm and cold Launch Services and status-item checks.	holds
+2026-12-04T17:12:04Z	preview-profile-upgrade	run	547c3e7	34c81e10ef9b3950	exit 0, 1.4 s	holds
+2026-12-04T17:12:05Z	preview-profile-upgrade	sync	547c3e7	34c81e10ef9b3950	Repeated the CLI upgrade regression after improving the desktop test diagnostics.	holds
+2026-12-04T17:12:43Z	linux-sway-tray	run	no-commit	7b6d25d4845c0780	exit 0, 7.4 s	holds
+2026-12-04T17:12:50Z	linux-sway-tray	sync	no-commit	7b6d25d4845c0780	Tested the rebuilt desktop after adding profile adoption to startup. Both Wayland paths still passed.	holds
+2026-12-04T17:21:12Z	macos-installed-bundle	add	bf19cb4	a401f426c33605f4	The macOS distribution bundle preserves its identifier, both original CLI locations, and invocation from existing Homebrew or manual links.	unchecked
+2026-12-04T17:21:12Z	cli-projects	run	bf19cb4	b7fc942e730cd67e	exit 0, 8.3 s	holds
+2026-12-04T17:21:20Z	cli-projects	sync	bf19cb4	b7fc942e730cd67e	The preview mode kept its profile. All Rust Anything reference CLI cases were replayed after adding the optional installed mode.	holds
+2026-12-04T17:21:21Z	desktop-tool-forms	run	bf19cb4	ae2d1118146a37cc	exit 0, 5.4 s	holds
+2026-12-04T17:21:26Z	desktop-tool-forms	sync	bf19cb4	ae2d1118146a37cc	The canonical installed profile is named in the same store module. The existing custom tool tests still pass.	holds
+2026-12-04T17:21:26Z	project-removal	run	bf19cb4	5501df5b4b7e1773	exit 0, 0.3 s	holds
+2026-12-04T17:21:26Z	project-removal	sync	bf19cb4	5501df5b4b7e1773	The shared file lock and write behavior were unchanged. Both installed and preview removal checks passed.	holds
+2026-12-04T17:21:26Z	cli-installer	run	bf19cb4	e7816a9764b45414	exit 0, 0.2 s	holds
+2026-12-04T17:21:27Z	cli-installer	sync	bf19cb4	e7816a9764b45414	The build script generates installed sidecars in a separate directory. The existing CLI installer ownership tests pass.	holds
+2026-12-04T17:21:27Z	signed-updates	run	bf19cb4	e37d54e8de8b7f83	exit 0, 0.2 s	holds
+2026-12-04T17:21:27Z	signed-updates	sync	bf19cb4	e37d54e8de8b7f83	The update profile composes with the installed bundle profile. The same signing gate tests pass.	holds
+2026-12-04T17:21:27Z	preview-profile-upgrade	run	bf19cb4	a05e14dcb61f29ac	exit 0, 0.4 s	holds
+2026-12-04T17:21:28Z	preview-profile-upgrade	sync	bf19cb4	a05e14dcb61f29ac	The default preview still seeds its separate profile only once. The entire CLI upgrade test passed.	holds
+2026-12-04T17:22:11Z	macos-installed-bundle	run	bf19cb4	a401f426c33605f4	exit 0, 0.1 s	holds
+2026-12-04T17:22:12Z	macos-universal-bundle	run	bf19cb4	404d6cbea0f6d135	exit 0, 0 s	holds
+2026-12-04T17:22:12Z	macos-universal-bundle	sync	bf19cb4	404d6cbea0f6d135	Verified the existing preview package remains universal, and the newly built installed flavor has both architecture slices and preserves both legacy CLI paths.	holds
+2026-12-04T17:22:42Z	linux-installed-profile	add	bf19cb4	4e34ebe97340a7dc	In distribution mode, the desktop and CLI work directly in the old TrayLink profile, and the CLI observes changes made by the desktop there.	unchecked
+2026-12-04T17:22:42Z	macos-native-inputs	run	bf19cb4	315a555f6f54baff	exit 0, 7.1 s	holds
+2026-12-04T17:22:50Z	macos-native-inputs	sync	bf19cb4	315a555f6f54baff	The preview retains the per-app configuration path. Warm and cold file delivery passed with the rebuilt Mac QA preview.	holds
+2026-12-04T17:22:50Z	preview-profile-upgrade	run	bf19cb4	f6278b8cd008c3f9	exit 0, 0.5 s	holds
+2026-12-04T17:22:50Z	preview-profile-upgrade	sync	bf19cb4	f6278b8cd008c3f9	The default preview still copies the previous profile one time. The alternate installed-profile test preserves the existing path instead.	holds
+2026-12-04T17:23:44Z	linux-installed-profile	run	no-commit	4e34ebe97340a7dc	exit 0, 5.9 s	holds
+2026-12-04T17:23:50Z	linux-package-private-cli	run	no-commit	467fdffb77f8f13e	exit 0, 0.7 s	holds
+2026-12-04T17:23:50Z	linux-package-private-cli	sync	no-commit	467fdffb77f8f13e	Regenerated the default Linux sidecar and Debian package. The preview still carries the private tlink resource and the protocol handler.	holds
+2026-12-04T17:23:50Z	linux-sway-tray	run	no-commit	841c202382503d82	exit 0, 7.4 s	holds
+2026-12-04T17:23:58Z	linux-sway-tray	sync	no-commit	841c202382503d82	Retested both Sway backends with the rebuilt preview after adding the optional installed-profile build.	holds
+2026-12-04T17:39:15Z	desktop-release-version	add	9977fea	3f230e1709811814	The Rust app takes its version from the repository package.json and Settings shows the running bundle version.	unchecked
+2026-12-04T17:40:54Z	desktop-release-version	run	9977fea	3f230e1709811814	exit 0, 2.5 s	holds
+2026-12-04T17:41:10Z	desktop-settings	run	9977fea	6070c37613468c50	exit 0, 0.4 s	holds
+2026-12-04T17:41:10Z	desktop-settings	sync	9977fea	6070c37613468c50	Settings renders the running package version while keeping preference writes and tag behavior. The isolated confirmation mutation failed.	holds
+2026-12-04T17:41:10Z	signed-updates	run	9977fea	1a3a8acccd3a5d40	exit 0, 0.2 s	holds
+2026-12-04T17:41:10Z	signed-updates	sync	9977fea	1a3a8acccd3a5d40	Settings displays the running package version and still requires a signing key. The isolated unsigned-button mutation failed.	holds
+2026-12-04T17:41:10Z	desktop-links	run	9977fea	acd35efd488f4213	exit 0, 0.2 s	holds
+2026-12-04T17:41:11Z	desktop-links	sync	9977fea	acd35efd488f4213	The Tauri config reads the repository version. Origins and schemes are unchanged, and the isolated mutation dropping query parameters failed.	holds
+2026-12-04T17:52:20Z	macos-release-assets	add	2409bf1	c5db860951aa6b55	Selecting the Rust macOS release replaces the existing universal ZIP and requires its signed updater archive and manifest. Other platform assets are carried through.	unchecked
+2026-12-04T17:52:32Z	macos-release-assets	run	2409bf1	c5db860951aa6b55	exit 0, 0.1 s	holds
+2026-12-04T18:04:49Z	desktop-links	run	dd20d65	db90101b3269b3d4	exit 0, 5.1 s	holds
+2026-12-04T18:04:54Z	desktop-links	sync	dd20d65	db90101b3269b3d4	Accept Linux’s installed desktop scheme alongside the existing tlink route. Origin restrictions and query preservation are unchanged.	holds
+2026-12-04T18:04:54Z	macos-release-assets	run	dd20d65	a86be63d293a10d8	exit 0, 0.1 s	holds
+2026-12-04T18:04:55Z	macos-release-assets	sync	dd20d65	a86be63d293a10d8	Linux and Windows join release staging through the existing artifact filter; macOS replacement and incomplete-updater rejection still pass.	holds
+2026-12-04T18:05:32Z	linux-release-package	add	dd20d65	36b3762b2aec8b3a	The Rust Debian distribution preserves the installed package name, binary path, desktop entry and both protocol handlers while the private CLI uses the existing configuration directory.	unchecked
+2026-12-04T18:05:33Z	windows-release-assets	add	dd20d65	061701b6c6fae46d	The Windows Setup executable keeps its published filename and contains the x64 tray-link and tlink programs.	unchecked
+2026-12-04T18:06:06Z	windows-release-assets	run	no-commit	061701b6c6fae46d	exit 0, 1.1 s	holds
+2026-12-04T18:06:59Z	linux-package-private-cli	run	no-commit	7eace3a94c332851	exit 0, 1 s	holds
+2026-12-04T18:07:01Z	linux-package-private-cli	sync	no-commit	7eace3a94c332851	Preview still keeps tlink private; the installed option verifies the existing package identity and profile side by side.	holds
+2026-12-04T18:11:43Z	linux-release-package	run	no-commit	36b3762b2aec8b3a	exit 0, 0.4 s	holds
+2026-12-04T18:25:59Z	linux-popover-appearance	add	a371717	57a191b6bd3c5c20	The Linux popover uses the reference light and dark palette and heading face, opens without automatically focusing search, and keeps keyboard search visible and functional.	unchecked
+2026-12-04T18:26:34Z	linux-popover-appearance	run	no-commit	57a191b6bd3c5c20	exit 0, 5.3 s	holds
+2026-12-04T18:40:05Z	macos-popover-click	run	63e0266	5774f3424227b92d	exit 0, 0.5 s	holds
+2026-12-04T18:40:12Z	macos-popover-click	sync	63e0266	5774f3424227b92d	The shared tray change supplies Windows bounds. macOS still uses the NSPopover click transition and its unit test passed.	holds
+2026-12-04T18:41:42Z	macos-release-assets	run	63e0266	e817d37b0475d39c	exit 0, 0.1 s	holds
+2026-12-04T18:42:17Z	macos-release-assets	sync	63e0266	e817d37b0475d39c	The release asset selection check passed again. The universal app also built and packaged from the Cargo target directory returned by metadata with CARGO_TARGET_DIR set.	holds
+2026-12-04T18:42:17Z	linux-release-package	amend	63e0266	c08c70caafd8f1fd	was {"property":"The Rust Debian distribution preserves the installed package name, binary path, desktop entry and both protocol handlers while the private CLI uses the existing configuration directory.","covers":"apps/desktop/package-desktop.sh,apps/desktop/src-tauri/tauri.linux.conf.json,apps/desktop/src-tauri/tauri.linux-release.conf.json,apps/desktop/src-tauri/linux-release.desktop,apps/desktop/src-tauri/src/links.rs,verify/linux-package.sh","command":"bash verify/linux-package.sh \"${TRAY_LINK_RELEASE_DEB:?select the Rust distribution package}\" --installed","level":"sampled"} evidence: Independent review reproduced loss of the published Electron CLI entry point on a Debian upgrade, so installed packages now retain it using a launcher for the private Rust binary.	unchecked
+2026-12-04T18:42:50Z	linux-tray-activation	run	no-commit	01a781221002d85a	exit 0, 5.9 s	holds
+2026-12-04T18:42:56Z	linux-tray-activation	sync	no-commit	01a781221002d85a	Current Linux release app passed Xfce real-click toggle, dismissal and Settings checks.	holds
+2026-12-04T18:42:57Z	linux-release-package	run	no-commit	c08c70caafd8f1fd	exit 0, 0.6 s	holds
+2026-12-04T18:42:58Z	linux-release-package	sync	no-commit	c08c70caafd8f1fd	The rebuilt Debian package preserves the prior Node entry point and delegates to the private Rust CLI with the same installed profile.	holds
+2026-12-04T18:44:01Z	cli-installer	run	df5dcb4	d3e515e82d1cec9f	exit 0, 0.5 s	holds
+2026-12-04T18:44:02Z	cli-installer	sync	df5dcb4	d3e515e82d1cec9f	Passed with the current Cargo CLI build and freshly packaged universal macOS app.	holds
+2026-12-04T18:44:02Z	macos-universal-bundle	run	df5dcb4	2411027088e40577	exit 0, 0 s	holds
+2026-12-04T18:44:02Z	macos-universal-bundle	sync	df5dcb4	2411027088e40577	Passed with the current Cargo CLI build and freshly packaged universal macOS app.	holds
+2026-12-04T18:44:02Z	macos-installed-bundle	run	df5dcb4	10e468f390305bfa	exit 0, 0.1 s	holds
+2026-12-04T18:44:02Z	macos-installed-bundle	sync	df5dcb4	10e468f390305bfa	Passed with the current Cargo CLI build and freshly packaged universal macOS app.	holds
+2026-12-04T18:44:12Z	linux-package-private-cli	run	no-commit	54a83afc1114098a	exit 0, 0.3 s	holds
+2026-12-04T18:44:13Z	linux-package-private-cli	sync	no-commit	54a83afc1114098a	The preview still keeps its CLI private. Only the installed-profile resource map adds the legacy entry point.	holds
+2026-12-04T18:57:36Z	tray-position	amend	5ea18bd	7f4e17c34ce1f301	was {"property":"The Rust popover selects the same corner and keeps the same work-area padding as Electron for recorded display rectangles.","covers":"apps/menu-bar/electron/src/trayPosition.ts,crates/tray-core/src/tray_position.rs,verify/tray-position-port.rs,verify/tray-position-cases.jsonl","command":"bash verify/tray-position.sh","level":"sampled"} evidence: The production desktop tree is now Rust-only. Behavior checks use the moved assets or pinned reference sources.	unchecked
+2026-12-04T18:57:36Z	cli-projects	amend	5ea18bd	8d59a88c6d9ebc12	was {"property":"Rust CLI operations match the reference output, exit status and configuration changes for the recorded project, launch, settings and migration cases.","covers":"apps/cli-rust/src/main.rs,apps/cli-rust/src/list.rs,apps/cli-rust/src/open.rs,apps/cli-rust/src/config.rs,apps/cli-rust/src/migrate.rs,crates/tray-core/src/storage.rs,crates/tray-core/src/tools.rs,crates/tray-launcher/src/lib.rs,apps/cli/src/storage.ts,apps/cli/src/commands/migrate.ts,verify/cli-projects.sh,verify/cli-project-cases.jsonl,verify/cli-config-fixture.json,verify/cli-legacy-fixture.json","command":"bash verify/cli-projects.sh","level":"sampled"} evidence: The production desktop tree is now Rust-only. Behavior checks use the moved assets or pinned reference sources.	unchecked
+2026-12-04T18:57:36Z	desktop-tool-forms	amend	5ea18bd	4ceb9baf897a7c1e	was {"property":"Each valid custom tool is appended to its own preference list without changing the others, and an invalid draft is rejected before writing.","covers":"apps/desktop/src-tauri/src/tool_forms.rs,apps/desktop/src-tauri/src/local_views.rs,crates/tray-core/src/storage.rs,apps/desktop/src-tauri/src/icons.rs,apps/menu-bar/src/services/translations/desktop-dialogs.json","command":"cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml tool_forms::tests","level":"sampled"} evidence: The production desktop tree is now Rust-only. Behavior checks use the moved assets or pinned reference sources.	unchecked
+2026-12-04T18:57:36Z	project-list	amend	5ea18bd	a0b1deacb404e416	was {"property":"Given the same projects, ordering, grouping, search and collapse settings, Rust produces the same visible rows, project indices, tags and recents as the desktop reference.","covers":"crates/tray-core/src/project_list.rs,apps/menu-bar/src/popover/projectListView.ts,verify/project-list-cases.mjs,verify/project-list-port.rs,verify/project-list.sh","command":"bash verify/project-list.sh","level":"sampled"} evidence: The production desktop tree is now Rust-only. Behavior checks use the moved assets or pinned reference sources.	unchecked
+2026-12-04T18:57:36Z	desktop-settings	amend	5ea18bd	894765954bcb7bb5	was {"property":"Settings preserves unrelated preferences, requires confirmation for disk deletion, and updates current favorites and shared tags without restoring stale projects.","covers":"apps/desktop/src-tauri/src/settings.rs,apps/desktop/src-tauri/src/settings/data.rs,apps/desktop/src-tauri/src/settings/legacy.rs,apps/desktop/src-tauri/src/settings/view.rs,apps/menu-bar/public/settings.js,apps/menu-bar/public/settings.css,apps/menu-bar/src/services/translations/desktop-settings.json","command":"cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml settings::","level":"sampled"} evidence: The production desktop tree is now Rust-only. Behavior checks use the moved assets or pinned reference sources.	unchecked
+2026-12-04T18:57:36Z	macos-bundle-icon	amend	5ea18bd	88b3eae16edbba6c	was {"property":"The macOS application bundle displays the established native macOS app icon.","covers":"apps/desktop/src-tauri/tauri.macos.conf.json,verify/macos-bundle-icon.sh,apps/menu-bar/macos/TrayLink-macOS/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png","command":"bash verify/macos-bundle-icon.sh \"${TRAY_LINK_UNIVERSAL_APP:?select the built universal application bundle}\"","level":"sampled"} evidence: The production desktop tree is now Rust-only. Behavior checks use the moved assets or pinned reference sources.	unchecked
+2026-12-04T18:57:36Z	macos-release-assets	amend	5ea18bd	260b7629c0d976ae	was {"property":"Selecting the Rust macOS release replaces the existing universal ZIP and requires its signed updater archive and manifest. Other platform assets are carried through.","covers":".github/workflows/build.yml,.github/workflows/build-manual.yml,.github/workflows/build-macos-rust.yml,.github/workflows/release.yml,apps/desktop/package-macos.sh,scripts/prepare-release-assets.sh,verify/macos-release-assets.sh","command":"bash verify/macos-release-assets.sh","level":"sampled"} evidence: The production desktop tree is now Rust-only. Behavior checks use the moved assets or pinned reference sources.	unchecked
+2026-12-04T18:57:36Z	linux-popover-appearance	amend	5ea18bd	cfcf4a56a04c5ae9	was {"property":"The Linux popover uses the reference light and dark palette and heading face, opens without automatically focusing search, and keeps keyboard search visible and functional.","covers":"apps/desktop/src-tauri/src/popover/view.rs,apps/menu-bar/public/global.css,apps/menu-bar/public/popover.css,apps/menu-bar/public/popover.js,verify/linux-popover-appearance.py","command":"xvfb-run -a -s \"-screen 0 1280x900x24\" dbus-run-session -- bash -ec 'openbox >/dev/null 2>&1 & wm=$!; trap \"kill $wm\" EXIT; for theme in light dark; do python3 verify/linux-popover-appearance.py \"${TRAY_LINK_APPEARANCE_APP:?select the Linux app}\" --theme \"$theme\"; done'","level":"sampled"} evidence: The production desktop tree is now Rust-only. Behavior checks use the moved assets or pinned reference sources.	unchecked
+2026-12-04T18:58:28Z	tray-position	run	5ea18bd	7f4e17c34ce1f301	exit 0, 6.1 s	holds
+2026-12-04T18:58:34Z	tray-position	sync	5ea18bd	7f4e17c34ce1f301	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:58:34Z	cli-projects	run	5ea18bd	e490df63d24f7fcd	exit 0, 4.5 s	holds
+2026-12-04T18:58:39Z	cli-projects	sync	5ea18bd	e490df63d24f7fcd	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:58:39Z	desktop-tool-forms	run	5ea18bd	4ceb9baf897a7c1e	exit 0, 28.6 s	holds
+2026-12-04T18:59:08Z	desktop-tool-forms	sync	5ea18bd	4ceb9baf897a7c1e	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:59:08Z	project-removal	run	5ea18bd	18f4d8d57dd8ae0e	exit 0, 0.4 s	holds
+2026-12-04T18:59:08Z	project-removal	sync	5ea18bd	18f4d8d57dd8ae0e	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:59:08Z	macos-popover-click	run	5ea18bd	5d20a13f9234753b	exit 0, 0.2 s	holds
+2026-12-04T18:59:09Z	macos-popover-click	sync	5ea18bd	5d20a13f9234753b	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:59:09Z	project-list	run	5ea18bd	a0b1deacb404e416	exit 0, 5.2 s	holds
+2026-12-04T18:59:14Z	project-list	sync	5ea18bd	a0b1deacb404e416	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:59:14Z	desktop-settings	run	5ea18bd	894765954bcb7bb5	exit 0, 0.2 s	holds
+2026-12-04T18:59:14Z	desktop-settings	sync	5ea18bd	894765954bcb7bb5	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:59:14Z	desktop-links	run	5ea18bd	b4d8875266cc1efd	exit 0, 0.2 s	holds
+2026-12-04T18:59:15Z	desktop-links	sync	5ea18bd	b4d8875266cc1efd	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:59:15Z	cli-installer	run	5ea18bd	df0563f3aac9336a	exit 0, 0.2 s	holds
+2026-12-04T18:59:15Z	cli-installer	sync	5ea18bd	df0563f3aac9336a	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:59:15Z	signed-updates	run	5ea18bd	c434d2b36a2d1258	exit 0, 0.2 s	holds
+2026-12-04T18:59:15Z	signed-updates	sync	5ea18bd	c434d2b36a2d1258	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:59:15Z	macos-bundle-icon	run	5ea18bd	88b3eae16edbba6c	exit 0, 0.2 s	holds
+2026-12-04T18:59:16Z	macos-bundle-icon	sync	5ea18bd	88b3eae16edbba6c	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:59:16Z	preview-profile-upgrade	run	5ea18bd	4fc8b21ea3f64208	exit 0, 0.4 s	holds
+2026-12-04T18:59:16Z	preview-profile-upgrade	sync	5ea18bd	4fc8b21ea3f64208	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:59:16Z	desktop-release-version	run	5ea18bd	2e7b3c87feaa4bc5	exit 0, 0.2 s	holds
+2026-12-04T18:59:17Z	desktop-release-version	sync	5ea18bd	2e7b3c87feaa4bc5	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T18:59:17Z	macos-release-assets	run	5ea18bd	260b7629c0d976ae	exit 0, 0.1 s	holds
+2026-12-04T18:59:17Z	macos-release-assets	sync	5ea18bd	260b7629c0d976ae	Rechecked after removing the old desktop build and moving its shared assets.	holds
+2026-12-04T19:00:07Z	macos-native-inputs	run	5ea18bd	82bd45edcf02a040	exit 1, 14.8 s	broken
+2026-12-04T19:01:50Z	cli-projects	amend	5ea18bd	87f7da88a8abab0e	was {"property":"Rust CLI operations match the reference output, exit status and configuration changes for the recorded project, launch, settings and migration cases.","covers":"apps/cli-rust/src/main.rs,apps/cli-rust/src/list.rs,apps/cli-rust/src/open.rs,apps/cli-rust/src/config.rs,apps/cli-rust/src/migrate.rs,crates/tray-core/src/storage.rs,crates/tray-core/src/tools.rs,crates/tray-launcher/src/lib.rs,verify/cli-projects.sh,verify/cli-project-cases.jsonl,verify/cli-config-fixture.json,verify/cli-legacy-fixture.json,crates/tray-core/assets/supported-tool-catalog.json","command":"bash verify/cli-projects.sh","level":"sampled"} evidence: The published v2.3.0 CLI is reconstructed with an isolated test-profile patch for comparison.	unchecked
+2026-12-04T19:01:50Z	cli-projects	run	5ea18bd	87f7da88a8abab0e	exit 0, 6.4 s	holds
+2026-12-04T19:01:53Z	macos-native-inputs	run	5ea18bd	82bd45edcf02a040	exit 0, 8.2 s	holds
+2026-12-04T19:02:02Z	macos-native-inputs	sync	5ea18bd	82bd45edcf02a040	The rebuilt QA app exercised Launch Services, the legacy scheme, AppKit drop and click callbacks, and cold-open presentation.	holds
+2026-12-04T19:02:37Z	desktop-settings	run	9cdeaed	adc28a51a5dd2ef2	exit 0, 23.3 s	holds
+2026-12-04T19:03:00Z	desktop-settings	sync	9cdeaed	adc28a51a5dd2ef2	Rechecked the final workflow and asset layout after the cleanup commit.	holds
+2026-12-04T19:03:00Z	desktop-links	run	9cdeaed	d7cb5d9f900ae9b8	exit 0, 0.5 s	holds
+2026-12-04T19:03:01Z	desktop-links	sync	9cdeaed	d7cb5d9f900ae9b8	Rechecked the final workflow and asset layout after the cleanup commit.	holds
+2026-12-04T19:03:01Z	desktop-release-version	run	9cdeaed	a7638790a28f7aa9	exit 0, 0.3 s	holds
+2026-12-04T19:03:01Z	desktop-release-version	sync	9cdeaed	a7638790a28f7aa9	Rechecked the final workflow and asset layout after the cleanup commit.	holds
+2026-12-04T19:03:51Z	cli-projects	run	9cdeaed	87f7da88a8abab0e	exit 0, 3.5 s	holds
+2026-12-04T19:03:55Z	cli-projects	sync	9cdeaed	87f7da88a8abab0e	All 26 CLI cases matched the published v2.3.0 reference with the isolated-profile patch.	holds
+2026-12-04T19:04:16Z	linux-tray-activation	run	no-commit	b6735b743d0476a9	exit 0, 5.7 s	holds
+2026-12-04T19:04:22Z	linux-tray-activation	sync	no-commit	b6735b743d0476a9	Passed on the rebuilt package from the Rust-only tree.	holds
+2026-12-04T19:04:23Z	linux-installed-profile	run	no-commit	0b4e7fd4908562cd	exit 0, 10.2 s	holds
+2026-12-04T19:04:33Z	linux-installed-profile	sync	no-commit	0b4e7fd4908562cd	Passed on the rebuilt package from the Rust-only tree.	holds
+2026-12-04T19:04:34Z	linux-release-package	run	no-commit	10b8c3ed1947f996	exit 0, 0.6 s	holds
+2026-12-04T19:04:35Z	linux-release-package	sync	no-commit	10b8c3ed1947f996	Passed on the rebuilt package from the Rust-only tree.	holds
+2026-12-04T19:04:35Z	windows-release-assets	run	no-commit	3d0316c80b385065	exit 0, 0.5 s	holds
+2026-12-04T19:04:36Z	windows-release-assets	sync	no-commit	3d0316c80b385065	Passed on the rebuilt package from the Rust-only tree.	holds
+2026-12-04T19:04:37Z	linux-popover-appearance	run	no-commit	30fcc7d749cd3554	exit 0, 5.6 s	holds
+2026-12-04T19:04:43Z	linux-popover-appearance	sync	no-commit	30fcc7d749cd3554	Passed on the rebuilt package from the Rust-only tree.	holds
+2026-12-04T19:04:43Z	linux-sway-tray	run	no-commit	817001208531e80b	exit 0, 12 s	holds
+2026-12-04T19:04:56Z	linux-sway-tray	sync	no-commit	817001208531e80b	Current package passed real Waybar clicks, focus and Settings on Wayland and Xwayland.	holds
+2026-12-04T19:19:17Z	project-menu-recovery	add	397c322	448b22040a1ab38c	A failed editor launch keeps More actions open for a retry. Canceling a tag draft preserves the saved tag, and only the separate remove control clears it.	unchecked
+2026-12-04T19:19:41Z	desktop-release-version	run	397c322	a4381cc0a39e3f2a	exit 0, 3.8 s	holds
+2026-12-04T19:19:45Z	desktop-release-version	sync	397c322	a4381cc0a39e3f2a	Popover launch result is independent of Settings version. Settings version tests passed.	holds
+2026-12-04T19:19:45Z	preview-profile-upgrade	run	397c322	7a85c5a918d9f2cd	exit 0, 0.6 s	holds
+2026-12-04T19:19:46Z	preview-profile-upgrade	sync	397c322	7a85c5a918d9f2cd	Interaction fixture additions leave the CLI-first upgrade, existing profile and dry-run cases passing.	holds
+2026-12-04T19:20:05Z	linux-installed-profile	run	no-commit	d571049b596368fa	exit 0, 10.6 s	holds
+2026-12-04T19:20:16Z	linux-installed-profile	sync	no-commit	d571049b596368fa	Installed DEB desktop and CLI repeated the isolated shared profile interaction suite.	holds
+2026-12-04T19:20:16Z	project-menu-recovery	run	no-commit	c77d295d825b572c	exit 0, 10.8 s	holds
+2026-12-04T19:20:28Z	project-menu-recovery	sync	no-commit	c77d295d825b572c	WebKit clicks verified tag draft cancel, separate removal, and retry after dismissing a native editor error.	holds
+2026-12-04T19:20:28Z	linux-popover-appearance	run	no-commit	e5c365384b61347f	exit 0, 5.3 s	holds
+2026-12-04T19:20:34Z	linux-popover-appearance	sync	no-commit	e5c365384b61347f	Rebuilt Linux desktop kept the light and dark palettes and keyboard focus; the separate WebKit suite covered macOS path truncation.	holds
+2026-12-04T19:28:10Z	macos-release-assets	amend	7374f3a	217cff55bd0794b4	was {"property":"Rust release staging requires the macOS universal ZIP and signed updater along with all expected Linux and Windows packages.","covers":".github/workflows/build-manual.yml,.github/workflows/build-macos-rust.yml,.github/workflows/release.yml,apps/desktop/package-macos.sh,scripts/prepare-release-assets.sh,verify/macos-release-assets.sh","command":"bash verify/macos-release-assets.sh","level":"sampled"} evidence: The v2.3.0 Electron updater could not select the staged macOS ZIP. The repository has no updater signing pair, and signed builds still require a complete matching manifest and archive.	unchecked
+2026-12-04T19:28:11Z	macos-installed-bundle	amend	7374f3a	5ed839b88d40024d	was {"property":"The macOS distribution bundle preserves its identifier, both original CLI locations, and invocation from existing Homebrew or manual links.","covers":"apps/desktop/macos-tlink-compat.sh,apps/desktop/build-cli.mjs,apps/desktop/src-tauri/tauri.installed.conf.json,verify/macos-installed-bundle.sh","command":"bash verify/macos-installed-bundle.sh \"${TRAY_LINK_MACOS_INSTALLED_APP:?select the built macOS distribution bundle}\"","level":"sampled"} evidence: The v2.3.0 Electron CLI wrapper uses a bundle resource that the native-only package omitted.	unchecked
+2026-12-04T19:28:11Z	linux-release-package	amend	7374f3a	e7fdaf708e8e3f3d	was {"property":"The Rust Debian distribution preserves the package name, binary path, desktop entry, both protocol handlers, shared profile and the entry point used by existing Electron tlink wrappers.","covers":"apps/desktop/build-cli.mjs,apps/desktop/linux-tlink-compat.cjs,apps/desktop/package-desktop.sh,apps/desktop/src-tauri/tauri.linux.conf.json,apps/desktop/src-tauri/tauri.linux-release.conf.json,apps/desktop/src-tauri/linux-release.desktop,apps/desktop/src-tauri/src/links.rs,verify/linux-package.sh","command":"bash verify/linux-package.sh \"${TRAY_LINK_RELEASE_DEB:?select the Rust distribution package}\" --installed","level":"sampled"} evidence: Linux and macOS bundles now use the same Electron wrapper entry point shim.	unchecked
+2026-12-04T19:28:11Z	macos-native-inputs	amend	7374f3a	372c56ef425b4d35	was {"property":"macOS reopens the hidden popover from Launch Services, delivers the legacy URL and files on warm or cold launch, and accepts supported drops while preserving the status item click.","covers":"apps/desktop/src-tauri/Cargo.toml,apps/desktop/src-tauri/src/main.rs,apps/desktop/src-tauri/src/macos_inputs.rs,apps/desktop/src-tauri/src/macos_popover.rs,apps/desktop/src-tauri/tauri.macos.conf.json,verify/macos-input-runtime.sh,verify/macos-input-observer.m","command":"bash verify/macos-input-runtime.sh \"${TRAY_LINK_MACOS_INPUT_APP:?select the built macOS input QA app}\"","level":"sampled"} evidence: The shipped macOS Electron bundle also registered tlink-debug.	unchecked
+2026-12-04T19:28:21Z	desktop-links	run	7374f3a	736197735b7064ea	exit 0, 3.9 s	holds
+2026-12-04T19:28:25Z	desktop-links	sync	7374f3a	736197735b7064ea	Rechecked after restoring the previous macOS Electron distribution and URL contracts.	holds
+2026-12-04T19:28:25Z	cli-installer	run	7374f3a	4a821bc58dcc8377	exit 0, 0.2 s	holds
+2026-12-04T19:28:25Z	cli-installer	sync	7374f3a	4a821bc58dcc8377	Rechecked after restoring the previous macOS Electron distribution and URL contracts.	holds
+2026-12-04T19:28:25Z	macos-universal-bundle	run	7374f3a	b75856601c4705f1	exit 0, 0 s	holds
+2026-12-04T19:28:25Z	macos-universal-bundle	sync	7374f3a	b75856601c4705f1	Rechecked after restoring the previous macOS Electron distribution and URL contracts.	holds
+2026-12-04T19:28:25Z	macos-bundle-icon	run	7374f3a	4d4e23f2983f9b35	exit 0, 0.1 s	holds
+2026-12-04T19:28:26Z	macos-bundle-icon	sync	7374f3a	4d4e23f2983f9b35	Rechecked after restoring the previous macOS Electron distribution and URL contracts.	holds
+2026-12-04T19:28:26Z	macos-native-inputs	run	7374f3a	372c56ef425b4d35	exit 0, 8.5 s	holds
+2026-12-04T19:28:34Z	macos-native-inputs	sync	7374f3a	372c56ef425b4d35	Rechecked after restoring the previous macOS Electron distribution and URL contracts.	holds
+2026-12-04T19:28:34Z	macos-installed-bundle	run	7374f3a	5ed839b88d40024d	exit 0, 0.1 s	holds
+2026-12-04T19:28:34Z	macos-installed-bundle	sync	7374f3a	5ed839b88d40024d	Rechecked after restoring the previous macOS Electron distribution and URL contracts.	holds
+2026-12-04T19:28:34Z	macos-release-assets	run	7374f3a	217cff55bd0794b4	exit 0, 0.1 s	holds
+2026-12-04T19:28:35Z	macos-release-assets	sync	7374f3a	217cff55bd0794b4	Rechecked after restoring the previous macOS Electron distribution and URL contracts.	holds
+2026-12-04T19:29:08Z	linux-package-private-cli	run	no-commit	86f2a6bbec150705	exit 0, 0.3 s	holds
+2026-12-04T19:29:08Z	linux-package-private-cli	sync	no-commit	86f2a6bbec150705	The preview mapping is unchanged and the rebuilt installed DEB passed both the private and former Electron CLI paths.	holds
+2026-12-04T19:29:09Z	linux-release-package	run	no-commit	e7fdaf708e8e3f3d	exit 0, 0.6 s	holds
+2026-12-04T19:29:10Z	linux-release-package	sync	no-commit	e7fdaf708e8e3f3d	The preview mapping is unchanged and the rebuilt installed DEB passed both the private and former Electron CLI paths.	holds
+2026-12-04T19:30:58Z	linux-installed-profile	amend	5e0c6db	c9dfdb83c8bf0efd	was {"property":"In distribution mode, the desktop and CLI work directly in the old TrayLink profile, and the CLI observes changes made by the desktop there.","covers":"apps/desktop/src-tauri/src/main.rs,apps/desktop/src-tauri/Cargo.toml,apps/cli-rust/src/main.rs,apps/cli-rust/Cargo.toml,crates/tray-core/src/storage.rs,verify/project-removal-ui.py","command":"xvfb-run -a dbus-run-session -- python3 verify/project-removal-ui.py \"${TRAY_LINK_LINUX_INSTALLED_DESKTOP:?select the Linux installed desktop}\" --installed-cli \"${TRAY_LINK_LINUX_INSTALLED_CLI:?select the Linux installed CLI}\"","level":"sampled"} evidence: The installed Linux WebKit fixture exercises the real tool picker and project removal dialog in this shared profile.	unchecked
+2026-12-04T19:30:58Z	desktop-tool-forms	amend	5e0c6db	52a18d893228e80e	was {"property":"Each valid custom tool is appended to its own preference list without changing the others, and an invalid draft is rejected before writing.","covers":"apps/desktop/src-tauri/src/tool_forms.rs,apps/desktop/src-tauri/src/local_views.rs,crates/tray-core/src/storage.rs,apps/desktop/src-tauri/src/icons.rs,apps/desktop/src-tauri/translations/desktop-dialogs.json","command":"cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml tool_forms::tests","level":"sampled"} evidence: The Linux custom-editor, terminal and AI tool WebKit checks used this form script. The Rust check covers the resulting validation and storage.	unchecked
+2026-12-04T19:30:58Z	project-list	amend	5e0c6db	340eb9025972fab9	was {"property":"Given the same projects, ordering, grouping, search and collapse settings, Rust produces the same visible rows, project indices, tags and recents as the desktop reference.","covers":"crates/tray-core/src/project_list.rs,verify/reference/project-list.ts,verify/project-list-cases.mjs,verify/project-list-port.rs,verify/project-list.sh","command":"bash verify/project-list.sh","level":"sampled"} evidence: The extracted library surface is exercised by the real Rust projection in the differential runner.	unchecked
+2026-12-04T19:30:58Z	waived-apps-docs-src-app-lang-home-page-tsx	waive	5e0c6db		The migration updates static installation labels, instructions and icons. Asset naming is checked by the release tests. The download resolver is unchanged.	waived
+2026-12-04T19:30:58Z	waived-apps-docs-src-components-home-install-terminals-tsx	waive	5e0c6db		The migration updates static installation labels, instructions and icons. Asset naming is checked by the release tests. The download resolver is unchanged.	waived
+2026-12-04T19:31:48Z	macos-release-assets	run	5e0c6db	919bc2248a88ae06	exit 0, 0.1 s	holds
+2026-12-04T19:31:49Z	macos-release-assets	sync	5e0c6db	919bc2248a88ae06	Staging passed unsigned and signed modes, legacy ZIP selection and rejection before packaging for two partial-key cases.	holds
+2026-12-04T19:31:49Z	desktop-tool-forms	run	5e0c6db	52a18d893228e80e	exit 0, 0.5 s	holds
+2026-12-04T19:31:49Z	desktop-tool-forms	sync	5e0c6db	52a18d893228e80e	Rust form storage tests and earlier WebKit form checks support this unchanged script.	holds
+2026-12-04T19:31:49Z	project-list	run	5e0c6db	340eb9025972fab9	exit 0, 6.2 s	holds
+2026-12-04T19:31:56Z	project-list	sync	5e0c6db	340eb9025972fab9	The Rust Anything runner imported the actual crate surface and passed 36 cases.	holds
+2026-12-04T19:32:13Z	linux-installed-profile	run	no-commit	c9dfdb83c8bf0efd	exit 0, 11.3 s	holds
+2026-12-04T19:32:24Z	linux-installed-profile	sync	no-commit	c9dfdb83c8bf0efd	Installed WebKit interactions exercised editor choice and the project removal screen against the original profile.	holds
+2026-12-04T19:53:17Z	macos-release-assets	run	b08f001	c08116d9e1adc4df	exit 0, 0.2 s	holds
+2026-12-04T19:53:17Z	macos-release-assets	sync	b08f001	c08116d9e1adc4df	Validated staging and Actionlint after isolating signing credentials in the release job. The official Developer ID signed and verified a local universal ZIP and the notarization API accepted the Developer key.	holds

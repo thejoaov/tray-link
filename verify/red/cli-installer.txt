@@ -1,0 +1,3 @@
+FAIL Accepting any installation record in a scratch build classified a replacement binary as owned.
+test settings::cli::tests::recognizes_a_managed_binary_after_copy_and_rejects_an_unrelated_replacement ... FAILED
+assertion failed: !ownership(&installed, config).unwrap()

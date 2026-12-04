@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Tray Link
+Comment=Manage your projects from the system tray
+GenericName=tlink
+Exec={{exec}}{{exec_arg}}
+Icon={{icon}}
+Type=Application
+StartupNotify=true
+Categories=Utility;
+MimeType={{mime_type}}

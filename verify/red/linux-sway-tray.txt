@@ -1,0 +1,3 @@
+{"name":"HEADLESS-1","rect":{"x":0,"y":0,"width":1280,"height":900},"active":true}
+{"name":"Tray Link","app_id":null,"shell":"xwayland","focused":true,"visible":true,"rect":{"x":640,"y":32,"width":640,"height":868}}
+FAIL Sway tiled the popover instead of preserving its 380px width

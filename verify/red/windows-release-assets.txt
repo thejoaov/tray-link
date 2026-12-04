@@ -1,0 +1,6 @@
+FAIL The prior preview installer did not carry the public Windows setup name.
+
+Running verify/windows-release-assets.sh on Tray-Link-Rust-Preview-Windows-x64.exe:
+FAIL expected the published Windows setup filename: Tray Link-VERSION Setup.exe
+
+The previous preview NSIS payload also named its application tray-link-desktop.exe.

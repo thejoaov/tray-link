@@ -1,7 +1,0 @@
-{
-  "name": "Storage",
-  "platforms": ["apple", "web"],
-  "apple": {
-    "modules": ["StorageModule"]
-  }
-}
