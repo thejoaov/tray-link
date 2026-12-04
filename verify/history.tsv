@@ -288,3 +288,5 @@ ts	id	event	commit	hash	note	result
 2026-12-04T19:31:56Z	project-list	sync	5e0c6db	340eb9025972fab9	The Rust Anything runner imported the actual crate surface and passed 36 cases.	holds
 2026-12-04T19:32:13Z	linux-installed-profile	run	no-commit	c9dfdb83c8bf0efd	exit 0, 11.3 s	holds
 2026-12-04T19:32:24Z	linux-installed-profile	sync	no-commit	c9dfdb83c8bf0efd	Installed WebKit interactions exercised editor choice and the project removal screen against the original profile.	holds
+2026-12-04T19:53:17Z	macos-release-assets	run	b08f001	c08116d9e1adc4df	exit 0, 0.2 s	holds
+2026-12-04T19:53:17Z	macos-release-assets	sync	b08f001	c08116d9e1adc4df	Validated staging and Actionlint after isolating signing credentials in the release job. The official Developer ID signed and verified a local universal ZIP and the notarization API accepted the Developer key.	holds
