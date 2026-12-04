@@ -75,6 +75,16 @@ pub fn document(locale: &str, title: &str, css: &str, script: &str, content: Mar
     }
 }
 
+pub fn register(app: &AppHandle, label: &str, document: Markup) -> Result<(), String> {
+    let state = app.state::<Documents>();
+    let mut documents = state.0.lock().map_err(|error| error.to_string())?;
+    let Entry::Vacant(entry) = documents.entry(label.to_owned()) else {
+        return Err("Dialog is already open".into());
+    };
+    entry.insert(document.into_string().into_bytes());
+    Ok(())
+}
+
 pub fn open(
     app: &AppHandle,
     label: &str,
@@ -84,14 +94,7 @@ pub fn open(
 ) -> Result<WebviewWindow, String> {
     let query = format!("view={label}");
     let url = WebviewUrl::App(format!("index.html?{query}").into());
-    {
-        let state = app.state::<Documents>();
-        let mut documents = state.0.lock().map_err(|error| error.to_string())?;
-        let Entry::Vacant(entry) = documents.entry(label.to_owned()) else {
-            return Err("Dialog is already open".into());
-        };
-        entry.insert(document.into_string().into_bytes());
-    }
+    register(app, label, document)?;
     let window = WebviewWindowBuilder::new(app, label, url)
         .on_navigation(move |url| {
             crate::is_local_renderer(url)

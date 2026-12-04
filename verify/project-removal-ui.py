@@ -59,9 +59,16 @@ with tempfile.TemporaryDirectory() as temporary:
     projects[0]["isFavorite"] = True
     projects[1]["tag"] = "Fixture team"
     projects[3]["lastOpenedAt"] = "2026-01-02T10:00:00.000Z"
+    editor = folder / "fixture-editor"
+    editor.write_text('#!/bin/sh\nprintf "%s" "$1" > "$1/launch.txt"\n')
+    editor.chmod(0o700)
     config.write_text(json.dumps({
         "projects": projects,
-        "user-preferences": {"locale": "en", "requireProjectDeletionConfirmation": True, "removeFromDiskByDefault": False},
+        "user-preferences": {
+            "locale": "en", "requireProjectDeletionConfirmation": True, "removeFromDiskByDefault": False,
+            "customEditors": [{"id": "fixture", "name": "Fixture editor", "command": str(editor), "binary": str(editor)}],
+            "defaultEditor": str(editor),
+        },
     }))
     env = dict(os.environ, TRAY_LINK_PREVIEW_CONFIG_DIR=str(profile), WEBKIT_DISABLE_DMABUF_RENDERER="1")
     driver = subprocess.Popen(["tauri-driver"], env=env)
@@ -100,7 +107,7 @@ with tempfile.TemporaryDirectory() as temporary:
                     raise
 
         def popover():
-            wait_for(lambda: select_window(lambda url: url in ("tauri://localhost/", "tauri://localhost/index.html")))
+            wait_for(lambda: select_window(lambda url: "view=popover" in url))
 
         def dialog():
             wait_for(lambda: select_window(lambda url: "view=remove-project" in url))
@@ -108,17 +115,81 @@ with tempfile.TemporaryDirectory() as temporary:
         def names():
             return [item["name"] for item in json.loads(config.read_text())["projects"]]
 
+        def project(name):
+            return next(item for item in json.loads(config.read_text())["projects"] if item["name"] == name)
+
         def body_has(*labels):
             return connection("POST", "/execute/sync", {
                 "script": "return arguments[0].every(label => document.body.innerText.includes(label))",
                 "args": [labels],
             })
 
+        def drag_before(source, target):
+            handle = elements(f'[data-drag="{source}"]')[0][ELEMENT]
+            start = connection("GET", f"/element/{handle}/rect")
+            row = elements(f'[data-row="{target}"]')[0][ELEMENT]
+            destination = connection("GET", f"/element/{row}/rect")
+            x = int(start["x"] + start["width"] / 2)
+            connection("POST", "/actions", {"actions": [{
+                "type": "pointer", "id": "drag", "parameters": {"pointerType": "mouse"}, "actions": [
+                    {"type": "pointerMove", "duration": 0, "x": x, "y": int(start["y"] + start["height"] / 2)},
+                    {"type": "pointerDown", "button": 0},
+                    {"type": "pointerMove", "duration": 250, "x": x, "y": int(destination["y"] + 18)},
+                    {"type": "pause", "duration": 150},
+                    {"type": "pointerUp", "button": 0},
+                ],
+            }]})
+            connection("DELETE", "/actions")
+
         popover()
         wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 4)
         wait_for(lambda: body_has("Recents"))
+        click('[data-row="smoke-1"] [aria-label="Mark as favorite"]')
+        wait_for(lambda: project("Remove Registration").get("isFavorite") is True)
+        click('[data-row="smoke-1"] [aria-label="Remove from favorites"]')
+        wait_for(lambda: project("Remove Registration")["isFavorite"] is False)
+        click('[data-row="smoke-1"] [aria-label="Open in editor"]')
+        launch_record = paths["Remove Registration"] / "launch.txt"
+        wait_for(lambda: project("Remove Registration").get("lastOpenedTool", {}).get("command") == str(editor))
+        assert launch_record.read_text() == str(paths["Remove Registration"])
+        print("PASS favorite changes and editor launch record", flush=True)
+
         click('[aria-label="None"]')
         wait_for(lambda: body_has("Favorites", "Fixture team", "Uncategorized"))
+        click('[data-section="header-tag-Fixture team"]')
+        wait_for(lambda: len(elements('[data-row="smoke-1"]')) == 0)
+        click('[data-section="header-tag-Fixture team"]')
+        wait_for(lambda: bool(elements('[data-row="smoke-1"]')))
+        click('[data-row="smoke-1"] [aria-label="More actions"]')
+        click('button[data-action="defaults"]')
+        click('button[data-action="defaultTool"][data-kind="editor"][data-command$="fixture-editor"]')
+        wait_for(lambda: project("Remove Registration").get("defaultEditor") == str(editor))
+        click('button[data-action="defaults"]')
+        wait_for(lambda: not elements('button[data-action="defaultTool"]'))
+        click('[data-local="edit-tag"]')
+        tag_input = elements('.tag-form [name="name"]')[0][ELEMENT]
+        connection("POST", f"/element/{tag_input}/clear", {})
+        connection("POST", f"/element/{tag_input}/value", {"text": "Updated team"})
+        click('button[data-color="#34C759"]')
+        prefs = json.loads(config.read_text())["user-preferences"]
+        prefs["showProjectPositions"] = False
+        connection("POST", "/execute/async", {
+            "script": "const done = arguments[1]; window.__TAURI__.core.invoke('invoke_desktop', {module:'Storage', method:'setItem', args:['user-preferences', arguments[0]]}).then(done, error => done(String(error)));",
+            "args": [json.dumps(prefs)],
+        })
+        wait_for(lambda: connection("POST", "/execute/sync", {
+            "script": "return Boolean(document.querySelector('.project h2')?.textContent?.startsWith('Delete Disk Fixture'));",
+            "args": [],
+        }))
+        assert connection("POST", "/execute/sync", {
+            "script": "return document.querySelector('.tag-form:not([hidden]) input[name=name]')?.value;",
+            "args": [],
+        }) == "Updated team"
+        click('.tag-form button[type="submit"]')
+        wait_for(lambda: project("Remove Registration")["tag"] == "Updated team||#34C759")
+        wait_for(lambda: body_has("Updated team"))
+        print("PASS collapsing a tag group, selecting a per-project editor and editing a tag", flush=True)
+
         click('[aria-label="By Tag"]')
         wait_for(lambda: bool(elements('[aria-label="By Parent Folder"]')))
         click('[aria-label="By Parent Folder"]')
@@ -130,13 +201,22 @@ with tempfile.TemporaryDirectory() as temporary:
         search_url = f"/element/{search}"
         connection("POST", search_url + "/value", {"text": "Remove Registration"})
         wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 1)
-        connection("POST", search_url + "/clear", {})
+        click('#clear-search')
+        wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 4)
         connection("POST", search_url + "/value", {"text": "does-not-match-any-project"})
         wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 0)
-        connection("POST", search_url + "/clear", {})
+        click('#clear-search')
         wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 4)
         assert names() == list(paths)
         print("PASS search with manual ordering and no groups", flush=True)
+
+        drag_before("smoke-1", "smoke-0")
+        wait_for(lambda: names()[:2] == ["Remove Registration", "Delete Disk Fixture"])
+        wait_for(lambda: elements('[data-drag]')[0][ELEMENT] == elements('[data-drag="smoke-1"]')[0][ELEMENT])
+        drag_before("smoke-0", "smoke-1")
+        wait_for(lambda: names() == list(paths))
+        wait_for(lambda: elements('[data-drag]')[0][ELEMENT] == elements('[data-drag="smoke-0"]')[0][ELEMENT])
+        print("PASS pointer reorder and restored order", flush=True)
 
         click('[aria-label="Remove project"]', 2)
         dialog()

@@ -3,7 +3,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 #[cfg(not(target_os = "macos"))]
 use tauri::LogicalSize;
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tray_core::project_list::{self, ListInput, ListView};
 use tray_core::storage::{Store, read_preview_legacy_config};
@@ -37,7 +37,18 @@ pub async fn invoke_desktop(
     };
 
     match (module.as_str(), method.as_str()) {
-        ("Storage", _) => storage_method(&app.state::<Store>(), &method, &args),
+        ("Storage", _) => {
+            let result = storage_method(&app.state::<Store>(), &method, &args)?;
+            if matches!(method.as_str(), "setItem" | "removeItem")
+                && matches!(
+                    args.first().and_then(Value::as_str),
+                    Some("projects" | "user-preferences" | "collapsed-sections")
+                )
+            {
+                let _ = app.emit_to(POPOVER, "popoverDataChanged", ());
+            }
+            Ok(result)
+        }
         ("MenuBar", "openPopover") => {
             tray::show_popover(&app, None);
             Ok(Value::Null)

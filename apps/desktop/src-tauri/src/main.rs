@@ -10,6 +10,7 @@ mod icons;
 mod local_views;
 #[cfg(target_os = "macos")]
 mod macos_popover;
+mod popover;
 mod project_removal;
 mod tool_forms;
 mod tray;
@@ -39,6 +40,8 @@ fn main() -> tauri::Result<()> {
         .invoke_handler(tauri::generate_handler![
             commands::invoke_desktop,
             commands::project_list_view,
+            popover::popover_view,
+            popover::popover_action,
             tool_forms::choose_tool_icon,
             tool_forms::save_custom_tool,
             project_removal::confirm_project_removal,
@@ -54,21 +57,32 @@ fn main() -> tauri::Result<()> {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
-            let builder =
-                WebviewWindowBuilder::new(app, POPOVER, WebviewUrl::App("index.html".into()))
-                    .initialization_script(BRIDGE)
-                    .on_web_resource_request(local_views::responder(app.handle()))
-                    .on_navigation(is_local_renderer)
-                    .title("Tray Link")
-                    .inner_size(380.0, 600.0)
-                    .decorations(false)
-                    .resizable(false)
-                    .fullscreen(false)
-                    .always_on_top(true)
-                    .skip_taskbar(true)
-                    .visible_on_all_workspaces(true)
-                    .disable_drag_drop_handler()
-                    .visible(false);
+            let reference =
+                std::env::var_os("TRAY_LINK_POPOVER").is_some_and(|name| name == "reference");
+            let url = if reference {
+                "index.html"
+            } else {
+                local_views::register(app.handle(), POPOVER, popover::document())?;
+                "index.html?view=popover"
+            };
+            let builder = WebviewWindowBuilder::new(app, POPOVER, WebviewUrl::App(url.into()))
+                .on_web_resource_request(local_views::responder(app.handle()))
+                .on_navigation(is_local_renderer)
+                .title("Tray Link")
+                .inner_size(380.0, 600.0)
+                .decorations(false)
+                .resizable(false)
+                .fullscreen(false)
+                .always_on_top(true)
+                .skip_taskbar(true)
+                .visible_on_all_workspaces(true)
+                .disable_drag_drop_handler()
+                .visible(false);
+            let builder = if reference {
+                builder.initialization_script(BRIDGE)
+            } else {
+                builder
+            };
             #[cfg(target_os = "macos")]
             let builder = builder
                 .transparent(true)

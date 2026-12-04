@@ -1,0 +1,5 @@
+FAIL reordering a project before its target placed it after the target when the insertion flag was inverted in a scratch build.
+test popover::data::tests::moves_using_current_ids_and_preserves_other_projects ... FAILED
+  left: ["one", "two", "added-by-cli"]
+ right: ["two", "one", "added-by-cli"]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.02s

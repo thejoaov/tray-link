@@ -21,3 +21,9 @@ ts	id	event	commit	hash	note	result
 2026-12-04T14:30:53Z	macos-popover-click	sync	9ae645f	3d45a3232e531e78	Read the AppKit activation change before showing the anchored popover. The saved state for a click and the release decision still run unchanged.	holds
 2026-12-04T14:44:38Z	project-list	add	e16a9b1	8304e8024e984db6	Given the same projects, ordering, grouping, search and collapse settings, Rust produces the same visible rows, project indices, tags and recents as the desktop reference.	unchecked
 2026-12-04T14:44:38Z	project-list	run	e16a9b1	8304e8024e984db6	exit 0, 6.8 s	holds
+2026-12-04T15:04:26Z	desktop-tool-forms	run	fd3ea91	2be7f0d919f15a3f	exit 0, 2.5 s	holds
+2026-12-04T15:04:59Z	desktop-tool-forms	sync	fd3ea91	2be7f0d919f15a3f	Read the shared document registration extraction. Dialog creation still inserts the same page before the webview loads, and form validation, storage, and submission are unchanged.	holds
+2026-12-04T15:04:59Z	project-removal	run	fd3ea91	fde7d52a09504e08	exit 0, 2.3 s	holds
+2026-12-04T15:06:47Z	project-removal	sync	fd3ea91	fde7d52a09504e08	Read the shared register function now used by the popover and local dialogs. The close, removal and disk safety paths are unchanged, and the normal removal window passed recording and Linux WebDriver checks.	holds
+2026-12-04T15:07:21Z	popover-actions	add	fd3ea91	f93919499661da02	Project reorder resolves the current project IDs, preserves other project records and leaves storage intact when the target has disappeared.	unchecked
+2026-12-04T15:07:21Z	popover-actions	run	fd3ea91	f93919499661da02	exit 0, 23.3 s	holds

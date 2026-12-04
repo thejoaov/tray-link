@@ -4081,6 +4081,7 @@ name = "tray-link-desktop"
 version = "2.3.0"
 dependencies = [
  "base64 0.22.1",
+ "chrono",
  "maud",
  "objc2",
  "objc2-app-kit",
@@ -4096,6 +4097,7 @@ dependencies = [
  "tempfile",
  "tray-core",
  "tray-launcher",
+ "uuid",
 ]
 
 [[package]]
