@@ -222,3 +222,23 @@ ts	id	event	commit	hash	note	result
 2026-12-04T19:01:50Z	cli-projects	run	5ea18bd	87f7da88a8abab0e	exit 0, 6.4 s	holds
 2026-12-04T19:01:53Z	macos-native-inputs	run	5ea18bd	82bd45edcf02a040	exit 0, 8.2 s	holds
 2026-12-04T19:02:02Z	macos-native-inputs	sync	5ea18bd	82bd45edcf02a040	The rebuilt QA app exercised Launch Services, the legacy scheme, AppKit drop and click callbacks, and cold-open presentation.	holds
+2026-12-04T19:02:37Z	desktop-settings	run	9cdeaed	adc28a51a5dd2ef2	exit 0, 23.3 s	holds
+2026-12-04T19:03:00Z	desktop-settings	sync	9cdeaed	adc28a51a5dd2ef2	Rechecked the final workflow and asset layout after the cleanup commit.	holds
+2026-12-04T19:03:00Z	desktop-links	run	9cdeaed	d7cb5d9f900ae9b8	exit 0, 0.5 s	holds
+2026-12-04T19:03:01Z	desktop-links	sync	9cdeaed	d7cb5d9f900ae9b8	Rechecked the final workflow and asset layout after the cleanup commit.	holds
+2026-12-04T19:03:01Z	desktop-release-version	run	9cdeaed	a7638790a28f7aa9	exit 0, 0.3 s	holds
+2026-12-04T19:03:01Z	desktop-release-version	sync	9cdeaed	a7638790a28f7aa9	Rechecked the final workflow and asset layout after the cleanup commit.	holds
+2026-12-04T19:03:51Z	cli-projects	run	9cdeaed	87f7da88a8abab0e	exit 0, 3.5 s	holds
+2026-12-04T19:03:55Z	cli-projects	sync	9cdeaed	87f7da88a8abab0e	All 26 CLI cases matched the published v2.3.0 reference with the isolated-profile patch.	holds
+2026-12-04T19:04:16Z	linux-tray-activation	run	no-commit	b6735b743d0476a9	exit 0, 5.7 s	holds
+2026-12-04T19:04:22Z	linux-tray-activation	sync	no-commit	b6735b743d0476a9	Passed on the rebuilt package from the Rust-only tree.	holds
+2026-12-04T19:04:23Z	linux-installed-profile	run	no-commit	0b4e7fd4908562cd	exit 0, 10.2 s	holds
+2026-12-04T19:04:33Z	linux-installed-profile	sync	no-commit	0b4e7fd4908562cd	Passed on the rebuilt package from the Rust-only tree.	holds
+2026-12-04T19:04:34Z	linux-release-package	run	no-commit	10b8c3ed1947f996	exit 0, 0.6 s	holds
+2026-12-04T19:04:35Z	linux-release-package	sync	no-commit	10b8c3ed1947f996	Passed on the rebuilt package from the Rust-only tree.	holds
+2026-12-04T19:04:35Z	windows-release-assets	run	no-commit	3d0316c80b385065	exit 0, 0.5 s	holds
+2026-12-04T19:04:36Z	windows-release-assets	sync	no-commit	3d0316c80b385065	Passed on the rebuilt package from the Rust-only tree.	holds
+2026-12-04T19:04:37Z	linux-popover-appearance	run	no-commit	30fcc7d749cd3554	exit 0, 5.6 s	holds
+2026-12-04T19:04:43Z	linux-popover-appearance	sync	no-commit	30fcc7d749cd3554	Passed on the rebuilt package from the Rust-only tree.	holds
+2026-12-04T19:04:43Z	linux-sway-tray	run	no-commit	817001208531e80b	exit 0, 12 s	holds
+2026-12-04T19:04:56Z	linux-sway-tray	sync	no-commit	817001208531e80b	Current package passed real Waybar clicks, focus and Settings on Wayland and Xwayland.	holds
