@@ -49,9 +49,22 @@ Run `bash verify/macos-installed-bundle.sh "BUNDLE.app"` from the repository roo
 
 The **Build (Manual)** workflow option `build-macos` uploads this bundle as `Tray-Link-macOS-universal.zip` under the `macos-rust-distribution-candidate` artifact.
 
-For a signed updater package, pass the HTTPS release asset directory as the second argument to `package-macos.sh`. Set `TAURI_UPDATER_PUBLIC_KEY`, `TAURI_SIGNING_PRIVATE_KEY` and the optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the build environment. The output contains the universal ZIP, `Tray-Link-macOS-universal.app.tar.gz` and `latest.json`, with the same version and archive for both architectures. The default macOS bundle signature is ad hoc, as in the previous release workflow. The updater archive uses the separate updater signing key.
+For a signed updater package, pass the HTTPS release asset directory as the second argument to `package-macos.sh`. Set `TAURI_UPDATER_PUBLIC_KEY`, `TAURI_SIGNING_PRIVATE_KEY` and the optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the build environment. The output contains the universal ZIP, `Tray-Link-macOS-universal.app.tar.gz` and `latest.json`, with the same version and archive for both architectures. Local builds use ad hoc signing by default. Set `APPLE_SIGNING_IDENTITY` to sign the bundle with a certificate in your macOS keychain. The updater archive uses a separate signing key.
 
-The **Build and Release** workflow requires a release tag matching the root package version. It publishes the universal ZIP at the existing Homebrew URL and a second filename recognized by the previous macOS Electron updater. Configure the repository variable `TAURI_UPDATER_PUBLIC_KEY` and the matching GitHub Actions secret `TAURI_SIGNING_PRIVATE_KEY` to include the signed assets used for in-app installation from Rust builds. Without that pair, the Rust app offers the GitHub release page for manual downloads.
+The **Build and Release** workflow requires a release tag matching the root package version. It publishes the notarized universal ZIP at the existing Homebrew URL and a second filename recognized by the previous macOS Electron updater. The release job verifies the notarization ticket on the packaged app before uploading it. PR and manual candidate builds use ad hoc signing.
+
+Configure the GitHub Actions environment `release` for the official build.
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Secret | `APPLE_CERTIFICATE` | Developer ID Application certificate and private key exported as a Base64-encoded `.p12` |
+| Secret | `APPLE_CERTIFICATE_PASSWORD` | Password of the exported `.p12` |
+| Secret | `APPLE_API_KEY_P8` | Contents of the App Store Connect notarization key |
+| Variable | `APPLE_SIGNING_IDENTITY` | Exact Developer ID Application identity from `security find-identity -v -p codesigning` |
+| Variable | `APPLE_API_ISSUER` | App Store Connect team key Issuer ID |
+| Variable | `APPLE_API_KEY` | App Store Connect team key ID |
+
+For in-app updates from Rust builds, set `TAURI_UPDATER_PUBLIC_KEY` in the release environment's **Variables** section and the matching `TAURI_SIGNING_PRIVATE_KEY` and optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in its **Secrets** section. Without that pair, the Rust app offers the GitHub release page for manual downloads.
 
 ## Linux and Windows packages
 

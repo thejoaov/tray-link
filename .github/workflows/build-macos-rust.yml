@@ -12,14 +12,10 @@ on:
       release-tag:
         type: string
         default: ''
-    secrets:
-      TAURI_SIGNING_PRIVATE_KEY:
-        required: false
-      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
-        required: false
 
 jobs:
   build:
+    if: inputs.release-tag == ''
     runs-on: macos-15
     permissions:
       contents: read
@@ -38,30 +34,75 @@ jobs:
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-apple-darwin --target x86_64-apple-darwin
 
       - name: Build local candidate
-        if: inputs.release-tag == ''
         run: bash apps/desktop/package-macos.sh artifacts
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-rust-distribution-candidate
+          path: artifacts/
+          if-no-files-found: error
+
+  release:
+    if: inputs.release-tag != ''
+    runs-on: macos-15
+    environment: release
+    permissions:
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust targets
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-apple-darwin --target x86_64-apple-darwin
+
       - name: Build release assets
-        if: inputs.release-tag != ''
         env:
           RELEASE_TAG: ${{ inputs.release-tag }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ vars.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_ISSUER: ${{ vars.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ vars.APPLE_API_KEY }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
           TAURI_UPDATER_PUBLIC_KEY: ${{ vars.TAURI_UPDATER_PUBLIC_KEY }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           version=$(node -p 'require("./package.json").version')
           if [[ "$RELEASE_TAG" != "v$version" && "$RELEASE_TAG" != "tray-link-v$version" ]]; then
             echo 'The release tag must match the package version in the checked-out commit' >&2
             exit 1
           fi
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_P8; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Configure $name in the release environment."
+              exit 1
+            fi
+          done
+          signing_dir=$(mktemp -d)
+          trap 'rm -rf "$signing_dir"' EXIT
+          export APPLE_API_KEY_PATH="$signing_dir/AuthKey.p8"
+          (umask 077; printf '%s\n' "$APPLE_API_KEY_P8" > "$APPLE_API_KEY_PATH")
+          unset APPLE_API_KEY_P8
           if [[ -z "$TAURI_UPDATER_PUBLIC_KEY" && -z "$TAURI_SIGNING_PRIVATE_KEY" ]]; then
             bash apps/desktop/package-macos.sh artifacts
           else
             bash apps/desktop/package-macos.sh artifacts "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
           fi
+          ditto -x -k artifacts/Tray-Link-macOS-universal.zip "$signing_dir"
+          xcrun stapler validate "$signing_dir/Tray Link.app"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.release-tag == '' && 'macos-rust-distribution-candidate' || 'macos-rust-release' }}
+          name: macos-rust-release
           path: artifacts/
           if-no-files-found: error
