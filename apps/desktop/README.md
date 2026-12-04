@@ -1,6 +1,6 @@
 # Tray Link Rust preview
 
-This preview runs the current desktop renderer in a Rust process using Tauri and the system WebView. The reference applications continue to ship through the existing release workflows.
+This preview uses a Rust host with Tauri and the system WebView. The custom-tool forms render in Rust. The project popover and Settings still use the existing React Native Web renderer. The reference applications continue to ship through the existing release workflows.
 
 ## Run locally
 
@@ -32,8 +32,8 @@ npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --debug --bundles
 
 | Surface | Evidence | Work remaining |
 | --- | --- | --- |
-| Tray and popover | Rust Anything gate passes for geometry. The macOS bundle opens the project list and Settings in WKWebView and uses AppKit popover material behind a transparent WKWebView. The desktop host passed a Linux ARM64 compile check before the latest macOS UI change. | Check click and focus behavior across screens, scales and platforms. The Linux preview opens via a tray menu item. |
-| Interface | The preview reuses the React Native Web renderer and existing assets. | Port the interface to Rust and compare it with Electron on Windows and Linux and with React Native macOS on macOS. |
+| Tray and popover | Rust Anything gate passes for geometry. The macOS bundle opens the project list and Settings in WKWebView and uses AppKit popover material behind a transparent WKWebView. The desktop host passed an all-targets Cargo check in Linux ARM64. | Check click and focus behavior across screens, scales and platforms. The Linux preview opens via a tray menu item. |
+| Interface | Rust renders the editor, terminal and AI tool forms with shared translations and styles. On macOS, verified field validation, saving each tool, the native icon picker and the new editor appearing in Settings. Compared the English editor with the preceding renderer and checked the Portuguese AI form. | Port the remaining screens. Compare the full interface against Electron on Windows and Linux and against React Native macOS on macOS. |
 | Projects and preferences | Rust reads JSON and JSON-encoded legacy values from an isolated configuration. | Import and round-trip actual Electron and native macOS data in fixtures. Verify settings, ordering, recents, tags and favorites through the UI. |
 | Desktop integrations | Folder and tool launch commands, file pickers, fixture-based legacy import and Settings windows have Rust handlers. | Verify launches and legacy import per platform. Port deep links, launch on login, remaining platform icons and disk removal. |
 | CLI and distributions | Rust Anything replays the CLI fixture cases against the Rust preview. | Check native terminal launches, interactive selection and remaining error cases. Port the updater and installer paths and validate the resulting artifacts. |

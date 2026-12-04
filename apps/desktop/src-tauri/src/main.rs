@@ -5,6 +5,7 @@ use tray_core::storage::Store;
 
 mod commands;
 mod icons;
+mod tool_forms;
 mod tray;
 
 const POPOVER: &str = "popover";
@@ -25,7 +26,11 @@ fn main() -> tauri::Result<()> {
         }))
         .plugin(tauri_plugin_dialog::init())
         .manage(tray::TrayBounds::default())
-        .invoke_handler(tauri::generate_handler![commands::invoke_desktop])
+        .invoke_handler(tauri::generate_handler![
+            commands::invoke_desktop,
+            tool_forms::choose_tool_icon,
+            tool_forms::save_custom_tool,
+        ])
         .setup(|app| {
             let directory = match std::env::var_os("TRAY_LINK_PREVIEW_CONFIG_DIR") {
                 Some(path) if std::path::Path::new(&path).is_absolute() => path.into(),
@@ -88,6 +93,8 @@ fn open_window(
     let label = window_label(module)?;
     let window = if let Some(window) = app.get_webview_window(label) {
         window
+    } else if let Some(kind) = tool_forms::ToolKind::from_window(label) {
+        tool_forms::open(app, label, kind, width, height)?
     } else {
         WebviewWindowBuilder::new(
             app,
