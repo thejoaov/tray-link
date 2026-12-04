@@ -107,6 +107,18 @@ with tempfile.TemporaryDirectory() as temporary:
 
         popover()
         wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 4)
+        search = elements('input[placeholder="Search projects"]')[0][ELEMENT]
+        search_url = f"/element/{search}"
+        connection("POST", search_url + "/value", {"text": "Remove Registration"})
+        wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 1)
+        connection("POST", search_url + "/clear", {})
+        connection("POST", search_url + "/value", {"text": "does-not-match-any-project"})
+        wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 0)
+        connection("POST", search_url + "/clear", {})
+        wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 4)
+        assert names() == list(paths)
+        print("PASS search with manual ordering and no groups", flush=True)
+
         click('[aria-label="Remove project"]', 2)
         dialog()
         click("#delete-from-disk")

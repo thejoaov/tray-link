@@ -303,6 +303,9 @@ export const ProjectList = () => {
     return filteredProjects
   }, [filteredProjects])
   const listEmptyHasSearchState = Boolean(normalizedSearchQuery)
+  const usesManualOrder =
+    projectSortMode === 'manual' && (!preferences.groupingMode || preferences.groupingMode === 'none')
+  const canReorderProjects = usesManualOrder && !normalizedSearchQuery
 
   const favoritesList = useMemo(() => {
     const favs = sortedProjects.filter((p) => p.isFavorite)
@@ -313,17 +316,7 @@ export const ProjectList = () => {
   }, [sortedProjects, projectSortMode])
 
   const flatListData = useMemo(() => {
-    if (projectSortMode === 'manual' && (!preferences.groupingMode || preferences.groupingMode === 'none')) {
-      return sortedProjects.map((p, idx) => ({
-        id: p.id,
-        type: 'project' as const,
-        project: p,
-        isFavoriteSection: false,
-        displayIndex: idx,
-      }))
-    }
-
-    if (normalizedSearchQuery) {
+    if (normalizedSearchQuery || usesManualOrder) {
       return filteredProjects.map((p, idx) => ({
         id: p.id,
         type: 'project' as const,
@@ -624,6 +617,7 @@ export const ProjectList = () => {
     projectSortMode,
     normalizedSearchQuery,
     filteredProjects,
+    usesManualOrder,
     favoritesList,
     projects,
     t,
@@ -1700,12 +1694,8 @@ export const ProjectList = () => {
                   }}
                   onSaveTag={(tag) => handleSaveProjectTag(projectItem, tag)}
                   allExistingTags={allExistingTags}
-                  editMode={
-                    projectSortMode === 'manual' && (!preferences.groupingMode || preferences.groupingMode === 'none')
-                  }
-                  showDragHandle={
-                    projectSortMode === 'manual' && (!preferences.groupingMode || preferences.groupingMode === 'none')
-                  }
+                  editMode={canReorderProjects}
+                  showDragHandle={canReorderProjects}
                   dragHandleProps={getDragPanResponder(item.id).panHandlers}
                   isDragging={activeDragProjectId === item.id}
                 />

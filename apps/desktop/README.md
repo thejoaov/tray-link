@@ -28,7 +28,7 @@ npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --debug --bundles
 
 `bash verify/cli-projects.sh` builds the Rust CLI preview and replays cases recorded from the existing `tlink`. The cases compare output, exit codes and configuration file changes for all six top-level commands. The preview CLI requires `TRAY_LINK_PREVIEW_CONFIG_DIR`; use `TRAY_LINK_PREVIEW_LEGACY_DIR` to point at a directory containing a separate legacy fixture.
 
-On Linux, `python3 verify/project-removal-ui.py apps/desktop/src-tauri/target/debug/tray-link-desktop` exercises the application with WebKitWebDriver and a temporary profile. Build the preview first and run the check in a graphical session with `tauri-driver` and `WebKitWebDriver` on PATH. It covers cancellation, removing a registration, deleting a temporary directory and direct registration removal.
+On Linux, `python3 verify/project-removal-ui.py apps/desktop/src-tauri/target/debug/tray-link-desktop` exercises the application with WebKitWebDriver and a temporary profile. Build the preview first and run the check in a graphical session with `tauri-driver` and `WebKitWebDriver` on PATH. It covers search with manual ordering, cancellation, removing a registration, deleting a temporary directory and direct registration removal.
 
 ## Parity status
 
