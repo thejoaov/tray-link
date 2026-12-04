@@ -70,10 +70,14 @@ fn main() -> ExitCode {
 }
 
 fn run(cli: Cli) -> Result<String, String> {
-    let directory = env::var_os("TRAY_LINK_PREVIEW_CONFIG_DIR")
-        .filter(|value| Path::new(value).is_absolute())
-        .ok_or("Set TRAY_LINK_PREVIEW_CONFIG_DIR to an absolute path for the Rust CLI preview")?;
-    let store = Store::new(PathBuf::from(directory).join("config.json"));
+    let directory = match env::var_os("TRAY_LINK_PREVIEW_CONFIG_DIR") {
+        Some(path) if Path::new(&path).is_absolute() => PathBuf::from(path),
+        Some(_) => return Err("TRAY_LINK_PREVIEW_CONFIG_DIR must be absolute".into()),
+        None => dirs::config_dir()
+            .ok_or("Could not find the Tray Link config directory")?
+            .join("com.traylink.rust-preview"),
+    };
+    let store = Store::new(directory.join("config.json"));
     match cli.command {
         Command::Add { path, name } => add(&store, path, name),
         Command::Remove { target } => remove(&store, &target),

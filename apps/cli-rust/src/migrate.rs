@@ -7,10 +7,7 @@ use tray_core::storage::{Store, read_preview_legacy_config};
 use crate::list::{inspect_text, table};
 
 pub fn run(store: &Store, dry_run: bool) -> Result<String, String> {
-    let Some(legacy) = read_preview_legacy_config()
-        .and_then(|mut data| data["projects"].take().as_array().cloned())
-        .filter(|projects| !projects.is_empty())
-    else {
+    let Some(legacy) = legacy_projects() else {
         return Ok("No legacy vs-tray data found. Nothing to migrate.".into());
     };
     let legacy = normalize(legacy);
@@ -44,6 +41,25 @@ pub fn run(store: &Store, dry_run: bool) -> Result<String, String> {
         }
     };
     Ok(report(legacy.len(), &new, dry_run))
+}
+
+fn legacy_projects() -> Option<Vec<Value>> {
+    if std::env::var_os("TRAY_LINK_PREVIEW_CONFIG_DIR").is_some()
+        || std::env::var_os("TRAY_LINK_PREVIEW_LEGACY_DIR").is_some()
+    {
+        return read_preview_legacy_config()
+            .and_then(|mut data| data["projects"].take().as_array().cloned())
+            .filter(|projects| !projects.is_empty());
+    }
+    let base = dirs::config_dir()?;
+    ["vs-tray", "tray-link", "Tray Link", "TrayLink"]
+        .into_iter()
+        .filter_map(|name| Store::new(base.join(name).join("config.json")).read().ok())
+        .find_map(|mut data| {
+            data.shift_remove("projects")
+                .and_then(|projects| projects.as_array().cloned())
+                .filter(|projects| !projects.is_empty())
+        })
 }
 
 fn normalize(legacy: Vec<Value>) -> Vec<Value> {
