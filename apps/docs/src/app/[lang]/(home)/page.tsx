@@ -64,7 +64,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           id: 'homebrew-macos',
           label: 'Homebrew (macOS)',
           description:
-            'Recommended if you want a Homebrew-based install on macOS. This path installs the Apple Silicon Homebrew cask.',
+            'Recommended if you want a Homebrew-based install on macOS. The cask supports Intel and Apple Silicon Macs.',
           steps: [
             'Install Homebrew if it is not already available on your Mac.',
             'Run the install commands in your terminal.',
@@ -106,9 +106,9 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           command: 'sudo dpkg -i tray-link_{version}_amd64.deb',
         },
         {
-          id: 'macos-intel',
-          label: 'macOS (Intel x86)',
-          description: 'Use the universal macOS ZIP package if you want the manual installation flow on Intel Macs.',
+          id: 'macos-universal',
+          label: 'macOS',
+          description: 'Download the universal ZIP for a manual installation on Intel and Apple Silicon Macs.',
           filename: 'Tray-Link-macOS-universal.zip',
           assetPattern: 'Tray-Link-macOS-universal.zip',
           releaseUrl: latestReleaseApiUrl,
@@ -121,21 +121,6 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             "unzip Tray-Link-macOS-universal.zip\ncp -R 'Tray Link.app' /Applications/\nxattr -d com.apple.quarantine /Applications/Tray\\ Link.app",
         },
         {
-          id: 'macos-arm64',
-          label: 'macOS (Apple Silicon)',
-          description: 'Use the dedicated Apple Silicon ZIP package if you want the manual install flow on arm64 Macs.',
-          filename: 'Tray.Link-darwin-arm64-{version}.zip',
-          assetPattern: 'Tray.Link-darwin-arm64-{version}.zip',
-          releaseUrl: latestReleaseApiUrl,
-          steps: [
-            'Click the download button to fetch the latest Apple Silicon ZIP package.',
-            'Unzip the archive and move Tray Link.app into /Applications.',
-            'If macOS blocks first launch, run the xattr command shown in the terminal panel.',
-          ],
-          command:
-            "unzip Tray.Link-darwin-arm64-{version}.zip\ncp -R 'Tray Link.app' /Applications/\nxattr -d com.apple.quarantine /Applications/Tray\\ Link.app",
-        },
-        {
           id: 'windows-setup',
           label: 'Windows',
           description: 'Use the installer package for the standard Windows installation flow.',
@@ -146,19 +131,6 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             'Click the download button to fetch the latest Setup.exe installer.',
             'Run the installer and follow the Windows prompts.',
             'Open Tray Link from the Start menu after installation finishes.',
-          ],
-        },
-        {
-          id: 'windows-nuget',
-          label: 'Windows (NuGet)',
-          description: 'Use the full NuGet package if you prefer that distribution format on Windows.',
-          filename: 'TrayLink-{version}-full.nupkg',
-          assetPattern: 'TrayLink-{version}-full.nupkg',
-          releaseUrl: latestReleaseApiUrl,
-          steps: [
-            'Click the download button to fetch the latest .nupkg package.',
-            'Extract the package contents with your preferred archive or NuGet tool.',
-            'Place the unpacked app where you manage desktop tools and launch Tray Link from there.',
           ],
         },
       ],
@@ -224,7 +196,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           id: 'homebrew-macos',
           label: 'Homebrew (macOS)',
           description:
-            'Recomendado se você quer instalar pelo Homebrew no macOS. Esse fluxo instala o cask do Homebrew para Apple Silicon.',
+            'Recomendado se você quer instalar pelo Homebrew no macOS. O cask é compatível com Macs Intel e Apple Silicon.',
           steps: [
             'Instale o Homebrew caso ele ainda não esteja disponível no seu Mac.',
             'Execute os comandos de instalação no terminal.',
@@ -265,9 +237,9 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           command: 'sudo dpkg -i tray-link_{version}_amd64.deb',
         },
         {
-          id: 'macos-intel',
-          label: 'MacOS (Intel x86)',
-          description: 'Use o ZIP universal do macOS se você quiser o fluxo manual de instalação em Macs Intel.',
+          id: 'macos-universal',
+          label: 'macOS',
+          description: 'Baixe o ZIP universal para instalar manualmente em Macs Intel e Apple Silicon.',
           filename: 'Tray-Link-macOS-universal.zip',
           assetPattern: 'Tray-Link-macOS-universal.zip',
           releaseUrl: latestReleaseApiUrl,
@@ -280,21 +252,6 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             "unzip Tray-Link-macOS-universal.zip\ncp -R 'Tray Link.app' /Applications/\nxattr -d com.apple.quarantine /Applications/Tray\\ Link.app",
         },
         {
-          id: 'macos-arm64',
-          label: 'MacOS (Apple Silicon)',
-          description: 'Use o ZIP dedicado para Apple Silicon se você quiser o fluxo manual em Macs arm64.',
-          filename: 'Tray.Link-darwin-arm64-{version}.zip',
-          assetPattern: 'Tray.Link-darwin-arm64-{version}.zip',
-          releaseUrl: latestReleaseApiUrl,
-          steps: [
-            'Clique no botão de download para baixar o ZIP mais recente para Apple Silicon.',
-            'Descompacte o arquivo e mova o Tray Link.app para /Applications.',
-            'Se o macOS bloquear a primeira abertura, rode o comando xattr mostrado no terminal.',
-          ],
-          command:
-            "unzip Tray.Link-darwin-arm64-{version}.zip\ncp -R 'Tray Link.app' /Applications/\nxattr -d com.apple.quarantine /Applications/Tray\\ Link.app",
-        },
-        {
           id: 'windows-setup',
           label: 'Windows',
           description: 'Use o instalador padrão para o fluxo normal de instalação no Windows.',
@@ -305,19 +262,6 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             'Clique no botão de download para baixar o instalador Setup.exe mais recente.',
             'Execute o instalador e siga as telas do Windows.',
             'Abra o Tray Link pelo menu Iniciar após a instalação terminar.',
-          ],
-        },
-        {
-          id: 'windows-nuget',
-          label: 'Windows (NuGet)',
-          description: 'Use o pacote NuGet completo se você preferir esse formato de distribuição no Windows.',
-          filename: 'TrayLink-{version}-full.nupkg',
-          assetPattern: 'TrayLink-{version}-full.nupkg',
-          releaseUrl: latestReleaseApiUrl,
-          steps: [
-            'Clique no botão de download para baixar o pacote .nupkg mais recente.',
-            'Extraia o conteúdo com a ferramenta de arquivo ou de NuGet de sua preferência.',
-            'Coloque o app extraído em um local onde você gerencia ferramentas desktop e abra o Tray Link por lá.',
           ],
         },
       ],
@@ -388,7 +332,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           id: 'homebrew-macos',
           label: 'Homebrew (macOS)',
           description:
-            'Recomendado si quieres instalarlo con Homebrew en macOS. Este flujo instala el cask de Homebrew para Apple Silicon.',
+            'Recomendado si quieres instalarlo con Homebrew en macOS. El cask es compatible con equipos Mac Intel y Apple Silicon.',
           steps: [
             'Instala Homebrew si todavía no está disponible en tu Mac.',
             'Ejecuta los comandos de instalación en tu terminal.',
@@ -430,9 +374,9 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           command: 'sudo dpkg -i tray-link_{version}_amd64.deb',
         },
         {
-          id: 'macos-intel',
-          label: 'MacOS (Intel x86)',
-          description: 'Usa el ZIP universal de macOS si quieres el flujo manual de instalación en Macs Intel.',
+          id: 'macos-universal',
+          label: 'macOS',
+          description: 'Descarga el ZIP universal para una instalación manual en equipos Mac Intel y Apple Silicon.',
           filename: 'Tray-Link-macOS-universal.zip',
           assetPattern: 'Tray-Link-macOS-universal.zip',
           releaseUrl: latestReleaseApiUrl,
@@ -445,21 +389,6 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             "unzip Tray-Link-macOS-universal.zip\ncp -R 'Tray Link.app' /Applications/\nxattr -d com.apple.quarantine /Applications/Tray\\ Link.app",
         },
         {
-          id: 'macos-arm64',
-          label: 'MacOS (Apple Silicon)',
-          description: 'Usa el ZIP dedicado para Apple Silicon si quieres el flujo manual en Macs arm64.',
-          filename: 'Tray.Link-darwin-arm64-{version}.zip',
-          assetPattern: 'Tray.Link-darwin-arm64-{version}.zip',
-          releaseUrl: latestReleaseApiUrl,
-          steps: [
-            'Haz clic en el botón de descarga para bajar el ZIP más reciente para Apple Silicon.',
-            'Descomprime el archivo y mueve Tray Link.app a /Applications.',
-            'Si macOS bloquea el primer inicio, ejecuta el comando xattr mostrado en el panel del terminal.',
-          ],
-          command:
-            "unzip Tray.Link-darwin-arm64-{version}.zip\ncp -R 'Tray Link.app' /Applications/\nxattr -d com.apple.quarantine /Applications/Tray\\ Link.app",
-        },
-        {
           id: 'windows-setup',
           label: 'Windows',
           description: 'Usa el instalador estándar para el flujo normal de instalación en Windows.',
@@ -470,19 +399,6 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             'Haz clic en el botón de descarga para bajar el instalador Setup.exe más reciente.',
             'Ejecuta el instalador y sigue los pasos de Windows.',
             'Abre Tray Link desde el menú Inicio cuando la instalación termine.',
-          ],
-        },
-        {
-          id: 'windows-nuget',
-          label: 'Windows (NuGet)',
-          description: 'Usa el paquete NuGet completo si prefieres ese formato de distribución en Windows.',
-          filename: 'TrayLink-{version}-full.nupkg',
-          assetPattern: 'TrayLink-{version}-full.nupkg',
-          releaseUrl: latestReleaseApiUrl,
-          steps: [
-            'Haz clic en el botón de descarga para bajar el paquete .nupkg más reciente.',
-            'Extrae el contenido con tu herramienta de archivos o NuGet preferida.',
-            'Coloca la app descomprimida donde administras tus herramientas de escritorio y abre Tray Link desde ahí.',
           ],
         },
       ],

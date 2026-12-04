@@ -1,5 +1,0 @@
-{
-  "build": {
-    "frontendDist": "../../menu-bar/electron/dist"
-  }
-}

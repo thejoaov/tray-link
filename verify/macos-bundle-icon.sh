@@ -6,7 +6,7 @@ if [[ $# -ne 1 ]]; then
   exit 2
 fi
 
-native=apps/menu-bar/macos/TrayLink-macOS/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png
+native=apps/desktop/src-tauri/assets/icon-macos@2x.png
 icon=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIconFile' "$1/Contents/Info.plist")
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT

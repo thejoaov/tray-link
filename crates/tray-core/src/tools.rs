@@ -1,5 +1,7 @@
 use serde_json::Value;
 
+pub const BUILT_IN_CATALOG: &str = include_str!("../assets/supported-tool-catalog.json");
+
 #[derive(Clone, Copy)]
 pub enum ToolKind {
     Editor,

@@ -17,10 +17,8 @@ use crate::{
 };
 
 static TRANSLATIONS: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../../../menu-bar/src/services/translations/desktop-settings.json"
-    ))
-    .expect("desktop settings translations must be valid JSON")
+    serde_json::from_str(include_str!("../../translations/desktop-settings.json"))
+        .expect("desktop settings translations must be valid JSON")
 });
 
 const GROUPS: [(&str, &str); 4] = [

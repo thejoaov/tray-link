@@ -6,14 +6,12 @@ use std::time::{Duration, Instant};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use tray_core::storage::Store;
-use tray_core::tools::{ToolKind, catalog_entries};
+use tray_core::tools::{BUILT_IN_CATALOG as BUNDLED, ToolKind, catalog_entries};
 
 use crate::icons;
 
 pub const CATALOG_KEY: &str = "supported-tool-catalog-cache-v1";
 
-static BUNDLED: &str =
-    include_str!("../../../../../packages/tray-shared/src/constants/supported-tool-catalog.json");
 static ICONS: LazyLock<Mutex<HashMap<String, Option<String>>>> = LazyLock::new(Mutex::default);
 static DISCOVERY: Mutex<Option<Discovery>> = Mutex::new(None);
 

@@ -18,7 +18,7 @@ use crate::{
 
 const LABEL: &str = "settings";
 
-pub fn open(app: &AppHandle, width: f64, height: f64) -> Result<WebviewWindow, String> {
+pub fn open(app: &AppHandle, width: f64, height: f64) -> Result<(), String> {
     let config = app.state::<Store>().read()?;
     let language = local_views::locale(config.get(local_views::PREFERENCES));
     let title = view::text(language, "settings");
@@ -34,7 +34,9 @@ pub fn open(app: &AppHandle, width: f64, height: f64) -> Result<WebviewWindow, S
             "./settings.js",
             view::shell(),
         ),
-    )
+    )?
+    .set_focus()
+    .map_err(|error| error.to_string())
 }
 
 #[derive(Deserialize)]
@@ -170,12 +172,13 @@ pub async fn settings_action(
             data::set_preference(&store, kind.preference(), command)?;
         }
         Action::AddTool { kind } => {
-            let module = match kind {
-                Kind::Editor => "CustomEditorWindow",
-                Kind::Terminal => "CustomTerminalWindow",
-                Kind::AiTool => "CustomAiToolWindow",
+            use crate::tool_forms::ToolKind;
+            let kind = match kind {
+                Kind::Editor => ToolKind::Editor,
+                Kind::Terminal => ToolKind::Terminal,
+                Kind::AiTool => ToolKind::Ai,
             };
-            return crate::open_window(app, module, module, 420.0, 470.0);
+            return crate::tool_forms::open(app, kind);
         }
         Action::OpenConfig => {
             let config = store.read()?;

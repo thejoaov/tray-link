@@ -31,7 +31,6 @@ runs:
           ~/.bun/install/cache
           node_modules
           apps/*/node_modules
-          packages/*/node_modules
         key: bun-${{ runner.os }}-${{ inputs.bun-version }}-${{ hashFiles('bun.lock') }}
         restore-keys: |
           bun-${{ runner.os }}-${{ inputs.bun-version }}-

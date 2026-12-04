@@ -25,10 +25,9 @@ pub struct TrayBounds(Mutex<Option<Rect>>);
 mod linux;
 
 #[cfg(target_os = "macos")]
-const TRAY_ICON: &[u8] =
-    include_bytes!("../../../menu-bar/electron/assets/images/tray/iconTemplate.png");
+const TRAY_ICON: &[u8] = include_bytes!("../assets/tray-template.png");
 #[cfg(not(target_os = "macos"))]
-const TRAY_ICON: &[u8] = include_bytes!("../../../menu-bar/electron/assets/images/tray/icon.png");
+const TRAY_ICON: &[u8] = include_bytes!("../assets/tray-icon.png");
 
 #[cfg(target_os = "linux")]
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
@@ -83,7 +82,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn open_settings(app: &AppHandle) {
-    if let Err(error) = crate::open_window(app, "Settings", "Settings", 600.0, 640.0) {
+    if let Err(error) = crate::settings::open(app, 600.0, 640.0) {
         eprintln!("{error}");
     }
 }
@@ -169,11 +168,6 @@ pub fn show_popover(app: &AppHandle, tray_rect: Option<Rect>) {
     if let Err(error) = window.show().and_then(|_| window.set_focus()) {
         eprintln!("Could not show Tray Link: {error}");
     }
-}
-
-#[cfg(target_os = "macos")]
-pub fn hide_popover(app: &AppHandle) {
-    crate::macos_popover::close(app);
 }
 
 #[cfg(not(target_os = "macos"))]

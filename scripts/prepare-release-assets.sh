@@ -1,46 +1,42 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -lt 2 || $# -gt 3 ]]; then
-  echo 'Usage: bash scripts/prepare-release-assets.sh BUILD_ARTIFACTS OUTPUT_DIRECTORY [MACOS_RUST_ARTIFACTS]' >&2
+if [[ $# -ne 3 ]]; then
+  echo 'Usage: bash scripts/prepare-release-assets.sh DESKTOP_ARTIFACTS OUTPUT_DIRECTORY MACOS_ARTIFACTS' >&2
   exit 2
 fi
 
-build=$1
+desktop=$1
 output=$2
-rust=${3:-}
-zip=Tray-Link-macOS-universal.zip
-archive=Tray-Link-macOS-universal.app.tar.gz
+macos=$3
+macos_files=(Tray-Link-macOS-universal.zip Tray-Link-macOS-universal.app.tar.gz latest.json)
+for name in "${macos_files[@]}"; do
+  if [[ ! -s "$macos/$name" ]]; then
+    echo "macOS release is missing $name" >&2
+    exit 1
+  fi
+done
 
-if [[ -n "$rust" ]]; then
-  for name in "$zip" "$archive" latest.json; do
-    if [[ ! -s "$rust/$name" ]]; then
-      echo "Rust macOS release is missing $name" >&2
-      exit 1
-    fi
-  done
-fi
-
-mkdir -p "$output"
-if [[ -d "$build" ]]; then
-  while IFS= read -r -d '' file; do
-    if [[ -n "$rust" && ${file##*/} == "$zip" ]]; then
-      continue
-    fi
-    cp "$file" "$output/"
-  done < <(find "$build" -type f \( \
-    -name '*.deb' -o -name '*.rpm' -o -name '*.exe' -o -name '*.nupkg' -o \
-    -name '*.zip' -o -name '*.app' -o -name '*.pkg' \
-  \) -print0)
-fi
-
-if [[ -n "$rust" ]]; then
-  cp "$rust/$zip" "$rust/$archive" "$rust/latest.json" "$output/"
-fi
-
-if [[ -z "$(find "$output" -maxdepth 1 -type f -print -quit)" ]]; then
-  echo 'No distributable assets found' >&2
+version=$(jq -er '.version | select(type == "string")' "$macos/latest.json")
+if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]]; then
+  echo 'Invalid desktop version in the updater manifest' >&2
   exit 1
 fi
+desktop_files=(
+  "tray-link_${version}_amd64.deb"
+  "tray-link_${version}_arm64.deb"
+  "tray-link-${version}-1.x86_64.rpm"
+  "tray-link-${version}-1.aarch64.rpm"
+  "Tray Link-${version} Setup.exe"
+)
 
-find "$output" -maxdepth 1 -type f -print
+for name in "${desktop_files[@]}"; do
+  if [[ ! -s "$desktop/$name" ]]; then
+    echo "Desktop release is missing $name" >&2
+    exit 1
+  fi
+done
+
+mkdir -p "$output"
+for name in "${desktop_files[@]}"; do cp "$desktop/$name" "$output/"; done
+for name in "${macos_files[@]}"; do cp "$macos/$name" "$output/"; done

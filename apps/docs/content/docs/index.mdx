@@ -16,7 +16,7 @@ Tray Link is a system tray/menu bar application that helps you keep your favorit
 - **Open projects in Finder/Explorer** — quickly navigate to any project folder
 - **CLI companion** — the `tlink` command-line interface shares the same configuration, so projects added via CLI appear in the app and vice-versa
 - **Multi-language interface** — English, Portuguese (Brazil), and Spanish
-- **Cross-platform** — macOS (native + Electron), Windows, and Linux
+- **Cross-platform** — macOS, Windows, and Linux
 - **Custom tools** — add your own editors and terminals with custom commands
 - **Legacy migration** — migrate data from older versions (vs-tray)
 
@@ -24,28 +24,24 @@ Tray Link is a system tray/menu bar application that helps you keep your favorit
 
 | Platform | Runtime | Format |
 | --- | --- | --- |
-| macOS | Native (React Native macOS) + Electron | `.app` (universal ZIP) |
-| Windows | Electron | `.exe` (Squirrel installer) |
-| Linux | Electron | `.deb`, `.rpm` |
+| macOS | Rust / Tauri | `.app` (universal ZIP) |
+| Windows | Rust / Tauri | `.exe` (NSIS) |
+| Linux | Rust / Tauri | `.deb`, `.rpm` |
 
 ## Tech Stack
 
-- **Bun** workspaces + **TurboRepo** monorepo
-- **TypeScript** throughout
-- **Expo** + **React Native** (macOS/Web)
-- **Electron** tooling integration
-- **Commander.js** for the CLI
+- **Rust** with **Tauri** for the desktop app
+- **Rust** with **Clap** for the CLI
+- **Bun** and **Next.js** for this documentation site
 
 ## Project Structure
 
 The project is organized as a monorepo:
 
-- `apps/menu-bar` — Desktop application (React Native + Expo + Electron bridge)
-- `apps/cli` — CLI used by Tray Link (`tlink`)
+- `apps/desktop` — Desktop app and interface assets
+- `apps/cli-rust` — The `tlink` CLI
+- `crates` — Shared Rust code for the desktop app and CLI
 - `apps/docs` — This documentation site
-- `packages/common-types` — Shared TypeScript types
-- `packages/tray-shared` — Shared constants, models, i18n, and utilities
-- `packages/rn-electron-modules` — React Native ↔ Electron bridge
 
 <Cards>
   <Card title="Installation" href="./installation" description="Download and install Tray Link on your platform." />

@@ -75,16 +75,17 @@ struct FormFields {
     examples: [&'static str; 4],
 }
 
-pub fn open(
-    app: &AppHandle,
-    label: &'static str,
-    kind: ToolKind,
-    width: f64,
-    height: f64,
-) -> Result<WebviewWindow, String> {
+pub fn open(app: &AppHandle, kind: ToolKind) -> Result<(), String> {
+    let label = match kind {
+        ToolKind::Editor => "custom-editor",
+        ToolKind::Terminal => "custom-terminal",
+        ToolKind::Ai => "custom-ai-tool",
+    };
     let locale = current_locale(&app.state::<Store>());
     let title = text(locale, kind.fields().title);
-    local_views::open(app, label, title, (width, height), render(kind, locale))
+    local_views::open(app, label, title, (420.0, 470.0), render(kind, locale))?
+        .set_focus()
+        .map_err(|error| error.to_string())
 }
 
 fn current_locale(store: &Store) -> &'static str {
@@ -291,11 +292,7 @@ mod tests {
     fn embeds_the_resolved_icon_in_the_record() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("icon.png");
-        std::fs::write(
-            &path,
-            include_bytes!("../../../menu-bar/electron/assets/images/tray/icon.png"),
-        )
-        .unwrap();
+        std::fs::write(&path, include_bytes!("../assets/tray-icon.png")).unwrap();
         let store = Store::new(directory.path().join("config.json"));
         save(
             &store,

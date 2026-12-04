@@ -4,7 +4,7 @@
   "identifier": "com.traylink.rust-preview",
   "version": "../../../package.json",
   "build": {
-    "frontendDist": "../../menu-bar/public"
+    "frontendDist": "../web"
   },
   "app": {
     "withGlobalTauri": true,
@@ -23,9 +23,6 @@
   },
   "bundle": {
     "active": false,
-    "icon": [
-      "../../menu-bar/electron/assets/images/icon-linux.png",
-      "../../menu-bar/electron/assets/images/icon-windows.ico"
-    ]
+    "icon": ["assets/icon-linux.png", "assets/icon-windows.ico"]
   }
 }

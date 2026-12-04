@@ -122,17 +122,6 @@ fn show_pending(app: &AppHandle) {
     }
 }
 
-pub fn close(app: &AppHandle) {
-    let _ = app.run_on_main_thread(|| {
-        SHOW_PENDING.set(false);
-        NATIVE_POPOVER.with_borrow(|state| {
-            if let Some(state) = state {
-                state.popover.close();
-            }
-        });
-    });
-}
-
 pub fn resize(app: &AppHandle, width: f64, height: f64) -> Result<(), String> {
     app.run_on_main_thread(move || {
         NATIVE_POPOVER.with_borrow(|state| {

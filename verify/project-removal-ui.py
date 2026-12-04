@@ -72,6 +72,7 @@ with tempfile.TemporaryDirectory() as temporary:
         "projects": projects,
         "user-preferences": {
             "locale": "en", "requireProjectDeletionConfirmation": True, "removeFromDiskByDefault": False,
+            "showProjectPositions": False,
             "customEditors": [{"id": "fixture", "name": "Fixture editor", "command": str(editor), "binary": str(editor)}],
             "defaultEditor": str(editor),
         },
@@ -209,12 +210,6 @@ with tempfile.TemporaryDirectory() as temporary:
         connection("POST", f"/element/{tag_input}/clear", {})
         connection("POST", f"/element/{tag_input}/value", {"text": "Updated team"})
         click('button[data-color="#34C759"]')
-        prefs = json.loads(config.read_text())["user-preferences"]
-        prefs["showProjectPositions"] = False
-        connection("POST", "/execute/async", {
-            "script": "const done = arguments[1]; window.__TAURI__.core.invoke('invoke_desktop', {module:'Storage', method:'setItem', args:['user-preferences', arguments[0]]}).then(done, error => done(String(error)));",
-            "args": [json.dumps(prefs)],
-        })
         wait_for(lambda: connection("POST", "/execute/sync", {
             "script": "return Boolean(document.querySelector('.project h2')?.textContent?.startsWith('Delete Disk Fixture'));",
             "args": [],

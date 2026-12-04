@@ -11,10 +11,8 @@ use super::tools::{Kind, Tool, Tools};
 use crate::local_views::{self, PREFERENCES, locale};
 
 static TRANSLATIONS: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../../../menu-bar/src/services/translations/desktop-popover.json"
-    ))
-    .expect("desktop popover translations must be valid JSON")
+    serde_json::from_str(include_str!("../../translations/desktop-popover.json"))
+        .expect("desktop popover translations must be valid JSON")
 });
 
 const RECENTS: &str = "header-recents";

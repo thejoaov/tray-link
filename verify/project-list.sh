@@ -2,7 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-crate=.100x/project-list-rs
+crate=.100x/project-list-parity
 fixtures=.100x/project-list-cases.jsonl
 
 rust_anything() {
@@ -18,7 +18,7 @@ node --input-type=module -e \
   'import {projectListCases} from "./verify/project-list-cases.mjs"; for (const input of projectListCases()) console.log(JSON.stringify({fn:"projectListView",args:[input]}))' > "$fixtures"
 
 if [[ ! -f "$crate/rust-anything.json" ]]; then
-  rust_anything bridge . apps/menu-bar/src/popover/projectListView.ts \
+  rust_anything bridge . verify/reference/project-list.ts \
     --kind napi --out "$crate" --name project-list-rs --end-state scaffold --force
 fi
 cp verify/project-list-port.rs "$crate/src/port.rs"

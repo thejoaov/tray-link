@@ -1,0 +1,32 @@
+name: Rust Desktop Packages
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/pull-request-rust.yml'
+      - '.github/workflows/build-desktop-rust.yml'
+      - '.github/workflows/build-macos-rust.yml'
+      - 'apps/desktop/**'
+      - 'apps/cli-rust/**'
+      - 'crates/**'
+      - 'assets/**'
+      - 'package.json'
+      - 'verify/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    uses: ./.github/workflows/build-macos-rust.yml
+
+  linux-and-windows:
+    uses: ./.github/workflows/build-desktop-rust.yml
+    with:
+      linux: true
+      windows: true

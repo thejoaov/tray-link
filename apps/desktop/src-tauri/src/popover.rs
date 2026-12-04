@@ -85,6 +85,20 @@ pub async fn popover_view(
 }
 
 #[tauri::command]
+pub fn resize_popover(webview: WebviewWindow, height: f64) -> Result<(), String> {
+    require_popover(&webview)?;
+    if !(height > 0.0 && height <= 4096.0) {
+        return Err("Invalid popover height".into());
+    }
+    #[cfg(target_os = "macos")]
+    return crate::macos_popover::resize(webview.app_handle(), 380.0, height);
+    #[cfg(not(target_os = "macos"))]
+    webview
+        .set_size(tauri::LogicalSize::new(380.0, height))
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub async fn popover_action(
     webview: WebviewWindow,
     store: State<'_, Store>,
@@ -116,7 +130,7 @@ pub async fn popover_action(
             }
             Ok(())
         }
-        Action::Settings => crate::open_window(app, "Settings", "Settings", 400.0, 500.0),
+        Action::Settings => crate::settings::open(app, 400.0, 500.0),
         Action::Quit => {
             app.exit(0);
             Ok(())

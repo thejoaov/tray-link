@@ -7,15 +7,13 @@ use serde_json::{Map, Value, json};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use tray_core::storage::{INSTALLED_PROFILE, Store};
+use tray_core::tools::BUILT_IN_CATALOG as TOOL_CATALOG;
 use uuid::Uuid;
 
 mod config;
 mod list;
 mod migrate;
 mod open;
-
-const TOOL_CATALOG: &str =
-    include_str!("../../../packages/tray-shared/src/constants/supported-tool-catalog.json");
 
 #[derive(Parser)]
 #[command(

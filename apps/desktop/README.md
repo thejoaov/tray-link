@@ -1,6 +1,6 @@
-# Tray Link Rust preview
+# Tray Link desktop
 
-This preview uses Rust with Tauri and the system WebView. Rust renders the project popover, Settings, custom-tool forms and the project removal dialog. The reference applications continue to ship through the existing release workflows.
+Tray Link uses Rust with Tauri and the system WebView on macOS, Windows and Linux. Rust renders the project popover, Settings, custom-tool forms and the project removal dialog.
 
 ## Run locally
 
@@ -15,16 +15,6 @@ cargo run --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
 The preview uses its own config directory. On first use, the desktop app and CLI initialize it from the previous app's shared `TrayLink/config.json` when that file exists. They preserve projects, preferences and other stored values. Existing Rust profiles take precedence. The older vs-tray import remains available through Settings and `tlink migrate`.
 
 Set `TRAY_LINK_PREVIEW_CONFIG_DIR` to an absolute scratch directory to isolate a test from the previous installation. Set `TRAY_LINK_PREVIEW_UPGRADE_SOURCE_DIR` to an absolute directory containing a fixture `config.json` to exercise first-run adoption. Use disposable project paths.
-
-To compare a React Native Web reference screen, export the web assets, then run the app from `apps/desktop` with the reference build config.
-
-```sh
-bun install --frozen-lockfile
-(cd ../menu-bar && bun run export:web)
-TRAY_LINK_POPOVER=reference TRAY_LINK_SETTINGS=reference npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri dev --no-dev-server --config src-tauri/tauri.reference.conf.json
-```
-
-Set either reference variable independently to compare just one screen.
 
 To build a local macOS app bundle, run from `apps/desktop`.
 
@@ -57,11 +47,11 @@ bash apps/desktop/package-macos.sh artifacts
 
 Run `bash verify/macos-installed-bundle.sh "BUNDLE.app"` from the repository root to test the original bundle identity, both CLI paths and invocation through an external symlink. Use `TRAY_LINK_PREVIEW_CONFIG_DIR` for scratch data when testing the distribution bundle.
 
-The **Build (Manual)** workflow also accepts `build-macos-rust` and uploads this bundle as `Tray-Link-macOS-universal.zip` under the `macos-rust-distribution-candidate` artifact.
+The **Build (Manual)** workflow option `build-macos` uploads this bundle as `Tray-Link-macOS-universal.zip` under the `macos-rust-distribution-candidate` artifact.
 
 For a signed updater package, pass the HTTPS release asset directory as the second argument to `package-macos.sh`. Set `TAURI_UPDATER_PUBLIC_KEY`, `TAURI_SIGNING_PRIVATE_KEY` and the optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the build environment. The output contains the universal ZIP, `Tray-Link-macOS-universal.app.tar.gz` and `latest.json`, with the same version and archive for both architectures. The default macOS bundle signature is ad hoc, as in the previous release workflow. The updater archive uses the separate updater signing key.
 
-The **Build and Release** workflow has a `release-macos-rust` option for a manual run. Set the repository variable `TRAY_LINK_MACOS_RUST_RELEASE` to `true` to keep using Rust in subsequent automated releases. Use a release tag matching the root package version. Configure the repository variable `TAURI_UPDATER_PUBLIC_KEY` and the corresponding private key in the GitHub Actions secrets. Rust releases use the universal ZIP at the existing Homebrew URL and include the signed update assets. Test builds in **Build (Manual)** continue to produce only the ZIP artifact.
+The **Build and Release** workflow requires a release tag matching the root package version. Configure the repository variable `TAURI_UPDATER_PUBLIC_KEY` and the matching GitHub Actions signing secret. Releases include the universal ZIP at the existing Homebrew URL and the signed update assets.
 
 ## Linux and Windows packages
 
@@ -85,15 +75,15 @@ Use the same target triple for the CLI and app when cross-building. Cross-buildi
 
 Build distribution packages from the repository root with `bash apps/desktop/package-desktop.sh artifacts` on Linux or in Git Bash on Windows. These packages read the existing `TrayLink/config.json`. The Debian and RPM packages use the `tray-link` package name, `/usr/bin/tray-link`, and `tray-link.desktop`. The desktop entry registers both `tlink:` and `tray-link:` and displays **Tray Link**. The Windows NSIS installer keeps the published `Tray Link-VERSION Setup.exe` filename and installs `tray-link.exe` and `tlink.exe`. It uses its own installer records. Upgrading an existing Squirrel installation still needs interactive validation.
 
-In **Build (Manual)**, `build-linux-rust` builds AMD64 and ARM64 Debian and RPM artifacts. `build-windows-rust` builds the x64 installer and runs it on a Windows runner to test the installed CLI. In **Build and Release**, `release-linux-rust` and `release-windows-rust` select the corresponding Rust artifacts for a manual release. The repository variables `TRAY_LINK_LINUX_RUST_RELEASE` and `TRAY_LINK_WINDOWS_RUST_RELEASE` control selection for automated releases. Run `bash verify/linux-package.sh PACKAGE.deb --installed` to check the Linux package and exercise the CLI in a disposable profile.
+The options `build-linux` and `build-windows` in **Build (Manual)** produce the Linux and Windows packages. Pull requests that change the desktop source build the macOS universal bundle, the Linux DEB and RPM packages and the Windows x64 installer.
 
-## Compare against Electron
+## Verify behavior against previous versions
 
 `bash verify/tray-position.sh` runs from the repository root with Node.js, npm and Rust 1.97 or newer. It records the Electron geometry cases and runs the Rust Anything gate against the Rust function used by the preview. The temporary bindings are generated under `.100x/`.
 
 `bash verify/project-list.sh` compares the project list's Rust projection with the TypeScript renderer's reference. The cases cover search, natural sorting, tags, grouping, favorites, collapsed sections, recents and older records with missing values. The Rust popover uses the same projection to render its rows and sections.
 
-`bash verify/cli-projects.sh` builds the Rust CLI preview and replays cases recorded from the existing `tlink`. The cases compare output, exit codes and configuration file changes for all six top-level commands. The CLI uses the same default profile as the Rust preview. For an isolated run, set `TRAY_LINK_PREVIEW_CONFIG_DIR` and, when testing migration, `TRAY_LINK_PREVIEW_LEGACY_DIR`.
+`bash verify/cli-projects.sh` builds the Rust CLI preview and replays cases recorded from the existing `tlink`. The cases compare output, exit codes and configuration file changes for all six top-level commands. The script extracts a pinned revision from Git history into a scratch directory and builds the reference CLI there. The CLI uses the same default profile as the Rust preview. For an isolated run, set `TRAY_LINK_PREVIEW_CONFIG_DIR` and, when testing migration, `TRAY_LINK_PREVIEW_LEGACY_DIR`.
 
 On Linux, `bash verify/linux-tray-ui.sh apps/desktop/src-tauri/target/debug/tray-link-desktop` starts an isolated Xvfb display with Openbox and the Xfce panel. It exercises the visible tray icon, focus, dismissal and Settings. The check requires Xvfb, Openbox, Xfce Panel, xdotool, xmessage, xwd, ImageMagick and the D-Bus command-line tools. See the [StatusNotifierItem specification](https://specifications.freedesktop.org/status-notifier-item/latest/status-notifier-item.html) for activation semantics.
 

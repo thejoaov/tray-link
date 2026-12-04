@@ -29,53 +29,23 @@ With it, you can:
 - Open repositories in GitHub Desktop
 - Use the app in Portuguese (Brazil), English, or Spanish
 
-## Monorepo structure
+## Repository structure
 
-- `apps/desktop`: Rust desktop app for macOS, Windows, and Linux
-- `apps/cli-rust`: Rust implementation of `tlink`
-- `apps/menu-bar` and `apps/cli`: Reference desktop and CLI implementations
-- `packages/*`: Shared types and modules
+- `apps/desktop` contains the Rust desktop app and its WebView assets.
+- `apps/cli-rust` contains the `tlink` command.
+- `crates` contains shared Rust configuration, project and tool logic.
+- `apps/docs` contains the documentation site.
 
-See the [Rust desktop guide](apps/desktop/README.md) for platform requirements, build commands, and distribution packages.
+## Run locally
 
-## Tech stack
+Use Rust 1.99.1 and install the platform dependencies in the [Rust desktop guide](apps/desktop/README.md).
 
-- Bun workspaces
-- TurboRepo
-- TypeScript
-- Expo + React Native (macOS/Web)
-- Electron tooling integration
+```sh
+cargo run --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+cargo run --locked --manifest-path apps/cli-rust/Cargo.toml -- --help
+```
 
-## Requirements
-
-- Node.js `>=20`
-- Bun `1.x`
-
-## Getting started
-
-1. Clone this repository
-2. Install dependencies:
-
-   ```bash
-   bun install
-   ```
-
-3. Start development mode from the monorepo root:
-
-   ```bash
-   bun run dev
-   ```
-
-## Useful scripts (root)
-
-- `bun run dev`: Run all workspace dev pipelines
-- `bun run build`: Build all workspaces
-- `bun run lint`: Run Biome lint
-- `bun run typecheck`: Run TypeScript checks across workspaces
-- `bun run start:metro`: Start Expo Metro for the menu-bar app
-- `bun run macos`: Build/run macOS target for the menu-bar app
-- `bun run electron:dev`: Export web bundle and start Electron
-- `bun run electron:package`: Package Electron app
+For the documentation site, use Node.js 22 and Bun. Run `bun install --frozen-lockfile`, then `bun run docs:dev`.
 
 ## Download
 

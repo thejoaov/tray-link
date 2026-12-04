@@ -11,10 +11,8 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 pub const PREFERENCES: &str = "user-preferences";
 
 static TRANSLATIONS: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../../menu-bar/src/services/translations/desktop-dialogs.json"
-    ))
-    .expect("desktop dialog translations must be valid JSON")
+    serde_json::from_str(include_str!("../translations/desktop-dialogs.json"))
+        .expect("desktop dialog translations must be valid JSON")
 });
 
 #[derive(Default)]
@@ -92,6 +90,9 @@ pub fn open(
     (width, height): (f64, f64),
     document: Markup,
 ) -> Result<WebviewWindow, String> {
+    if let Some(window) = app.get_webview_window(label) {
+        return Ok(window);
+    }
     let query = format!("view={label}");
     let url = WebviewUrl::App(format!("index.html?{query}").into());
     register(app, label, document)?;

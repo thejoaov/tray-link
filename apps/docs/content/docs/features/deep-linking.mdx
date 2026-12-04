@@ -7,21 +7,21 @@ import { Callout } from 'fumadocs-ui/components/callout'
 
 ## Overview
 
-Tray Link registers a custom URL scheme so external tools, scripts, and development workflows can interact with the running app. On Electron builds, a small **local HTTP server** also exposes endpoints for trusted integrations such as Expo CLI.
+Tray Link registers a custom URL scheme so external tools, scripts, and development workflows can interact with the running app. A small **local HTTP server** also exposes endpoints for trusted integrations such as Expo CLI.
 
 ## URL Schemes
 
 | Platform | Scheme | Notes |
 | --- | --- | --- |
-| Windows / Linux | `tlink://` | Registered as the default protocol handler |
-| macOS (Electron) | `tlink-debug://` | Used to avoid conflicting with the native macOS build |
-| macOS (native) | Uses the React Native macOS protocol registration | Separate from the Electron debug scheme |
+| All platforms | `tlink://` | Main protocol |
+| macOS | `expomenubar://` | Previous macOS scheme |
+| Linux | `tray-link://` | Previous Linux scheme |
 
 When Tray Link receives a URL, it broadcasts an `open-url` event to the app window. Only one app instance runs at a time — additional launches forward the URL to the existing instance.
 
-## Local Server (Electron)
+## Local Server
 
-When Tray Link starts, an Express server listens on one of these ports (first available):
+When Tray Link starts, its server listens on the first available port on `127.0.0.1`:
 
 `35783`, `47909`, `44171`, `50799`
 
@@ -59,7 +59,7 @@ Example flow:
 
 ## Opening External URLs from the App
 
-Tray Link uses the platform `Linking` API to open external URLs (release pages, GitHub repository, creator profile) from Settings. On Electron, this delegates to `shell.openExternal`.
+Settings opens external links in your default browser.
 
 ## Related
 

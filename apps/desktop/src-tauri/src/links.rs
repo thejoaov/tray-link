@@ -1,16 +1,11 @@
-use std::sync::Mutex;
-
 use serde_json::{Value, json};
-use tauri::{AppHandle, Emitter, Manager, Url};
+use tauri::{AppHandle, Emitter, Url};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tiny_http::{Header, Method, Request, Response, Server};
 
 const SCHEME: &str = "tlink";
 const PORTS: [u16; 4] = [35783, 47909, 44171, 50799];
 const EXPO_DOMAINS: [&str; 3] = ["expo.dev", "expo.test", "exp.host"];
-
-#[derive(Default)]
-pub struct InitialLink(Mutex<Option<String>>);
 
 pub fn install(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.clone();
@@ -43,10 +38,6 @@ pub fn install(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-pub fn initial(app: &AppHandle) -> Option<String> {
-    app.state::<InitialLink>().0.lock().ok()?.clone()
-}
-
 pub fn has_link(args: &[String]) -> bool {
     args.iter()
         .skip(1)
@@ -62,9 +53,6 @@ fn handles_scheme(scheme: &str) -> bool {
 fn deliver(app: &AppHandle, url: Url) {
     if !handles_scheme(url.scheme()) {
         return;
-    }
-    if let Ok(mut current) = app.state::<InitialLink>().0.lock() {
-        *current = Some(url.as_str().to_owned());
     }
     crate::tray::show_popover(app, None);
     let _ = app.emit("open-url", url.as_str());

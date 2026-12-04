@@ -26,7 +26,8 @@ pub struct Status {
 }
 
 pub fn status(app: &AppHandle, config: &Map<String, Value>) -> Status {
-    let owned = install_path(app).is_ok_and(|path| ownership(&path, config).unwrap_or(false));
+    let owned = install_path(app)
+        .is_ok_and(|path| ownership(&path, config).unwrap_or(false) || legacy_install(&path));
     Status {
         available: bundled_binary(app).is_ok(),
         installed: owned || tray_launcher::find_binary("tlink").is_some(),
@@ -40,7 +41,8 @@ pub fn install(app: &AppHandle, store: &Store) -> Result<(), String> {
     let path = install_path(app)?;
     let config = store.read()?;
     let owned = ownership(&path, &config)?;
-    if !owned && fs::symlink_metadata(&path).is_ok() {
+    let replace = owned || legacy_install(&path);
+    if !replace && fs::symlink_metadata(&path).is_ok() {
         return Err("Another installation manages the tlink command at this location.".into());
     }
     let digest = fingerprint(&source).map_err(|error| error.to_string())?;
@@ -64,7 +66,7 @@ pub fn install(app: &AppHandle, store: &Store) -> Result<(), String> {
     })?;
 
     if old_digest.as_ref() != Some(&digest) {
-        write_binary(&source, &path, owned).map_err(|error| error.to_string())?;
+        write_binary(&source, &path, replace).map_err(|error| error.to_string())?;
     }
     if fingerprint(&path).map_err(|error| error.to_string())? != digest {
         return Err(
@@ -88,7 +90,7 @@ pub fn uninstall(app: &AppHandle, store: &Store) -> Result<(), String> {
     let _guard = INSTALL_LOCK.lock().map_err(|error| error.to_string())?;
     let path = install_path(app)?;
     let config = store.read()?;
-    if !ownership(&path, &config)? {
+    if !ownership(&path, &config)? && !legacy_install(&path) {
         return Err("This installation of tlink is managed outside Tray Link.".into());
     }
     update_path(&path, false)?;
@@ -102,6 +104,9 @@ pub fn uninstall(app: &AppHandle, store: &Store) -> Result<(), String> {
     }
     store.update(|config| {
         config.shift_remove(RECORD);
+        if let Some(preferences) = config.get_mut(PREFERENCES).and_then(Value::as_object_mut) {
+            preferences.insert("hasInstalledCli".into(), Value::Bool(false));
+        }
     })
 }
 
@@ -158,6 +163,35 @@ fn ownership(path: &Path, config: &Map<String, Value>) -> Result<bool, String> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
         Err(error) => Err(error.to_string()),
     }
+}
+
+#[cfg(unix)]
+fn legacy_install(path: &Path) -> bool {
+    std::env::home_dir().is_some_and(|home| is_legacy_wrapper(path, &home.join(".tray-link/tlink")))
+}
+
+#[cfg(windows)]
+fn legacy_install(_: &Path) -> bool {
+    false
+}
+
+#[cfg(unix)]
+fn is_legacy_wrapper(path: &Path, wrapper: &Path) -> bool {
+    // Match only the previous Settings installers' symlink and wrapper.
+    if !fs::read_link(path).is_ok_and(|target| target == wrapper)
+        || !fs::symlink_metadata(wrapper)
+            .is_ok_and(|metadata| metadata.is_file() && metadata.len() <= 8192)
+    {
+        return false;
+    }
+    fs::read_to_string(wrapper).is_ok_and(|script| {
+        script.starts_with("#!/bin/sh\n")
+            && ((script.contains("# Tray Link CLI wrapper — requires Node.js in PATH\n")
+                && script.contains("exec node \"$CLI_PATH\" \"$@\""))
+                || (script.contains("Tray Link.app/Contents/Resources/tlink-")
+                    && script.contains("exec \"$candidate\" \"$@\"")
+                    && script.contains("Tray Link CLI binary not found.")))
+    })
 }
 
 fn fingerprint(path: &Path) -> io::Result<String> {
@@ -321,6 +355,38 @@ fn update_path(path: &Path, install: bool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn recognizes_previous_app_wrappers_without_claiming_other_links() {
+        use std::os::unix::fs::symlink;
+
+        let directory = tempfile::tempdir().unwrap();
+        let wrapper = directory.path().join("wrapper");
+        let installed = directory.path().join(BINARY);
+        symlink(&wrapper, &installed).unwrap();
+        assert!(!is_legacy_wrapper(&installed, &wrapper));
+
+        let electron = "#!/bin/sh\n# Tray Link CLI wrapper — requires Node.js in PATH\nexec node \"$CLI_PATH\" \"$@\"\n";
+        let native = "#!/bin/sh\nfor candidate in '/Applications/Tray Link.app/Contents/Resources/tlink-arm64'; do\n  exec \"$candidate\" \"$@\"\ndone\necho 'Tray Link CLI binary not found.' >&2\n";
+        for original in [electron, native] {
+            fs::write(&wrapper, original).unwrap();
+            assert!(is_legacy_wrapper(&installed, &wrapper));
+            assert!(!is_legacy_wrapper(
+                &installed,
+                &directory.path().join("homebrew")
+            ));
+        }
+
+        let source = directory.path().join("rust-cli");
+        fs::write(&source, "Rust CLI").unwrap();
+        write_binary(&source, &installed, true).unwrap();
+        assert_eq!(fs::read_to_string(&installed).unwrap(), "Rust CLI");
+        assert_eq!(fs::read_to_string(&wrapper).unwrap(), native);
+        remove_binary(&installed).unwrap();
+        assert!(!installed.exists());
+        assert!(wrapper.exists());
+    }
 
     #[test]
     fn recognizes_a_managed_binary_after_copy_and_rejects_an_unrelated_replacement() {

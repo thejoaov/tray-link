@@ -16,7 +16,7 @@ Tray Link es una aplicación de bandeja del sistema/barra de menús que mantiene
 - **Abrir proyectos en Finder/Explorador** — navega rápidamente a cualquier carpeta de proyecto
 - **CLI integrada** — la interfaz de línea de comandos `tlink` comparte la misma configuración; los proyectos agregados por CLI aparecen en la app y viceversa
 - **Interfaz multilingüe** — Inglés, Portugués (Brasil) y Español
-- **Multiplataforma** — macOS (nativo + Electron), Windows y Linux
+- **Multiplataforma** — macOS, Windows y Linux
 - **Herramientas personalizadas** — agrega tus propios editores y terminales con comandos personalizados
 - **Migración de datos heredados** — migra datos de versiones anteriores (vs-tray)
 
@@ -24,28 +24,24 @@ Tray Link es una aplicación de bandeja del sistema/barra de menús que mantiene
 
 | Plataforma | Runtime | Formato |
 | --- | --- | --- |
-| macOS | Nativo (React Native macOS) + Electron | `.app` (ZIP universal) |
-| Windows | Electron | `.exe` (instalador Squirrel) |
-| Linux | Electron | `.deb`, `.rpm` |
+| macOS | Rust / Tauri | `.app` (ZIP universal) |
+| Windows | Rust / Tauri | `.exe` (NSIS) |
+| Linux | Rust / Tauri | `.deb`, `.rpm` |
 
 ## Stack Tecnológico
 
-- **Bun** workspaces + **TurboRepo** monorepo
-- **TypeScript** en todo el proyecto
-- **Expo** + **React Native** (macOS/Web)
-- Integración con **Electron**
-- **Commander.js** para la CLI
+- **Rust** con **Tauri** para la aplicación de escritorio
+- **Rust** con **Clap** para la CLI
+- **Bun** y **Next.js** para este sitio de documentación
 
 ## Estructura del Proyecto
 
 El proyecto está organizado como un monorepo:
 
-- `apps/menu-bar` — Aplicación de escritorio (React Native + Expo + bridge Electron)
-- `apps/cli` — CLI de Tray Link (`tlink`)
+- `apps/desktop` — Aplicación de escritorio y recursos de la interfaz
+- `apps/cli-rust` — CLI `tlink`
+- `crates` — Código Rust compartido entre la aplicación y la CLI
 - `apps/docs` — Este sitio de documentación
-- `packages/common-types` — Tipos TypeScript compartidos
-- `packages/tray-shared` — Constantes, modelos, i18n y utilidades compartidas
-- `packages/rn-electron-modules` — Bridge React Native ↔ Electron
 
 <Cards>
   <Card title="Instalación" href="./installation" description="Descarga e instala Tray Link en tu plataforma." />

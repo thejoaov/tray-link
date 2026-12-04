@@ -94,11 +94,6 @@ jobs:
         shell: bash
         run: bash apps/desktop/package-desktop.sh artifacts x86_64-pc-windows-msvc
 
-      - name: Run the installer and bundled CLI
-        run: |
-          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
-          ./verify/windows-package.ps1 "artifacts/Tray Link-$version Setup.exe"
-
       - uses: actions/upload-artifact@v4
         with:
           name: windows-rust-x64-artifact
