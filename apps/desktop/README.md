@@ -26,12 +26,14 @@ npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --debug --bundles
 
 `bash verify/tray-position.sh` runs from the repository root with Node.js, npm and Rust 1.97 or newer. It records the Electron geometry cases and runs the Rust Anything gate against the Rust function used by the preview. The temporary bindings are generated under `.100x/`.
 
+`bash verify/cli-projects.sh` builds the Rust CLI preview and replays cases recorded from the existing `tlink`. The cases compare output, exit codes and configuration file changes for all six top-level commands. The preview CLI requires `TRAY_LINK_PREVIEW_CONFIG_DIR`; use `TRAY_LINK_PREVIEW_LEGACY_DIR` to point at a directory containing a separate legacy fixture.
+
 ## Parity status
 
 | Surface | Evidence | Work remaining |
 | --- | --- | --- |
-| Tray and popover | Rust Anything gate passes for geometry. The macOS bundle opens the project list and Settings in WKWebView. | Check click and focus behavior across screens, scales and platforms. The Linux preview opens via a tray menu item. |
+| Tray and popover | Rust Anything gate passes for geometry. The macOS bundle opens the project list and Settings in WKWebView and uses AppKit popover material behind a transparent WKWebView. The desktop host passed a Linux ARM64 compile check before the latest macOS UI change. | Check click and focus behavior across screens, scales and platforms. The Linux preview opens via a tray menu item. |
 | Interface | The preview reuses the React Native Web renderer and existing assets. | Port the interface to Rust and compare it with Electron on Windows and Linux and with React Native macOS on macOS. |
 | Projects and preferences | Rust reads JSON and JSON-encoded legacy values from an isolated configuration. | Import and round-trip actual Electron and native macOS data in fixtures. Verify settings, ordering, recents, tags and favorites through the UI. |
-| Desktop integrations | Basic folder and tool launch commands, file pickers and Settings windows have Rust handlers. | Verify launches per platform. Port deep links, launch on login, icons, AI terminal sessions, disk removal and legacy import. |
-| CLI and distributions | Existing workflows still provide the reference installers. | Port `tlink`, update and installation paths. Build and validate release artifacts for each desktop. |
+| Desktop integrations | Folder and tool launch commands, file pickers, fixture-based legacy import and Settings windows have Rust handlers. | Verify launches and legacy import per platform. Port deep links, launch on login, remaining platform icons and disk removal. |
+| CLI and distributions | Rust Anything replays the CLI fixture cases against the Rust preview. | Check native terminal launches, interactive selection and remaining error cases. Port the updater and installer paths and validate the resulting artifacts. |

@@ -15,6 +15,14 @@ import path from 'path'
 const APP_NAME = 'TrayLink'
 
 function getConfigPath(): string {
+  const previewDirectory = process.env.TRAY_LINK_PREVIEW_CONFIG_DIR
+  if (previewDirectory !== undefined) {
+    if (!path.isAbsolute(previewDirectory)) {
+      throw new Error('TRAY_LINK_PREVIEW_CONFIG_DIR must be absolute')
+    }
+    return path.join(previewDirectory, 'config.json')
+  }
+
   let dir: string
   switch (process.platform) {
     case 'darwin':

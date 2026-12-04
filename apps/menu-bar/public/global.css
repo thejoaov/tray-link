@@ -111,6 +111,11 @@ input {
   --system-gray-color: #85858b;
 }
 
+:root[data-tray-popover-material="macos"] {
+  --popover-background: transparent;
+  --tlink-window-background: transparent;
+}
+
 /* Fonts */
 @font-face {
   src: url("./fonts/Inter/Inter-Regular.otf");

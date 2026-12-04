@@ -1,0 +1,15 @@
+[package]
+name = "tlink-preview"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+clap = { version = "4", features = ["derive"] }
+path-clean = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+tray-core = { path = "../../crates/tray-core" }
+tray-launcher = { path = "../../crates/tray-launcher" }
+unicode-width = "0.2"
+uuid = { version = "1", features = ["v4"] }

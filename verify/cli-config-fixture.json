@@ -1,0 +1,14 @@
+{
+  "projects": [
+    { "id": "demo", "name": "Example project", "path": "/fixtures/demo" },
+    { "id": "keep", "name": "Keep project", "path": "/fixtures/keep", "tags": ["work"] }
+  ],
+  "user-preferences": {
+    "locale": "pt",
+    "defaultEditor": "true",
+    "defaultTerminal": "true",
+    "defaultAiTool": "true",
+    "customEditors": [{ "name": "Fixture editor", "command": "true" }]
+  },
+  "future": { "keep": true }
+}

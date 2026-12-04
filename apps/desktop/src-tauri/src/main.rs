@@ -1,14 +1,22 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tray_core::storage::Store;
 
 mod commands;
-mod launcher;
-mod storage;
+mod icons;
 mod tray;
 
 const POPOVER: &str = "popover";
 const BRIDGE: &str = include_str!("renderer-bridge.js");
+#[cfg(target_os = "macos")]
+const MACOS_POPOVER_STYLE: &str = r#"
+  (() => {
+    const enableMaterial = () => document.documentElement.setAttribute('data-tray-popover-material', 'macos');
+    if (document.documentElement) enableMaterial();
+    else document.addEventListener('DOMContentLoaded', enableMaterial, { once: true });
+  })();
+"#;
 
 fn main() -> tauri::Result<()> {
     tauri::Builder::default()
@@ -24,11 +32,11 @@ fn main() -> tauri::Result<()> {
                 Some(_) => return Err("TRAY_LINK_PREVIEW_CONFIG_DIR must be absolute".into()),
                 None => app.path().app_config_dir()?,
             };
-            app.manage(storage::Store::new(directory.join("config.json")));
+            app.manage(Store::new(directory.join("config.json")));
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
-            let popover =
+            let builder =
                 WebviewWindowBuilder::new(app, POPOVER, WebviewUrl::App("index.html".into()))
                     .initialization_script(BRIDGE)
                     .on_navigation(is_local_renderer)
@@ -41,8 +49,19 @@ fn main() -> tauri::Result<()> {
                     .skip_taskbar(true)
                     .visible_on_all_workspaces(true)
                     .disable_drag_drop_handler()
-                    .visible(false)
-                    .build()?;
+                    .visible(false);
+            #[cfg(target_os = "macos")]
+            let builder = builder
+                .transparent(true)
+                .initialization_script(MACOS_POPOVER_STYLE)
+                .effects(
+                    tauri::window::EffectsBuilder::new()
+                        .effect(tauri::window::Effect::Popover)
+                        .state(tauri::window::EffectState::Active)
+                        .radius(12.)
+                        .build(),
+                );
+            let popover = builder.build()?;
 
             let handle = app.handle().clone();
             popover.on_window_event(move |event| match event {

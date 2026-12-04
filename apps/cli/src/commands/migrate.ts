@@ -25,6 +25,19 @@ type LegacyData = {
  * Mirrors the logic in the native macOS ShellUtilsModule.
  */
 function findLegacyConfig(): LegacyData | null {
+  const previewDirectory = process.env.TRAY_LINK_PREVIEW_CONFIG_DIR
+  if (previewDirectory !== undefined) {
+    const legacyDirectory = process.env.TRAY_LINK_PREVIEW_LEGACY_DIR
+    if (!legacyDirectory || !path.isAbsolute(legacyDirectory)) return null
+    try {
+      const raw = fs.readFileSync(path.join(legacyDirectory, 'config.json'), 'utf8')
+      const data = JSON.parse(raw) as LegacyData
+      return Array.isArray(data.projects) && data.projects.length > 0 ? data : null
+    } catch {
+      return null
+    }
+  }
+
   const home = os.homedir()
 
   let candidateDirs: string[]

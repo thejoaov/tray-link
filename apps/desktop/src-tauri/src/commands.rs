@@ -3,8 +3,10 @@ use std::path::Path;
 use serde_json::{Value, json};
 use tauri::{AppHandle, LogicalSize, Manager, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+use tray_core::storage::{Store, read_preview_legacy_config};
+use tray_launcher as launcher;
 
-use crate::{POPOVER, launcher, open_window, storage::Store, tray, window_label};
+use crate::{POPOVER, open_window, tray, window_label};
 
 #[tauri::command]
 pub async fn invoke_desktop(
@@ -105,9 +107,15 @@ pub async fn invoke_desktop(
             text(1)?,
             method == "openInEditor",
         ))),
+        ("ShellUtils", "openInTerminalWithCommand") => Ok(json!(
+            launcher::open_terminal_with_command(Path::new(text(0)?), text(1)?, text(2)?,)
+        )),
         ("ShellUtils", "which") => Ok(json!(launcher::find_binary(text(0)?))),
         ("ShellUtils", "isCliInstalled") => Ok(json!(launcher::find_binary("tlink").is_some())),
-        ("ShellUtils", "getFileIconDataUrl" | "loadLegacyTrayLinkData") => Ok(Value::Null),
+        ("ShellUtils", "loadLegacyTrayLinkData") => Ok(json!(read_preview_legacy_config())),
+        ("ShellUtils", "getFileIconDataUrl") => {
+            Ok(json!(crate::icons::data_url(Path::new(text(0)?))))
+        }
         _ => Err(format!(
             "Unavailable in the Rust preview: {module}.{method}"
         )),

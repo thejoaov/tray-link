@@ -1,8 +1,18 @@
 use serde_json::{Map, Value};
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+
+pub fn read_preview_legacy_config() -> Option<Value> {
+    let path = PathBuf::from(std::env::var_os("TRAY_LINK_PREVIEW_LEGACY_DIR")?);
+    if !path.is_absolute() {
+        return None;
+    }
+    let file = File::open(path.join("config.json")).ok()?;
+    let data: Value = serde_json::from_reader(file).ok()?;
+    data.is_object().then_some(data)
+}
 
 pub struct Store {
     path: PathBuf,
@@ -27,10 +37,31 @@ impl Store {
     }
 
     pub fn update(&self, update: impl FnOnce(&mut Map<String, Value>)) -> Result<(), String> {
+        self.edit(|data| {
+            update(data);
+            Ok(())
+        })
+    }
+
+    pub fn edit<T>(
+        &self,
+        edit: impl FnOnce(&mut Map<String, Value>) -> Result<T, String>,
+    ) -> Result<T, String> {
         let _guard = self.lock.lock().map_err(|error| error.to_string())?;
+        let directory = self.path.parent().ok_or("Invalid config path")?;
+        fs::create_dir_all(directory).map_err(|error| error.to_string())?;
+        let lock_file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(self.path.with_extension("lock"))
+            .map_err(|error| error.to_string())?;
+        lock_file.lock().map_err(|error| error.to_string())?;
         let mut data = self.read_unlocked()?;
-        update(&mut data);
-        self.write_unlocked(&data)
+        let result = edit(&mut data)?;
+        self.write_unlocked(&data)?;
+        Ok(result)
     }
 
     fn read_unlocked(&self) -> Result<Map<String, Value>, String> {
@@ -53,7 +84,6 @@ impl Store {
 
     fn write_unlocked(&self, data: &Map<String, Value>) -> Result<(), String> {
         let directory = self.path.parent().ok_or("Invalid config path")?;
-        fs::create_dir_all(directory).map_err(|error| error.to_string())?;
         let mut file =
             tempfile::NamedTempFile::new_in(directory).map_err(|error| error.to_string())?;
         let formatter = serde_json::ser::PrettyFormatter::with_indent(b"\t");
@@ -106,5 +136,27 @@ mod tests {
 
         assert!(store.update(|data| data.clear()).is_err());
         assert_eq!(fs::read_to_string(path).unwrap(), "invalid");
+    }
+
+    #[test]
+    fn separate_store_instances_do_not_overwrite_each_others_updates() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("config.json");
+        let increment = || {
+            let store = Store::new(path.clone());
+            for _ in 0..20 {
+                store
+                    .update(|data| {
+                        let count = data.get("count").and_then(Value::as_u64).unwrap_or(0);
+                        data.insert("count".into(), json!(count + 1));
+                    })
+                    .unwrap();
+            }
+        };
+        std::thread::scope(|scope| {
+            scope.spawn(increment);
+            scope.spawn(increment);
+        });
+        assert_eq!(Store::new(path).read().unwrap()["count"], json!(40));
     }
 }

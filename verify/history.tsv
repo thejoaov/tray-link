@@ -1,3 +1,6 @@
 ts	id	event	commit	hash	note	result
 2026-12-04T13:28:57Z	tray-position	add	70d49cf	0c4b533da777fb99	The Rust popover selects the same corner and keeps the same work-area padding as Electron for recorded display rectangles.	unchecked
 2026-12-04T13:30:11Z	tray-position	run	70d49cf	0c4b533da777fb99	exit 0, 5.6 s	holds
+2026-12-04T13:35:37Z	tray-position	run	956b6a0	0c4b533da777fb99	exit 0, 12.6 s	holds
+2026-12-04T13:42:08Z	cli-projects	add	956b6a0	6dd12696d7c223da	Rust CLI operations match the reference output, exit status and configuration changes for the recorded project, launch, settings and migration cases.	unchecked
+2026-12-04T13:42:08Z	cli-projects	run	956b6a0	6dd12696d7c223da	exit 0, 3.5 s	holds
