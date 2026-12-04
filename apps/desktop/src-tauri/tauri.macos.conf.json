@@ -1,0 +1,5 @@
+{
+  "bundle": {
+    "icon": ["../../menu-bar/macos/TrayLink-macOS/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png"]
+  }
+}

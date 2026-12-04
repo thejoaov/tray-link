@@ -114,6 +114,13 @@ fn main() -> tauri::Result<()> {
                 .initialization_script(MACOS_POPOVER_STYLE);
             let popover = builder.build()?;
 
+            #[cfg(target_os = "linux")]
+            // Tiling window managers use this hint to keep the tray window floating.
+            gtk::prelude::GtkWindowExt::set_type_hint(
+                &popover.gtk_window()?,
+                gtk::gdk::WindowTypeHint::Utility,
+            );
+
             #[cfg(not(target_os = "macos"))]
             {
                 let handle = app.handle().clone();

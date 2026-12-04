@@ -39,6 +39,8 @@ npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --debug --bundles
 
 Pass the same target triple to `node build-cli.mjs` and `tauri build --target` when building for a different architecture. Use `universal-apple-darwin` for one macOS bundle containing both Apple Silicon and Intel executables. The universal build needs both `aarch64-apple-darwin` and `x86_64-apple-darwin` Rust targets and uses `lipo` from Xcode. Run `bash verify/macos-universal-bundle.sh "BUNDLE.app"` from the repository root to check both architectures in the desktop and CLI executables.
 
+The macOS package uses the existing native macOS app icon. Run `bash verify/macos-bundle-icon.sh "BUNDLE.app"` from the repository root with ImageMagick to compare the bundled icon with that artwork.
+
 For a signed update build on macOS, supply the updater public key in `plugins.updater.pubkey` through an additional Tauri build config and make the matching private key available to the Tauri CLI through `TAURI_SIGNING_PRIVATE_KEY`. Use `src-tauri/tauri.release.conf.json` alongside the key config to generate updater artifacts. For a universal archive, generate the manifest with `node build-updater-manifest.mjs VERSION ARCHIVE.app.tar.gz RELEASE_ASSET_BASE_URL > latest.json`. The release needs the archive and its matching `latest.json`. The app checks the signed channel before enabling the Install Update button.
 
 ## Linux and Windows packages
@@ -70,6 +72,8 @@ Use the same target triple for the CLI and app when cross-building. Cross-buildi
 `bash verify/cli-projects.sh` builds the Rust CLI preview and replays cases recorded from the existing `tlink`. The cases compare output, exit codes and configuration file changes for all six top-level commands. The CLI uses the same default profile as the Rust preview. For an isolated run, set `TRAY_LINK_PREVIEW_CONFIG_DIR` and, when testing migration, `TRAY_LINK_PREVIEW_LEGACY_DIR`.
 
 On Linux, `bash verify/linux-tray-ui.sh apps/desktop/src-tauri/target/debug/tray-link-desktop` starts an isolated Xvfb display with Openbox and the Xfce panel. It exercises the visible tray icon, focus, dismissal and Settings. The check requires Xvfb, Openbox, Xfce Panel, xdotool, xmessage, xwd, ImageMagick and the D-Bus command-line tools. See the [StatusNotifierItem specification](https://specifications.freedesktop.org/status-notifier-item/latest/status-notifier-item.html) for activation semantics.
+
+Run `bash verify/linux-sway-tray.sh APP_BINARY wayland` and repeat with `xwayland` to exercise the same actions in Waybar. The test uses a headless Sway compositor and requires an unprivileged Linux user and Waybar, WayVNC, Foot, Grim, ImageMagick, Python 3, jq, D-Bus and Xwayland for the Xwayland run. Sway controls where the floating popover appears.
 
 On Linux, `python3 verify/project-removal-ui.py apps/desktop/src-tauri/target/debug/tray-link-desktop` exercises the application with WebKitWebDriver and a temporary profile. Build the preview first and run the check in a graphical session with `tauri-driver` and `WebKitWebDriver` on PATH. It covers favorites, editor launch and recent history, tag editing, collapsing groups, search, pointer reordering and the four removal scenarios.
 
