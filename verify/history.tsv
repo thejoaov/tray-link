@@ -79,3 +79,5 @@ ts	id	event	commit	hash	note	result
 2026-12-04T16:37:27Z	macos-bundle-icon	run	fb75d0e	e86167745d2535e5	exit 0, 0.1 s	holds
 2026-12-04T16:38:01Z	linux-sway-tray	add	fb75d0e	0642fa6a4c53aeea	Waybar opens a focused popover at its intended width and handles repeat activation, outside dismissal and Settings on Wayland and Xwayland.	unchecked
 2026-12-04T16:38:46Z	linux-sway-tray	run	no-commit	0642fa6a4c53aeea	exit 0, 7.3 s	holds
+2026-12-04T16:40:28Z	macos-bundle-icon	run	3e0e2c1	4f35ae14a61ccf4a	exit 0, 0.1 s	holds
+2026-12-04T16:40:29Z	macos-bundle-icon	sync	3e0e2c1	4f35ae14a61ccf4a	The pre-commit formatter collapsed the one-entry icon list. The packaged macOS pixels still match the native artwork exactly.	holds
