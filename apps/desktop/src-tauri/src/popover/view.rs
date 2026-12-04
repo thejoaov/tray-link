@@ -18,7 +18,7 @@ static TRANSLATIONS: LazyLock<Value> = LazyLock::new(|| {
 });
 
 const RECENTS: &str = "header-recents";
-const PRESET_COLORS: [&str; 7] = [
+pub(crate) const PRESET_COLORS: [&str; 7] = [
     "#007AFF", "#34C759", "#FF9500", "#FF3B30", "#AF52DE", "#FFCC00", "#5856D6",
 ];
 
@@ -353,7 +353,7 @@ fn project_menu(
     }
 }
 
-fn tag_parts(value: &str) -> (&str, Option<&str>) {
+pub(crate) fn tag_parts(value: &str) -> (&str, Option<&str>) {
     let mut parts = value.trim().split("||");
     (
         parts.next().unwrap_or_default(),
@@ -394,7 +394,7 @@ fn tool_icon(tool: Option<&Tool>, kind: Kind) -> Markup {
     }
 }
 
-fn icon(name: &str) -> Markup {
+pub(crate) fn icon(name: &str) -> Markup {
     // From the same Ionicons glyph map as the shipped renderer.
     let glyph = match name {
         "list-outline" => '\u{f3bf}',
@@ -414,6 +414,13 @@ fn icon(name: &str) -> Markup {
         "star" => '\u{f595}',
         "star-outline" => '\u{f599}',
         "reorder-three-outline" => '\u{f52a}',
+        "document-text-outline" => '\u{f2b4}',
+        "download-outline" => '\u{f2ba}',
+        "refresh" => '\u{f514}',
+        "open-outline" => '\u{f488}',
+        "rocket-outline" => '\u{f548}',
+        "save-outline" => '\u{f551}',
+        "pencil-outline" => '\u{f49d}',
         "trash-outline" => '\u{f5f6}',
         "ellipsis-horizontal" => '\u{f2ce}',
         "close" => '\u{f24a}',

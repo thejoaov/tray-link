@@ -1,0 +1,374 @@
+use std::sync::LazyLock;
+
+use maud::{Markup, html};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+use super::data::{self, Toggle};
+use crate::{
+    local_views::{PREFERENCES, locale},
+    popover::{
+        tools::{Kind, Tools},
+        view::{PRESET_COLORS, icon, tag_parts},
+    },
+};
+
+static TRANSLATIONS: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!(
+        "../../../../menu-bar/src/services/translations/desktop-settings.json"
+    ))
+    .expect("desktop settings translations must be valid JSON")
+});
+
+const GROUPS: [(&str, &str); 4] = [
+    ("none", "groupNone"),
+    ("tag", "groupTag"),
+    ("parentFolder", "groupParentFolder"),
+    ("alphabetical", "groupAlphabetical"),
+];
+
+const REPOSITORY: &str = "https://github.com/thejoaov/tray-link";
+const RELEASES: &str = "https://github.com/thejoaov/tray-link/releases";
+const CREATOR: &str = "https://github.com/thejoaov";
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Link {
+    Repository,
+    Creator,
+    Releases,
+    LatestRelease,
+}
+
+impl Link {
+    pub fn url<'a>(&self, config: &'a Map<String, Value>) -> &'a str {
+        match self {
+            Self::Repository => REPOSITORY,
+            Self::Creator => CREATOR,
+            Self::Releases => RELEASES,
+            Self::LatestRelease => release_page(config).unwrap_or(RELEASES),
+        }
+    }
+}
+
+fn release_page(config: &Map<String, Value>) -> Option<&str> {
+    config.get("app-updater-state")?["releasePageUrl"]
+        .as_str()
+        .filter(|url| url.starts_with("https://github.com/thejoaov/tray-link/releases/"))
+}
+
+pub fn text(language: &str, key: &str) -> &'static str {
+    TRANSLATIONS[language][key]
+        .as_str()
+        .unwrap_or_else(|| crate::popover::view::text(language, key))
+}
+
+#[derive(Serialize)]
+pub struct Fragment {
+    pub language: &'static str,
+    pub content: String,
+}
+
+pub fn shell() -> Markup {
+    html! {
+        main id="settings" {}
+        p id="status" role="alert" hidden {}
+    }
+}
+
+pub fn render(config: &Map<String, Value>, legacy_count: usize) -> Result<Fragment, String> {
+    let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
+    let language = locale(Some(prefs));
+    let t = |key| text(language, key);
+    let tools = Tools::read(config, prefs, false);
+    let projects = data::projects(config);
+    let favorites = data::favorites(projects);
+    let tags = data::tags(projects, language)?;
+    let group = prefs["groupingMode"].as_str().unwrap_or("none");
+    let migrated = config.get(super::legacy::MIGRATED).and_then(Value::as_bool) == Some(true);
+    let content = html! {
+        section {
+            h1 { (t("settings")) }
+            div class="card" {
+                label class="row" {
+                    span { (t("language")) }
+                    select data-select="locale" {
+                        @for (value, label) in [
+                            ("en", "🇺🇸 English"), ("pt", "🇧🇷 Portuguese"), ("es", "🇪🇸 Spanish"),
+                        ] {
+                            option value=(value) selected[value == language] { (label) }
+                        }
+                    }
+                }
+                label class="row" {
+                    span { (t("listGrouping")) }
+                    select data-select="grouping" {
+                        @for (value, label) in GROUPS {
+                            option value=(value) selected[value == group] { (t(label)) }
+                        }
+                    }
+                }
+                @for kind in Kind::ALL {
+                    (tool_row(language, kind, prefs, &tools))
+                }
+                div class="row config-row" {
+                    span class="item-text" {
+                        (t("openConfigFile"))
+                        small { (t("openConfigFileDescription")) }
+                    }
+                    button type="button" data-action="openConfig" { (icon("document-text-outline")) (t("openConfigFile")) }
+                }
+                label class="row" {
+                    span { (t("openOnStartup")) }
+                    input type="checkbox" role="switch" class="switch" data-startup
+                        checked[prefs["launchOnLogin"].as_bool() == Some(true)];
+                }
+                @for toggle in Toggle::ALL {
+                    label class="row" {
+                        span { (t(toggle.label())) }
+                        input type="checkbox" role="switch" data-toggle=(toggle.key()) class="switch"
+                            checked[toggle.value(prefs)] disabled[toggle.locked(prefs)];
+                    }
+                }
+            }
+        }
+        @if !favorites.is_empty() {
+            section {
+                h2 { (t("favorites")) }
+                p class="description" { (t("favoritesDescription")) }
+                div class="card" id="favorites" {
+                    @for (index, project) in favorites.into_iter().enumerate() {
+                        div class="row favorite" data-id=(project["id"].as_str().unwrap_or_default()) {
+                            div class="item-text" {
+                                strong { span class="rank" { (index + 1) } ". " (project["name"].as_str().unwrap_or_default()) }
+                                small title=(project["path"].as_str().unwrap_or_default()) {
+                                    (project["path"].as_str().unwrap_or_default())
+                                }
+                            }
+                            button type="button" class="handle" aria-label=(t("favoritesDescription")) { (icon("reorder-three-outline")) }
+                        }
+                    }
+                }
+                button class="primary save-favorites" type="button" data-action="saveFavorites" { (icon("save-outline")) (t("save")) }
+            }
+        }
+        section {
+            h2 { (t("manageTags")) }
+            div class="card" {
+                @if tags.is_empty() {
+                    p class="row muted" { (t("noTagsYet")) }
+                }
+                @for tag in &tags {
+                    (tag_row(language, tag, &tags))
+                }
+            }
+        }
+        (cli_section(language, prefs))
+        (updates_section(language, config))
+        section {
+            h2 { (t("advanced")) }
+            div class="card" {
+                div class="row" {
+                    span { (t("reloadToolList")) }
+                    button type="button" data-action="reloadTools" { (icon("refresh")) (t("reload")) }
+                }
+                div class="row" {
+                    span class="item-text" {
+                        (t("migrateLegacyData"))
+                        small {
+                            @if legacy_count > 0 && !migrated {
+                                (t("migrationPreviewFound").replace("{{projects}}", &legacy_count.to_string()))
+                            } @else {
+                                (t("migrationPreviewNone"))
+                            }
+                        }
+                    }
+                    button type="button" data-action="migrate" disabled[migrated] {
+                        (icon("download-outline")) (t("migrateLegacyData"))
+                    }
+                }
+            }
+        }
+        footer {
+            button class="footer-link" type="button" data-action="openLink" data-target="repository" {
+                "github.com/thejoaov/tray-link"
+            }
+            button class="footer-subtle" type="button" data-action="openLink" data-target="creator" {
+                "Created by @thejoaov"
+            }
+            button class="release" type="button" data-action="openLink" data-target="releases" {
+                (icon("rocket-outline")) "Releases"
+            }
+        }
+    };
+    Ok(Fragment {
+        language,
+        content: content.into_string(),
+    })
+}
+
+fn cli_section(language: &str, prefs: &Value) -> Markup {
+    let t = |key| text(language, key);
+    let installed = tray_launcher::find_binary("tlink").is_some();
+    let install = if prefs["hasInstalledCli"].as_bool() == Some(true) {
+        "reinstallCli"
+    } else {
+        "installCli"
+    };
+    html! {
+        section {
+            h2 { (t("cli")) }
+            div class="card" {
+                div class="row" {
+                    span class="item-text" {
+                        (t(install)) " CLI"
+                        small { (t(if installed { "cliInstalled" } else { "cliNotInstalled" })) }
+                    }
+                    button type="button" disabled { (icon("terminal-outline")) (t(install)) }
+                }
+                div class="row" {
+                    span { (t("uninstallCli")) " CLI" }
+                    button type="button" disabled { (icon("trash-outline")) (t("uninstallCli")) }
+                }
+            }
+        }
+    }
+}
+
+fn updates_section(language: &str, config: &Map<String, Value>) -> Markup {
+    let t = |key| text(language, key);
+    let updater = config.get("app-updater-state").unwrap_or(&Value::Null);
+    let latest = updater["latestVersion"].as_str();
+    let supported = cfg!(target_os = "macos");
+    html! {
+        section {
+            h2 { (t("updates")) }
+            div class="card" {
+                div class="row" {
+                    span class="item-text" {
+                        (t("currentVersion"))
+                        small { (env!("CARGO_PKG_VERSION")) }
+                    }
+                }
+                div class="row" {
+                    span class="item-text" {
+                        (t("latestVersion"))
+                        small { (latest.unwrap_or("—")) }
+                    }
+                    button type="button" data-action="openLink" data-target="latestRelease" disabled[release_page(config).is_none()] {
+                        (icon("open-outline")) (t("viewReleaseNotes"))
+                    }
+                }
+                div class="row update-actions" {
+                    div {
+                        (t("updates"))
+                        small {
+                            @if supported {
+                                (t("checkForUpdates"))
+                            } @else {
+                                (t("updaterUnsupported"))
+                            }
+                        }
+                    }
+                    div class="controls" {
+                        button type="button" data-action="checkUpdates" disabled[!supported] {
+                            (icon("refresh")) (t("checkForUpdates"))
+                        }
+                        button type="button" disabled { (icon("download-outline")) (t("installUpdate")) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn tool_row(language: &str, kind: Kind, prefs: &Value, tools: &Tools) -> Markup {
+    let key = kind.preference();
+    let current = prefs[key].as_str().unwrap_or_default();
+    let add = match kind {
+        Kind::Editor => "addCustomEditor",
+        Kind::Terminal => "addCustomTerminal",
+        Kind::AiTool => "addCustomAiTool",
+    };
+    html! {
+        div class="row" {
+            label for=(key) { (text(language, key)) }
+            div class="controls" {
+                select id=(key) data-select="defaultTool" data-kind=(kind.value()) {
+                    option value="" selected[current.is_empty() || tools.option(kind, current).is_none()] {
+                        (text(language, "systemDefault"))
+                    }
+                    @for tool in tools.list(kind) {
+                        option value=(tool.command) selected[current == tool.command] { (tool.name) }
+                    }
+                }
+                button type="button" class="icon-button" data-action="addTool" data-kind=(kind.value()) aria-label=(text(language, add)) {
+                    (icon("add"))
+                }
+            }
+        }
+    }
+}
+
+fn tag_row(language: &str, tag: &str, tags: &[&str]) -> Markup {
+    let t = |key| text(language, key);
+    let (name, color) = tag_parts(tag);
+    let style = format!("--tag-color:{}", color.unwrap_or(PRESET_COLORS[0]));
+    let mut colors = PRESET_COLORS.to_vec();
+    for color in tags.iter().filter_map(|tag| tag_parts(tag).1) {
+        if !colors.contains(&color) {
+            colors.push(color);
+        }
+    }
+    html! {
+        div class="tag-row" data-tag=(tag) {
+            div class="row tag-summary" {
+                span class="tag-chip" style=(style) { (icon("pricetag")) (name) }
+                div class="controls" {
+                    button type="button" data-action="editTag" { (icon("pencil-outline")) (t("editTag")) }
+                    button type="button" data-action="removeTag" { (icon("trash-outline")) (t("deleteTag")) }
+                }
+            }
+            form class="tag-editor" hidden {
+                div class="controls" {
+                    input name="name" value=(name) required placeholder=(t("tagName")) aria-label=(t("tagName"));
+                    button class="primary" type="submit" { (t("save")) }
+                    button class="icon-button" type="button" data-action="cancelTag" aria-label=(t("cancel")) { (icon("close")) }
+                }
+                div class="colors" {
+                    @for swatch in colors {
+                        button type="button" class="swatch" data-action="chooseColor" data-color=(swatch)
+                            aria-label=(swatch) style=(format!("background-color:{swatch}")) {
+                            (icon("checkmark"))
+                        }
+                    }
+                    input name="color" value=(color.unwrap_or(PRESET_COLORS[0])) aria-label=(t("tagColor")) required;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn renders_saved_locale_and_preferences_without_interpreting_project_html() {
+        let config = json!({
+            "user-preferences":{"locale":"pt","removeFromDiskByDefault":true},
+            "projects":[{"id":"one","name":"<script>Favorite</script>","path":"/tmp/a","isFavorite":true,"tag":"test||#fff"}],
+        });
+        let fragment = render(config.as_object().unwrap(), 0).unwrap();
+        assert_eq!(fragment.language, "pt");
+        assert!(fragment.content.contains("Configurações"));
+        assert!(fragment.content.contains("&lt;script&gt;Favorite"));
+        assert!(
+            fragment
+                .content
+                .contains("class=\"switch\" checked disabled")
+        );
+        assert!(fragment.content.contains("data-color=\"#fff\""));
+    }
+}

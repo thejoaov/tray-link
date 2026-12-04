@@ -12,6 +12,7 @@ mod local_views;
 mod macos_popover;
 mod popover;
 mod project_removal;
+mod settings;
 mod tool_forms;
 mod tray;
 
@@ -31,8 +32,10 @@ fn main() -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let builder = builder.manage(tray::TrayBounds::default());
     builder
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            tray::show_popover(app, None);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !args.iter().any(|arg| arg == "--autostart") {
+                tray::show_popover(app, None);
+            }
         }))
         .plugin(tauri_plugin_dialog::init())
         .manage(local_views::Documents::default())
@@ -42,6 +45,8 @@ fn main() -> tauri::Result<()> {
             commands::project_list_view,
             popover::popover_view,
             popover::popover_action,
+            settings::settings_view,
+            settings::settings_action,
             tool_forms::choose_tool_icon,
             tool_forms::save_custom_tool,
             project_removal::confirm_project_removal,
@@ -54,6 +59,12 @@ fn main() -> tauri::Result<()> {
                 None => app.path().app_config_dir()?,
             };
             app.manage(Store::new(directory.join("config.json")));
+            app.handle().plugin(
+                tauri_plugin_autostart::Builder::new()
+                    .app_name(app.config().identifier.clone())
+                    .arg("--autostart")
+                    .build(),
+            )?;
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
@@ -121,6 +132,10 @@ fn open_window(
         window
     } else if let Some(kind) = tool_forms::ToolKind::from_window(label) {
         tool_forms::open(app, label, kind, width, height)?
+    } else if label == "settings"
+        && !std::env::var_os("TRAY_LINK_SETTINGS").is_some_and(|name| name == "reference")
+    {
+        settings::open(app, width, height)?
     } else {
         WebviewWindowBuilder::new(
             app,

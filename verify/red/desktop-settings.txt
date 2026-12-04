@@ -1,0 +1,5 @@
+FAIL Settings persisted disabled deletion confirmation after enabling disk deletion when the guard wrote false in a scratch build.
+test settings::data::tests::disk_deletion_requires_confirmation_and_preserves_other_preferences ... FAILED
+  left: Bool(false)
+ right: true
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17 filtered out

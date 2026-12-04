@@ -89,16 +89,35 @@ pub enum Row {
     },
 }
 
-pub fn project_list_view(input: &ListInput) -> Result<ListView, String> {
-    let locale: Locale = input
-        .locale
+fn parse_locale(language: &str) -> Locale {
+    language
         .parse()
-        .unwrap_or(icu_locale_core::locale!("en-US"));
-    let mut preferences = CollatorPreferences::from(&locale);
+        .unwrap_or(icu_locale_core::locale!("en-US"))
+}
+
+fn primary_numeric_collator(
+    locale: &Locale,
+) -> Result<icu_collator::CollatorBorrowed<'static>, String> {
+    let mut preferences = CollatorPreferences::from(locale);
     preferences.numeric_ordering = Some(CollationNumericOrdering::True);
     let mut options = CollatorOptions::default();
     options.strength = Some(Strength::Primary);
-    let collator = Collator::try_new(preferences, options).map_err(|error| error.to_string())?;
+    Collator::try_new(preferences, options).map_err(|error| error.to_string())
+}
+
+pub fn sort_tag_names(tags: &mut [&str], language: &str) -> Result<(), String> {
+    fn tag_name(raw: &str) -> &str {
+        raw.split_once("||").map_or(raw, |(name, _)| name)
+    }
+
+    let collator = primary_numeric_collator(&parse_locale(language))?;
+    tags.sort_by(|a, b| collator.compare(tag_name(a), tag_name(b)));
+    Ok(())
+}
+
+pub fn project_list_view(input: &ListInput) -> Result<ListView, String> {
+    let locale = parse_locale(&input.locale);
+    let collator = primary_numeric_collator(&locale)?;
     let projects = &input.projects;
     let mut sorted: Vec<usize> = (0..projects.len()).collect();
     match input.sort_mode {

@@ -1,6 +1,6 @@
-mod data;
-mod tools;
-mod view;
+pub(crate) mod data;
+pub(crate) mod tools;
+pub(crate) mod view;
 
 use std::path::Path;
 
@@ -94,7 +94,9 @@ pub async fn popover_action(
     let app = webview.app_handle();
     match action {
         Action::Show => {
-            tray::show_popover(app, None);
+            if !std::env::args_os().any(|arg| arg == "--autostart") {
+                tray::show_popover(app, None);
+            }
             Ok(())
         }
         Action::Add => {
@@ -179,7 +181,7 @@ pub async fn popover_action(
     }
 }
 
-fn cache_release(store: &Store, release: Option<&Value>) -> Result<(), String> {
+pub(crate) fn cache_release(store: &Store, release: Option<&Value>) -> Result<(), String> {
     let latest = release.and_then(|release| {
         let has_asset = release["assets"].as_array()?.iter().any(|asset| {
             asset["name"].as_str().is_some_and(|name| {

@@ -73,14 +73,25 @@ fn binary_directories() -> Vec<PathBuf> {
 }
 
 pub fn open_project(path: &Path, tool: &str, append_project: bool) -> bool {
-    if !path.is_absolute() || !path.is_dir() || tool.trim().is_empty() {
+    path.is_dir() && open_target(path, path, tool, append_project)
+}
+
+pub fn open_editor_file(path: &Path, editor: &str) -> bool {
+    path.is_file()
+        && path
+            .parent()
+            .is_some_and(|directory| open_target(path, directory, editor, true))
+}
+
+fn open_target(path: &Path, directory: &Path, tool: &str, append_path: bool) -> bool {
+    if !path.is_absolute() || tool.trim().is_empty() {
         return false;
     }
 
-    // Custom tools use shell command strings. Pass the project path separately from that source.
+    // Custom tools use shell commands. Pass the target path separately from that source.
     #[cfg(not(target_os = "windows"))]
     let mut command = {
-        let script = if append_project {
+        let script = if append_path {
             format!("{tool} \"$1\"")
         } else {
             tool.to_owned()
@@ -95,7 +106,7 @@ pub fn open_project(path: &Path, tool: &str, append_project: bool) -> bool {
 
     #[cfg(target_os = "windows")]
     let mut command = {
-        let script = if append_project {
+        let script = if append_path {
             format!("{tool} \"%TRAY_LINK_PROJECT%\"")
         } else {
             tool.to_owned()
@@ -107,7 +118,7 @@ pub fn open_project(path: &Path, tool: &str, append_project: bool) -> bool {
     };
 
     command
-        .current_dir(path)
+        .current_dir(directory)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());

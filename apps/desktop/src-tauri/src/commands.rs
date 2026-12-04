@@ -50,7 +50,9 @@ pub async fn invoke_desktop(
             Ok(result)
         }
         ("MenuBar", "openPopover") => {
-            tray::show_popover(&app, None);
+            if !std::env::args_os().any(|arg| arg == "--autostart") {
+                tray::show_popover(&app, None);
+            }
             Ok(Value::Null)
         }
         ("MenuBar", "closePopover") => {
@@ -65,7 +67,12 @@ pub async fn invoke_desktop(
             app.exit(0);
             Ok(Value::Null)
         }
-        ("MenuBar", "setLoginItemEnabled") if args.first() == Some(&Value::Bool(false)) => {
+        ("MenuBar", "setLoginItemEnabled") => {
+            let enabled = args
+                .first()
+                .and_then(Value::as_bool)
+                .ok_or("Expected startup preference")?;
+            crate::settings::set_startup(&app, enabled)?;
             Ok(Value::Null)
         }
         ("MenuBar", "showMultiOptionAlert") => {
@@ -134,10 +141,19 @@ pub async fn invoke_desktop(
                 path.is_absolute() && path.exists() && open::that_detached(path).is_ok()
             ))
         }
-        ("ShellUtils", "openInEditor" | "openInTerminal") => Ok(json!(launcher::open_project(
+        ("ShellUtils", "openInEditor") => {
+            let path = Path::new(text(0)?);
+            let editor = text(1)?;
+            Ok(json!(if path.is_dir() {
+                launcher::open_project(path, editor, true)
+            } else {
+                launcher::open_editor_file(path, editor)
+            }))
+        }
+        ("ShellUtils", "openInTerminal") => Ok(json!(launcher::open_project(
             Path::new(text(0)?),
             text(1)?,
-            method == "openInEditor",
+            false
         ))),
         ("ShellUtils", "openInTerminalWithCommand") => Ok(json!(
             launcher::open_terminal_with_command(Path::new(text(0)?), text(1)?, text(2)?,)

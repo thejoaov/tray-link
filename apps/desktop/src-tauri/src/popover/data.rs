@@ -189,7 +189,7 @@ pub fn set_collapsed(store: &Store, id: &str, collapsed: bool) -> Result<(), Str
     })
 }
 
-fn projects_mut(config: &mut Map<String, Value>) -> Result<&mut Vec<Value>, String> {
+pub(crate) fn projects_mut(config: &mut Map<String, Value>) -> Result<&mut Vec<Value>, String> {
     config
         .entry("projects")
         .or_insert_with(|| json!([]))

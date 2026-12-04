@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use serde_json::{Map, Value};
+use tray_core::storage::Store;
 use tray_core::tools::{ToolKind, catalog_entries};
 
 use crate::icons;
@@ -255,6 +256,17 @@ fn insert_tool(tools: &mut Vec<Tool>, tool: Tool) {
     } else {
         tools.push(tool);
     }
+}
+
+pub fn reload(store: &Store, catalog: Option<Value>) -> Result<(), String> {
+    if let Some(catalog) = catalog.filter(valid_catalog) {
+        store.update(|config| {
+            config.insert(CATALOG_KEY.into(), catalog);
+        })?;
+    }
+    let mut discovery = DISCOVERY.lock().map_err(|error| error.to_string())?;
+    *discovery = None;
+    Ok(())
 }
 
 pub fn valid_catalog(catalog: &Value) -> bool {

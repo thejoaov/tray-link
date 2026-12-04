@@ -27,3 +27,13 @@ ts	id	event	commit	hash	note	result
 2026-12-04T15:06:47Z	project-removal	sync	fd3ea91	fde7d52a09504e08	Read the shared register function now used by the popover and local dialogs. The close, removal and disk safety paths are unchanged, and the normal removal window passed recording and Linux WebDriver checks.	holds
 2026-12-04T15:07:21Z	popover-actions	add	fd3ea91	f93919499661da02	Project reorder resolves the current project IDs, preserves other project records and leaves storage intact when the target has disappeared.	unchecked
 2026-12-04T15:07:21Z	popover-actions	run	fd3ea91	f93919499661da02	exit 0, 23.3 s	holds
+2026-12-04T15:27:10Z	desktop-settings	add	708c122	7741b2d8c6499de6	Settings preserves unrelated preferences, requires confirmation for disk deletion, and updates current favorites and shared tags without restoring stale projects.	unchecked
+2026-12-04T15:27:10Z	desktop-settings	run	708c122	7741b2d8c6499de6	exit 0, 4 s	holds
+2026-12-04T15:30:23Z	desktop-settings	run	708c122	40a3d15d45b0aafc	exit 0, 15.2 s	holds
+2026-12-04T15:30:38Z	project-list	run	708c122	32c665cda760f05d	exit 0, 5.8 s	holds
+2026-12-04T15:30:44Z	cli-projects	run	708c122	0426a41e083e7043	exit 0, 3.4 s	holds
+2026-12-04T15:30:47Z	popover-actions	run	708c122	25ab917bf2e2ff66	exit 0, 0.3 s	holds
+2026-12-04T15:31:03Z	desktop-settings	sync	708c122	40a3d15d45b0aafc	Validated Rust Settings transactions and localization and exercised preferences, favorite drag, bulk tags, import and startup in the Linux WebView.	holds
+2026-12-04T15:31:04Z	project-list	sync	708c122	32c665cda760f05d	Reused the existing primary numeric collator for tag names. Rust Anything reconfirmed the project-list projection.	holds
+2026-12-04T15:31:04Z	cli-projects	sync	708c122	0426a41e083e7043	The launcher now shares a shell invocation helper with editor file support. All 26 CLI replay cases still match.	holds
+2026-12-04T15:31:04Z	popover-actions	sync	708c122	25ab917bf2e2ff66	Exposed the project array transaction helper for Settings. Existing popover mutations are unchanged.	holds
