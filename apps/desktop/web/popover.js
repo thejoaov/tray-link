@@ -23,6 +23,38 @@
     error.hidden = false
   }
 
+  function truncateMacPaths() {
+    const paths = Array.from(list.querySelectorAll('.project-path'), (label) => [label, label.clientWidth]).filter(
+      ([label, width]) => label.scrollWidth > width,
+    )
+    if (!paths.length) return
+    const context = document.createElement('canvas').getContext('2d')
+    if (!context) return
+    const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null
+    const { fontFamily, fontSize, fontWeight } = getComputedStyle(paths[0][0])
+    context.font = `${fontWeight} ${fontSize} ${fontFamily}`
+    for (const [label, width] of paths) {
+      const path = label.textContent
+      const parts = segmenter ? Array.from(segmenter.segment(path), ({ segment }) => segment) : Array.from(path)
+      let low = 0
+      let high = parts.length - 1
+      let result = '…'
+      while (low <= high) {
+        const count = Math.floor((low + high) / 2)
+        const left = Math.floor(count / 2)
+        const right = count - left
+        const preview = `${parts.slice(0, left).join('')}…${parts.slice(parts.length - right).join('')}`
+        if (context.measureText(preview).width <= width) {
+          result = preview
+          low = count + 1
+        } else {
+          high = count - 1
+        }
+      }
+      label.textContent = result
+    }
+  }
+
   const replace = (region, html) => {
     if (regions.get(region) === html) return
     const active = document.activeElement
@@ -37,6 +69,7 @@
     }
     region.innerHTML = html
     regions.set(region, html)
+    if (region === list && popover.dataset.platform === 'macos') truncateMacPaths()
     if (action) region.querySelector(`[data-action="${action}"]`)?.focus({ preventScroll: true })
     if (draft) {
       const nextForm = region.querySelector('.tag-form')
@@ -79,8 +112,13 @@
 
   async function apply(action) {
     error.hidden = true
+    const menu = state.menu
     try {
-      await core.invoke('popover_action', { action })
+      const applied = await core.invoke('popover_action', { action })
+      if (applied && action.type === 'launch' && action.command && menu && state.menu === menu) {
+        state.menu = null
+        state.defaults = false
+      }
     } catch (failure) {
       report(failure)
     }
@@ -104,12 +142,19 @@
   document.addEventListener('click', ({ target }) => {
     const localButton = target.closest('button[data-local]')
     if (localButton) {
-      const form = localButton.closest('.context-menu').querySelector('.tag-form')
-      if (localButton.dataset.local === 'edit-tag') {
-        form.hidden = !form.hidden
-        if (!form.hidden) form.elements.name.focus()
-      } else {
+      const menu = localButton.closest('.context-menu')
+      const form = menu.querySelector('.tag-form')
+      const action = localButton.dataset.local
+      if (action === 'color') {
         selectColor(form, localButton.dataset.color)
+      } else if (action === 'edit-tag' && form.hidden) {
+        form.hidden = false
+        form.elements.name.focus()
+      } else {
+        form.reset()
+        selectColor(form, form.elements.color.value)
+        form.hidden = true
+        menu.querySelector('[data-local="edit-tag"]').focus()
       }
       return
     }
@@ -140,9 +185,6 @@
       case 'collapse':
         void apply({ type, section, collapsed: button.getAttribute('aria-expanded') === 'true' })
         return
-      case 'launch':
-        if (command) state.menu = null
-        break
     }
     void apply({ type, id, kind, command, tag, favorite: favorite === 'true' })
   })

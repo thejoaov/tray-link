@@ -54,8 +54,9 @@ with tempfile.TemporaryDirectory() as temporary:
     config = profile / "config.json"
     paths, projects = {}, []
     for i, label in enumerate(["Delete Disk Fixture", "Remove Registration", "Cancel Removal", "Immediate Removal"]):
-        project_dir = folder / label
-        project_dir.mkdir()
+        parent = folder / ("long-project-directory-" * 8) if i < 2 else folder
+        project_dir = parent / label
+        project_dir.mkdir(parents=True)
         (project_dir / "fixture.txt").write_text(label)
         paths[label] = project_dir
         projects.append({
@@ -68,12 +69,18 @@ with tempfile.TemporaryDirectory() as temporary:
     editor = folder / "fixture-editor"
     editor.write_text('#!/bin/sh\nprintf "%s" "$1" > "$1/launch.txt"\n')
     editor.chmod(0o700)
+    failing_editor = folder / "failing-editor"
+    failing_editor.write_text('#!/bin/sh\nexit 1\n')
+    failing_editor.chmod(0o700)
     initial = {
         "projects": projects,
         "user-preferences": {
             "locale": "en", "requireProjectDeletionConfirmation": True, "removeFromDiskByDefault": False,
             "showProjectPositions": False,
-            "customEditors": [{"id": "fixture", "name": "Fixture editor", "command": str(editor), "binary": str(editor)}],
+            "customEditors": [
+                {"id": "fixture", "name": "Fixture editor", "command": str(editor), "binary": str(editor)},
+                {"id": "failing", "name": "Failing editor", "command": str(failing_editor), "binary": str(failing_editor)},
+            ],
             "defaultEditor": str(editor),
         },
     }
@@ -131,6 +138,21 @@ with tempfile.TemporaryDirectory() as temporary:
             except RuntimeError as e:
                 if "no such window" not in str(e).lower():
                     raise
+
+        def click_in_menu(css):
+            def scroll_to_control():
+                return connection("POST", "/execute/sync", {
+                    "script": """
+                        const control = document.querySelector(arguments[0])
+                        if (!control) return false
+                        control.scrollIntoView({ block: 'center' })
+                        const { x, y, width, height } = control.getBoundingClientRect()
+                        return control.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+                    """,
+                    "args": [css],
+                })
+            wait_for(scroll_to_control)
+            click(css)
 
         def popover():
             wait_for(lambda: select_window(lambda url: "view=popover" in url))
@@ -205,11 +227,22 @@ with tempfile.TemporaryDirectory() as temporary:
         wait_for(lambda: project("Remove Registration").get("defaultEditor") == str(editor))
         click('button[data-action="defaults"]')
         wait_for(lambda: not elements('button[data-action="defaultTool"]'))
-        click('[data-local="edit-tag"]')
-        tag_input = elements('.tag-form [name="name"]')[0][ELEMENT]
+        visible_tag_input = '.tag-form:not([hidden]) [name="name"]'
+        click_in_menu('[data-local="edit-tag"]')
+        click_in_menu(visible_tag_input)
+        tag_input = elements(visible_tag_input)[0][ELEMENT]
+        connection("POST", f"/element/{tag_input}/clear", {})
+        connection("POST", f"/element/{tag_input}/value", {"text": "Discard this draft"})
+        assert elements('[data-local="cancel-tag"]'), "FAIL the tag draft lacks a cancel control"
+        click_in_menu('[data-local="cancel-tag"]')
+        assert project("Remove Registration")["tag"] == "Fixture team"
+        click_in_menu('[data-local="edit-tag"]')
+        click_in_menu(visible_tag_input)
+        tag_input = elements(visible_tag_input)[0][ELEMENT]
+        assert connection("GET", f"/element/{tag_input}/property/value") == "Fixture team"
         connection("POST", f"/element/{tag_input}/clear", {})
         connection("POST", f"/element/{tag_input}/value", {"text": "Updated team"})
-        click('button[data-color="#34C759"]')
+        click_in_menu('button[data-color="#34C759"]')
         wait_for(lambda: connection("POST", "/execute/sync", {
             "script": "return Boolean(document.querySelector('.project h2')?.textContent?.startsWith('Delete Disk Fixture'));",
             "args": [],
@@ -218,9 +251,11 @@ with tempfile.TemporaryDirectory() as temporary:
             "script": "return document.querySelector('.tag-form:not([hidden]) input[name=name]')?.value;",
             "args": [],
         }) == "Updated team"
-        click('.tag-form button[type="submit"]')
+        click_in_menu('.tag-form button[type="submit"]')
         wait_for(lambda: project("Remove Registration")["tag"] == "Updated team||#34C759")
         wait_for(lambda: body_has("Updated team"))
+        click_in_menu('.tag-remove')
+        wait_for(lambda: "tag" not in project("Remove Registration"))
         print("PASS collapsing a tag group, selecting a per-project editor and editing a tag", flush=True)
 
         click('[aria-label="By Tag"]')
@@ -250,6 +285,58 @@ with tempfile.TemporaryDirectory() as temporary:
         wait_for(lambda: names() == list(paths))
         wait_for(lambda: elements('[data-drag]')[0][ELEMENT] == elements('[data-drag="smoke-0"]')[0][ELEMENT])
         print("PASS pointer reorder and restored order", flush=True)
+
+        # Exercise the macOS display rule in the real WebKit renderer on Linux.
+        connection("POST", "/execute/sync", {
+            "script": "document.querySelector('#popover').dataset.platform = 'macos'",
+            "args": [],
+        })
+        connection("POST", search_url + "/value", {"text": "Fixture"})
+        wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 1)
+        click('#clear-search')
+
+        def path_previews_preserve_ends():
+            names = ("Delete Disk Fixture", "Remove Registration")
+            return connection("POST", "/execute/sync", {
+                "script": """
+                    const previews = new Map([...document.querySelectorAll('.project-path')]
+                        .map(label => [label.title, label.textContent]))
+                    return arguments[0].every(([path, name]) => {
+                        const text = previews.get(path)
+                        return text?.startsWith('/tmp/') && text.includes('…') && text.endsWith(name)
+                    })
+                """,
+                "args": [[(str(paths[name]), name) for name in names]],
+            })
+
+        wait_for(path_previews_preserve_ends)
+        connection("POST", "/execute/sync", {
+            "script": "document.querySelector('#popover').dataset.platform = 'linux'",
+            "args": [],
+        })
+        print("PASS long macOS-style paths preserve the root, leaf and full tooltip in WebKit", flush=True)
+
+        connection("POST", search_url + "/value", {"text": "Remove Registration"})
+        click('[data-row="smoke-1"] [aria-label="More actions"]')
+
+        click('button[data-action="launch"][data-command$="failing-editor"]')
+
+        def invalid_editor_dialog():
+            result = subprocess.run(
+                ["xdotool", "search", "--onlyvisible", "--name", "^Invalid editor$"],
+                capture_output=True, text=True,
+            )
+            return result.stdout.strip()
+
+        error_dialog = wait_for(invalid_editor_dialog)
+        subprocess.run(["xdotool", "windowfocus", "--sync", error_dialog, "key", "Escape"], check=True)
+        wait_for(lambda: not invalid_editor_dialog())
+        assert elements('.context-menu'), "FAIL a failed tool launch closed its menu"
+        click('button[data-action="launch"][data-command$="fixture-editor"]')
+        wait_for(lambda: not elements('.context-menu'))
+        click('#clear-search')
+        wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 4)
+        print("PASS trying another editor after a failed launch", flush=True)
 
         click('[aria-label="Remove project"]', 2)
         dialog()

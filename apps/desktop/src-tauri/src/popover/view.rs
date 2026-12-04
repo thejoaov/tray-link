@@ -328,9 +328,17 @@ fn project_menu(
             }
             h3 { (text(language, "tagLabel")) }
             div class="context-actions" {
+                @if !tag.is_empty() {
+                    span class="tag-chip" style=(accent(chosen)) {
+                        (icon("pricetag")) (tag)
+                        button type="button" class="tag-remove" data-action="tag" data-id=(id) data-tag="" aria-label=(text(language, "deleteTag")) { (icon("close-circle")) }
+                    }
+                }
                 @for value in tags {
-                    @let (name, color) = tag_parts(value);
-                    button type="button" class="tag-chip tag-option" style=(accent(color)) data-action="tag" data-id=(id) data-tag=(value) { (icon("pricetag-outline")) (name) }
+                    @if Some(value.as_str()) != project["tag"].as_str() {
+                        @let (name, color) = tag_parts(value);
+                        button type="button" class="tag-chip tag-option" style=(accent(color)) data-action="tag" data-id=(id) data-tag=(value) { (icon("pricetag-outline")) (name) }
+                    }
                 }
                 button type="button" class="tag-chip tag-option" data-local="edit-tag" { (icon("add")) (text(language, "tagLabel")) }
             }
@@ -338,7 +346,7 @@ fn project_menu(
                 div class="tag-form-row" {
                     input name="name" value=(tag) placeholder=(text(language, "editTagPlaceholder")) aria-label=(text(language, "tagName"));
                     button type="submit" class="control" { (text(language, "save")) }
-                    button type="button" class="control" data-action="tag" data-id=(id) data-tag="" aria-label=(text(language, "deleteTag")) { (icon("trash-outline")) }
+                    button type="button" class="control" data-local="cancel-tag" aria-label=(text(language, "cancel")) { (icon("close")) }
                 }
                 div class="color-row" {
                     @for color in colors {

@@ -348,6 +348,12 @@ p {
 .tag-option {
   min-height: 20px;
 }
+.tag-remove {
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 4px;
+  font-size: 12px;
+}
 .context-menu {
   display: grid;
   gap: 6px;

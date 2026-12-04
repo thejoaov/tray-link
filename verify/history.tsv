@@ -242,3 +242,14 @@ ts	id	event	commit	hash	note	result
 2026-12-04T19:04:43Z	linux-popover-appearance	sync	no-commit	30fcc7d749cd3554	Passed on the rebuilt package from the Rust-only tree.	holds
 2026-12-04T19:04:43Z	linux-sway-tray	run	no-commit	817001208531e80b	exit 0, 12 s	holds
 2026-12-04T19:04:56Z	linux-sway-tray	sync	no-commit	817001208531e80b	Current package passed real Waybar clicks, focus and Settings on Wayland and Xwayland.	holds
+2026-12-04T19:19:17Z	project-menu-recovery	add	397c322	448b22040a1ab38c	A failed editor launch keeps More actions open for a retry. Canceling a tag draft preserves the saved tag, and only the separate remove control clears it.	unchecked
+2026-12-04T19:19:41Z	desktop-release-version	run	397c322	a4381cc0a39e3f2a	exit 0, 3.8 s	holds
+2026-12-04T19:19:45Z	desktop-release-version	sync	397c322	a4381cc0a39e3f2a	Popover launch result is independent of Settings version. Settings version tests passed.	holds
+2026-12-04T19:19:45Z	preview-profile-upgrade	run	397c322	7a85c5a918d9f2cd	exit 0, 0.6 s	holds
+2026-12-04T19:19:46Z	preview-profile-upgrade	sync	397c322	7a85c5a918d9f2cd	Interaction fixture additions leave the CLI-first upgrade, existing profile and dry-run cases passing.	holds
+2026-12-04T19:20:05Z	linux-installed-profile	run	no-commit	d571049b596368fa	exit 0, 10.6 s	holds
+2026-12-04T19:20:16Z	linux-installed-profile	sync	no-commit	d571049b596368fa	Installed DEB desktop and CLI repeated the isolated shared profile interaction suite.	holds
+2026-12-04T19:20:16Z	project-menu-recovery	run	no-commit	c77d295d825b572c	exit 0, 10.8 s	holds
+2026-12-04T19:20:28Z	project-menu-recovery	sync	no-commit	c77d295d825b572c	WebKit clicks verified tag draft cancel, separate removal, and retry after dismissing a native editor error.	holds
+2026-12-04T19:20:28Z	linux-popover-appearance	run	no-commit	e5c365384b61347f	exit 0, 5.3 s	holds
+2026-12-04T19:20:34Z	linux-popover-appearance	sync	no-commit	e5c365384b61347f	Rebuilt Linux desktop kept the light and dark palettes and keyboard focus; the separate WebKit suite covered macOS path truncation.	holds

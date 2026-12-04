@@ -1,0 +1,3 @@
+FAIL a failed tool launch closed its menu
+The installed Rust release built from 397c322 failed with the Linux WebDriver fixture.
+After dismissing the native Invalid editor dialog, the More actions menu had disappeared.

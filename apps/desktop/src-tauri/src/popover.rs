@@ -103,7 +103,7 @@ pub async fn popover_action(
     webview: WebviewWindow,
     store: State<'_, Store>,
     action: Action,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     require_popover(&webview)?;
     let app = webview.app_handle();
     match action {
@@ -115,7 +115,7 @@ pub async fn popover_action(
         }
         Action::Add => {
             let Some(paths) = app.dialog().file().blocking_pick_folders() else {
-                return Ok(());
+                return Ok(false);
             };
             let paths = paths
                 .into_iter()
@@ -143,9 +143,9 @@ pub async fn popover_action(
             let path = project_path(project)?;
             open::that_detached(path).map_err(|error| error.to_string())
         }
-        Action::Recent { id } => launch(&webview, &store, &id, None),
+        Action::Recent { id } => return launch(&webview, &store, &id, None),
         Action::Launch { id, kind, command } => {
-            launch(&webview, &store, &id, Some((kind, command)))
+            return launch(&webview, &store, &id, Some((kind, command)));
         }
         Action::Collapse { section, collapsed } => data::set_collapsed(&store, &section, collapsed),
         Action::Move {
@@ -179,7 +179,7 @@ pub async fn popover_action(
         }
         Action::CacheTools { catalog } => {
             if !tools::valid_catalog(&catalog) {
-                return Ok(());
+                return Ok(true);
             }
             store.update(|config| {
                 config.insert(tools::CATALOG_KEY.into(), catalog);
@@ -187,7 +187,9 @@ pub async fn popover_action(
         }
         Action::CacheRelease { release } => {
             #[cfg(target_os = "macos")]
-            return crate::settings::updates::cache_legacy_release(app, &store, release.as_ref());
+            {
+                crate::settings::updates::cache_legacy_release(app, &store, release.as_ref())
+            }
             #[cfg(not(target_os = "macos"))]
             {
                 let _ = release;
@@ -195,6 +197,7 @@ pub async fn popover_action(
             }
         }
     }
+    .map(|()| true)
 }
 
 #[cfg(target_os = "macos")]
@@ -269,7 +272,7 @@ fn launch(
     store: &Store,
     id: &str,
     choice: Option<(Kind, Option<String>)>,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     let config = store.read()?;
     let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
     let language = locale(Some(prefs));
@@ -306,7 +309,7 @@ fn launch(
             Kind::AiTool => launcher::open_terminal_with_command(path, terminal, command),
         };
         if opened {
-            return data::record_launch(store, id, path, kind.value(), command);
+            return data::record_launch(store, id, path, kind.value(), command).map(|()| true);
         }
     }
     webview
@@ -316,5 +319,5 @@ fn launch(
         .title(view::text(language, kind.error()))
         .buttons(MessageDialogButtons::Ok)
         .show(|_| {});
-    Ok(())
+    Ok(false)
 }
