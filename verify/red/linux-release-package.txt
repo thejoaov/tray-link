@@ -6,3 +6,6 @@ FAIL the Debian release changed the package, desktop entry or executable path
 The published Electron package uses tray-link, /usr/bin/tray-link and
 /usr/share/applications/tray-link.desktop. The preview desktop entry is
 Tray Link Rust Preview.desktop and the preview product uses a separate profile.
+
+Running the expanded verifier on the installed Rust x64 package before adding the compatibility entry point:
+FAIL the Debian release removed the entry point used by existing tlink wrappers

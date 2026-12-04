@@ -39,10 +39,12 @@ if (triple === 'universal-apple-darwin') {
 if (triple.split('-').includes('linux')) {
   // A system package puts sidecars in /usr/bin. Keep tlink private until
   // the user installs the command from Settings.
+  const resources = { [`binaries/${profile ? 'installed/' : ''}tlink-${triple}`]: 'cli/tlink' }
+  if (profile) resources['../linux-tlink-compat.cjs'] = 'resources/app/.vite/build/cli/index.js'
   const config = {
     bundle: {
       active: true,
-      resources: { [`binaries/${profile ? 'installed/' : ''}tlink-${triple}`]: 'cli/tlink' },
+      resources,
       linux: {
         deb: { depends: ['pkexec | policykit-1'] },
         rpm: { depends: ['polkit'] },

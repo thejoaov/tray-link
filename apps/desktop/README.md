@@ -72,7 +72,7 @@ node build-cli.mjs
 npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --bundles deb,rpm --config src-tauri/binaries/tlink-linux.conf.json
 ```
 
-The Linux packages install the bundled CLI into the app resources. Settings can then install the command on the system PATH. On Debian, `bash verify/linux-package.sh PACKAGE.deb` from the repository root checks the registered protocol, private executable path and CLI behavior in a temporary profile.
+The Linux packages install the bundled CLI into the app resources. Settings can then install the command on the system PATH. Distribution packages also keep the previous Electron CLI entry point so existing `tlink` wrappers can call the bundled Rust command. On Debian, `bash verify/linux-package.sh PACKAGE.deb` from the repository root checks the registered protocol, private executable path and CLI behavior in a temporary profile. Add `--installed` to check the distribution layout and previous CLI entry point.
 
 Use the Windows sidecar profile with NSIS on a Windows builder.
 

@@ -90,9 +90,6 @@ fn open_settings(app: &AppHandle) {
 
 #[cfg(not(target_os = "macos"))]
 fn toggle_popover(app: &AppHandle, tray_rect: Option<Rect>) {
-    if let Some(rect) = tray_rect {
-        *app.state::<TrayBounds>().0.lock().unwrap() = Some(rect);
-    }
     if app
         .get_webview_window(POPOVER)
         .is_some_and(|window| window.is_visible().unwrap_or(false))
@@ -113,6 +110,12 @@ pub fn show_popover(app: &AppHandle, tray_rect: Option<Rect>) {
     let Some(window) = app.get_webview_window(POPOVER) else {
         return;
     };
+    #[cfg(target_os = "windows")]
+    let tray_rect = tray_rect.or_else(|| app.tray_by_id("tray-link")?.rect().ok().flatten());
+    // A protocol or second-instance launch can open the popover before any tray click.
+    if let Some(rect) = tray_rect {
+        *app.state::<TrayBounds>().0.lock().unwrap() = Some(rect);
+    }
     let anchor = tray_rect
         .and_then(|rect| match rect.position {
             Position::Physical(position) => Some((f64::from(position.x), f64::from(position.y))),

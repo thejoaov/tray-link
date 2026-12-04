@@ -26,11 +26,12 @@ if [[ -n "$asset_base" ]]; then
 fi
 
 node build-cli.mjs universal-apple-darwin --installed-profile
-APPLE_SIGNING_IDENTITY="${APPLE_SIGNING_IDENTITY:--}" \
+target_dir=$(cd src-tauri && cargo metadata --no-deps --format-version 1 | node -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).target_directory')
+CARGO_TARGET_DIR="$target_dir" APPLE_SIGNING_IDENTITY="${APPLE_SIGNING_IDENTITY:--}" \
   npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build \
   --target universal-apple-darwin --bundles app "${config[@]}" -- --locked
 
-bundle="$PWD/src-tauri/target/universal-apple-darwin/release/bundle/macos/Tray Link.app"
+bundle="$target_dir/universal-apple-darwin/release/bundle/macos/Tray Link.app"
 codesign --verify --deep --strict "$bundle"
 version=$(node -p 'require("../../package.json").version')
 test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$bundle/Contents/Info.plist")" = "$version"

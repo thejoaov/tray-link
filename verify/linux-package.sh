@@ -47,4 +47,12 @@ mkdir -p "$profile" "$scratch/Demo"
 "$cli" add "$scratch/Demo" --name "Packaged CLI"
 "$cli" list | grep -F "Packaged CLI"
 test -f "$profile/config.json"
+if [[ ${2:-} == --installed ]]; then
+  legacy_cli="${cli%/cli/tlink}/resources/app/.vite/build/cli/index.js"
+  if [[ ! -f $legacy_cli ]]; then
+    echo 'FAIL the Debian release removed the entry point used by existing tlink wrappers' >&2
+    exit 1
+  fi
+  node "$legacy_cli" list | grep -F 'Packaged CLI'
+fi
 echo 'PASS Debian advertises the tlink protocol and keeps the executable private until CLI installation'

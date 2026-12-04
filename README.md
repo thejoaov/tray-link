@@ -31,9 +31,12 @@ With it, you can:
 
 ## Monorepo structure
 
-- `apps/menu-bar`: Desktop app (React Native + Expo + Electron bridge)
-- `apps/cli`: CLI used by Tray Link
+- `apps/desktop`: Rust desktop app for macOS, Windows, and Linux
+- `apps/cli-rust`: Rust implementation of `tlink`
+- `apps/menu-bar` and `apps/cli`: Reference desktop and CLI implementations
 - `packages/*`: Shared types and modules
+
+See the [Rust desktop guide](apps/desktop/README.md) for platform requirements, build commands, and distribution packages.
 
 ## Tech stack
 
