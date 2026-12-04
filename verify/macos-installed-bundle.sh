@@ -31,4 +31,10 @@ done
 ln -s "$app/Contents/Resources/tlink-x64" "$scratch/staging/native-cli"
 ln -s ../staging/native-cli "$scratch/bin/tlink"
 PATH="$scratch/bin:$PATH" tlink list | grep -F 'Installed profile fixture' >/dev/null
-echo 'PASS the original app identifier and existing macOS CLI paths resolve to the bundled universal command'
+legacy="$app/Contents/Resources/app/.vite/build/cli/index.js"
+if [[ ! -f "$legacy" ]]; then
+  echo 'FAIL the existing macOS Electron CLI path is missing' >&2
+  exit 1
+fi
+node "$legacy" list | grep -F 'Installed profile fixture' >/dev/null
+echo 'PASS the original app identifier and the native and Electron CLI paths resolve to the bundled universal command'

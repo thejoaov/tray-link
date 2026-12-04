@@ -1,15 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 3 ]]; then
-  echo 'Usage: bash scripts/prepare-release-assets.sh DESKTOP_ARTIFACTS OUTPUT_DIRECTORY MACOS_ARTIFACTS' >&2
+if [[ $# -ne 4 ]]; then
+  echo 'Usage: bash scripts/prepare-release-assets.sh DESKTOP_ARTIFACTS OUTPUT_DIRECTORY MACOS_ARTIFACTS VERSION' >&2
   exit 2
 fi
 
 desktop=$1
 output=$2
 macos=$3
-macos_files=(Tray-Link-macOS-universal.zip Tray-Link-macOS-universal.app.tar.gz latest.json)
+version=$4
+if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]]; then
+  echo 'Invalid desktop release version' >&2
+  exit 1
+fi
+zip=Tray-Link-macOS-universal.zip
+archive=Tray-Link-macOS-universal.app.tar.gz
+macos_files=("$zip")
+if [[ -e "$macos/$archive" || -e "$macos/latest.json" ]]; then
+  macos_files+=("$archive" latest.json)
+fi
 for name in "${macos_files[@]}"; do
   if [[ ! -s "$macos/$name" ]]; then
     echo "macOS release is missing $name" >&2
@@ -17,9 +27,8 @@ for name in "${macos_files[@]}"; do
   fi
 done
 
-version=$(jq -er '.version | select(type == "string")' "$macos/latest.json")
-if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]]; then
-  echo 'Invalid desktop version in the updater manifest' >&2
+if [[ -f "$macos/latest.json" ]] && [[ $(jq -er '.version | select(type == "string")' "$macos/latest.json") != "$version" ]]; then
+  echo 'The updater manifest must match the desktop release version' >&2
   exit 1
 fi
 desktop_files=(
@@ -40,3 +49,5 @@ done
 mkdir -p "$output"
 for name in "${desktop_files[@]}"; do cp "$desktop/$name" "$output/"; done
 for name in "${macos_files[@]}"; do cp "$macos/$name" "$output/"; done
+# The previous macOS Electron updater selects a darwin ZIP by filename.
+cp "$macos/$zip" "$output/Tray.Link-darwin-universal-$version.zip"

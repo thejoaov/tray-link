@@ -179,7 +179,11 @@ jobs:
           fi
 
       - name: Prepare final release assets
-        run: bash scripts/prepare-release-assets.sh release-artifacts final-assets macos-rust-artifacts
+        env:
+          RELEASE_TAG: ${{ needs.resolve-release.outputs.tag }}
+        run: |
+          version=${RELEASE_TAG#tray-link-}
+          bash scripts/prepare-release-assets.sh release-artifacts final-assets macos-rust-artifacts "${version#v}"
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2

@@ -47,7 +47,7 @@ pub fn has_link(args: &[String]) -> bool {
 fn handles_scheme(scheme: &str) -> bool {
     scheme == SCHEME
         || (cfg!(target_os = "linux") && scheme == "tray-link")
-        || (cfg!(target_os = "macos") && scheme == "expomenubar")
+        || (cfg!(target_os = "macos") && matches!(scheme, "expomenubar" | "tlink-debug"))
 }
 
 fn deliver(app: &AppHandle, url: Url) {
@@ -182,6 +182,10 @@ mod tests {
         );
         assert_eq!(
             for_args("expomenubar://exp.host/demo"),
+            cfg!(target_os = "macos")
+        );
+        assert_eq!(
+            for_args("tlink-debug://exp.host/demo"),
             cfg!(target_os = "macos")
         );
         assert!(!for_args("file:///tmp/build.apk"));

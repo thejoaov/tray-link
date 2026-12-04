@@ -37,7 +37,7 @@ macOS opens the popover when Finder reopens the running app or delivers a suppor
 
 ## macOS distribution
 
-The macOS distribution profile keeps the `dev.expo.traylink` bundle identifier and opens the existing `TrayLink/config.json` directly from the desktop and CLI. The native installer and Homebrew can keep using `Contents/Resources/tlink-arm64` and `Contents/Resources/tlink-x64`. Both paths delegate to the bundled universal command.
+The macOS distribution profile keeps the `dev.expo.traylink` bundle identifier and opens the existing `TrayLink/config.json` directly from the desktop and CLI. The native installer and Homebrew can keep using `Contents/Resources/tlink-arm64` and `Contents/Resources/tlink-x64`. The former Electron wrapper can keep using `Contents/Resources/app/.vite/build/cli/index.js`. These paths delegate to the bundled universal command.
 
 Build and verify the universal ZIP from the repository root.
 
@@ -51,7 +51,7 @@ The **Build (Manual)** workflow option `build-macos` uploads this bundle as `Tra
 
 For a signed updater package, pass the HTTPS release asset directory as the second argument to `package-macos.sh`. Set `TAURI_UPDATER_PUBLIC_KEY`, `TAURI_SIGNING_PRIVATE_KEY` and the optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the build environment. The output contains the universal ZIP, `Tray-Link-macOS-universal.app.tar.gz` and `latest.json`, with the same version and archive for both architectures. The default macOS bundle signature is ad hoc, as in the previous release workflow. The updater archive uses the separate updater signing key.
 
-The **Build and Release** workflow requires a release tag matching the root package version. Configure the repository variable `TAURI_UPDATER_PUBLIC_KEY` and the matching GitHub Actions signing secret. Releases include the universal ZIP at the existing Homebrew URL and the signed update assets.
+The **Build and Release** workflow requires a release tag matching the root package version. It publishes the universal ZIP at the existing Homebrew URL and a second filename recognized by the previous macOS Electron updater. Configure the repository variable `TAURI_UPDATER_PUBLIC_KEY` and the matching GitHub Actions secret `TAURI_SIGNING_PRIVATE_KEY` to include the signed assets used for in-app installation from Rust builds. Without that pair, the Rust app offers the GitHub release page for manual downloads.
 
 ## Linux and Windows packages
 

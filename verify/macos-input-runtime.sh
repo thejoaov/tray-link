@@ -17,7 +17,7 @@ import plistlib, sys
 with open(sys.argv[1], "rb") as file:
     info = plistlib.load(file)
 schemes = {scheme for item in info.get("CFBundleURLTypes", []) for scheme in item["CFBundleURLSchemes"]}
-if not {"tlink", "expomenubar"} <= schemes:
+if not {"tlink", "expomenubar", "tlink-debug"} <= schemes:
     sys.exit("FAIL the bundle is missing a native URL scheme")
 viewers = {
     ext
@@ -98,6 +98,9 @@ echo 'PASS Launch Services delivered the selected local file to the native callb
 open -a "$app" 'expomenubar://exp.host/qa?project=menu'
 wait_for POPOVER_CLOSED 3
 echo 'PASS the legacy macOS URL scheme opened the popover'
+open -a "$app" 'tlink-debug://exp.host/qa?project=electron'
+wait_for POPOVER_CLOSED 4
+echo 'PASS the legacy macOS Electron URL scheme opened the popover'
 kill "$pid"
 wait "$pid" 2>/dev/null || true
 

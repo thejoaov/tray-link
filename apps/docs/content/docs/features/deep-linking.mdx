@@ -15,6 +15,7 @@ Tray Link registers a custom URL scheme so external tools, scripts, and developm
 | --- | --- | --- |
 | All platforms | `tlink://` | Main protocol |
 | macOS | `expomenubar://` | Previous macOS scheme |
+| macOS | `tlink-debug://` | Previous macOS Electron scheme |
 | Linux | `tray-link://` | Previous Linux scheme |
 
 When Tray Link receives a URL, it broadcasts an `open-url` event to the app window. Only one app instance runs at a time — additional launches forward the URL to the existing instance.

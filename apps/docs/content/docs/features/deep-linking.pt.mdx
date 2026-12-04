@@ -15,6 +15,7 @@ O Tray Link registra um esquema de URL personalizado para que ferramentas extern
 | --- | --- | --- |
 | Todas | `tlink://` | Protocolo principal |
 | macOS | `expomenubar://` | Protocolo anterior do macOS |
+| macOS | `tlink-debug://` | Protocolo anterior do Electron no macOS |
 | Linux | `tray-link://` | Protocolo anterior do Linux |
 
 Quando o Tray Link recebe uma URL, emite um evento `open-url` para a janela do app. Apenas uma instância do app roda por vez — lançamentos adicionais encaminham a URL para a instância existente.

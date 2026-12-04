@@ -15,7 +15,7 @@
   },
   "plugins": {
     "deep-link": {
-      "desktop": { "schemes": ["tlink", "expomenubar"] }
+      "desktop": { "schemes": ["tlink", "expomenubar", "tlink-debug"] }
     }
   }
 }
