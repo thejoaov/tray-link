@@ -228,5 +228,6 @@
   }
   window.addEventListener('focus', refreshWhenIdle)
   event.listen('preferencesChanged', refreshWhenIdle).catch(showError)
+  event.listen('appUpdateChanged', refreshWhenIdle).catch(showError)
   refresh()
 })()

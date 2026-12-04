@@ -1,0 +1,2 @@
+FAIL tray-link-desktop is missing a macOS architecture: arm64
+Reproduced by testing the Apple Silicon-only bundle against the universal distribution requirement.

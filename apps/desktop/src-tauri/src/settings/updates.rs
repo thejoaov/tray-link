@@ -21,7 +21,7 @@ pub fn signed_version(updater: &Value, configured: bool) -> Option<&str> {
 #[cfg(target_os = "macos")]
 mod macos {
     use serde_json::{Value, json};
-    use tauri::AppHandle;
+    use tauri::{AppHandle, Emitter, Manager};
     use tauri_plugin_updater::{Update, UpdaterExt};
     use tray_core::storage::Store;
 
@@ -36,13 +36,36 @@ mod macos {
             .map_err(|error| error.to_string())
     }
 
+    pub fn check_on_launch(app: &AppHandle) {
+        if configured(app) {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                if let Err(error) = check(&app, &app.state::<Store>(), None).await {
+                    eprintln!("Could not check for updates: {error}");
+                }
+            });
+        }
+    }
+
+    pub fn cache_legacy_release(
+        app: &AppHandle,
+        store: &Store,
+        release: Option<&Value>,
+    ) -> Result<(), String> {
+        if !configured(app) {
+            crate::popover::cache_release(store, release)?;
+            notify_settings(app)?;
+        }
+        Ok(())
+    }
+
     pub async fn check(
         app: &AppHandle,
         store: &Store,
         release: Option<&Value>,
     ) -> Result<(), String> {
         if !configured(app) {
-            return crate::popover::cache_release(store, release);
+            return cache_legacy_release(app, store, release);
         }
         let update = latest(app).await?;
         store.edit(|config| {
@@ -60,7 +83,13 @@ mod macos {
                     json!("https://github.com/thejoaov/tray-link/releases/latest");
             }
             Ok(())
-        })
+        })?;
+        notify_settings(app)
+    }
+
+    fn notify_settings(app: &AppHandle) -> Result<(), String> {
+        app.emit("appUpdateChanged", ())
+            .map_err(|error| error.to_string())
     }
 
     pub async fn install(app: &AppHandle, store: &Store) -> Result<(), String> {
@@ -86,4 +115,4 @@ mod macos {
 }
 
 #[cfg(target_os = "macos")]
-pub use macos::{check, install};
+pub use macos::{cache_legacy_release, check, check_on_launch, install};

@@ -9,19 +9,27 @@ const triple = process.argv[2] ?? execFileSync('rustc', ['--print', 'host-tuple'
 if (!/^[a-z0-9_]+(?:-[a-z0-9_]+)+$/.test(triple)) throw new Error(`Invalid Rust target: ${triple}`)
 
 const targetDirectory = join(cli, 'target')
-execFileSync(
-  'cargo',
-  ['build', '--locked', '--release', '--target', triple, '--target-dir', targetDirectory, '--manifest-path', join(cli, 'Cargo.toml')],
-  { stdio: 'inherit' },
-)
-
 const binaries = join(desktop, 'src-tauri', 'binaries')
-const extension = triple.split('-').includes('windows') ? '.exe' : ''
+const targets = triple === 'universal-apple-darwin' ? ['aarch64-apple-darwin', 'x86_64-apple-darwin'] : [triple]
 mkdirSync(binaries, { recursive: true })
-copyFileSync(
-  join(targetDirectory, triple, 'release', `tlink-preview${extension}`),
-  join(binaries, `tlink-${triple}${extension}`),
-)
+
+const sidecars = targets.map((target) => {
+  execFileSync(
+    'cargo',
+    ['build', '--locked', '--release', '--target', target, '--target-dir', targetDirectory, '--manifest-path', join(cli, 'Cargo.toml')],
+    { stdio: 'inherit' },
+  )
+  const extension = target.split('-').includes('windows') ? '.exe' : ''
+  const output = join(binaries, `tlink-${target}${extension}`)
+  copyFileSync(join(targetDirectory, target, 'release', `tlink-preview${extension}`), output)
+  return output
+})
+
+if (triple === 'universal-apple-darwin') {
+  execFileSync('lipo', ['-create', ...sidecars, '-output', join(binaries, 'tlink-universal-apple-darwin')], {
+    stdio: 'inherit',
+  })
+}
 
 if (triple.split('-').includes('linux')) {
   // A system package puts sidecars in /usr/bin. Keep tlink private until

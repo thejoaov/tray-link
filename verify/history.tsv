@@ -61,3 +61,17 @@ ts	id	event	commit	hash	note	result
 2026-12-04T16:12:30Z	linux-tray-activation	run	no-commit	61e49abec96cff30	exit 0, 3.5 s	holds
 2026-12-04T16:12:34Z	linux-tray-activation	sync	no-commit	61e49abec96cff30	Visible project content now passes through the real focused tray window, with GTK descendants mapped.	holds
 2026-12-04T16:12:36Z	linux-package-private-cli	run	no-commit	1f0e3bd41a02b3ee	exit 0, 0.9 s	holds
+2026-12-04T16:17:26Z	macos-universal-bundle	add	2781d2c	d3b45150e3bde6ff	The universal macOS application includes both Intel and Apple Silicon slices for the desktop and CLI and declares the tlink URL scheme.	unchecked
+2026-12-04T16:17:26Z	macos-universal-bundle	run	2781d2c	d3b45150e3bde6ff	exit 0, 0 s	holds
+2026-12-04T16:17:27Z	cli-installer	run	2781d2c	8e743a8d1baeae11	exit 0, 0.7 s	holds
+2026-12-04T16:17:27Z	cli-installer	sync	2781d2c	8e743a8d1baeae11	The CLI helper can now combine two macOS slices; both executables verified in the universal app and ownership tests still pass.	holds
+2026-12-04T16:25:05Z	universal-updater-manifest	add	2781d2c	a96009f69fc8160e	The updater manifest points both macOS architectures at the same signed universal archive using an encoded HTTPS asset URL.	unchecked
+2026-12-04T16:25:18Z	universal-updater-manifest	run	2781d2c	a96009f69fc8160e	exit 0, 0.1 s	holds
+2026-12-04T16:25:18Z	signed-updates	run	2781d2c	7b568156c7d6d766	exit 0, 14 s	holds
+2026-12-04T16:25:32Z	signed-updates	sync	2781d2c	7b568156c7d6d766	Startup and Settings checks share the configured macOS updater. A cached version still cannot enable installation without a configured signing key.	holds
+2026-12-04T16:25:33Z	desktop-settings	run	2781d2c	b6528070c6ae7d3c	exit 0, 0.3 s	holds
+2026-12-04T16:25:33Z	desktop-settings	sync	2781d2c	b6528070c6ae7d3c	Settings refreshes after the automatic update check without changing project preferences.	holds
+2026-12-04T16:26:43Z	signed-updates	run	2781d2c	e8674f3d753b397a	exit 0, 0.3 s	holds
+2026-12-04T16:26:43Z	signed-updates	sync	2781d2c	e8674f3d753b397a	App startup checks the updater from Rust. Both the automatic and manual checks use the same signing configuration and cached installation gate.	holds
+2026-12-04T16:26:54Z	linux-package-private-cli	run	no-commit	0f788d57f5000e6b	exit 0, 0.7 s	holds
+2026-12-04T16:26:55Z	linux-package-private-cli	sync	no-commit	0f788d57f5000e6b	Rechecked the ARM64 Debian package after adding a macOS-only universal CLI path. The x64 Debian package passed the same check.	holds

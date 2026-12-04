@@ -130,6 +130,8 @@ fn main() -> tauri::Result<()> {
             #[cfg(target_os = "macos")]
             macos_popover::install(popover)?;
             links::install(app.handle())?;
+            #[cfg(target_os = "macos")]
+            settings::updates::check_on_launch(app.handle());
             Ok(())
         })
         .run(tauri::generate_context!())

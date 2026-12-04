@@ -172,15 +172,18 @@ pub async fn popover_action(
             })
         }
         Action::CacheRelease { release } => {
-            if cfg!(target_os = "macos") {
-                cache_release(&store, release.as_ref())
-            } else {
+            #[cfg(target_os = "macos")]
+            return crate::settings::updates::cache_legacy_release(app, &store, release.as_ref());
+            #[cfg(not(target_os = "macos"))]
+            {
+                let _ = release;
                 Ok(())
             }
         }
     }
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn cache_release(store: &Store, release: Option<&Value>) -> Result<(), String> {
     let latest = release.and_then(|release| {
         let has_asset = release["assets"].as_array()?.iter().any(|asset| {

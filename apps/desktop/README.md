@@ -37,13 +37,13 @@ node build-cli.mjs
 npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --debug --bundles app --config src-tauri/tauri.cli.conf.json
 ```
 
-Pass the same target triple to `node build-cli.mjs` and `tauri build --target` when building for a different architecture.
+Pass the same target triple to `node build-cli.mjs` and `tauri build --target` when building for a different architecture. Use `universal-apple-darwin` for one macOS bundle containing both Apple Silicon and Intel executables. The universal build needs both `aarch64-apple-darwin` and `x86_64-apple-darwin` Rust targets and uses `lipo` from Xcode. Run `bash verify/macos-universal-bundle.sh "BUNDLE.app"` from the repository root to check both architectures in the desktop and CLI executables.
 
-For a signed update build on macOS, supply the updater public key in `plugins.updater.pubkey` through an additional Tauri build config and make the matching private key available to the Tauri CLI through `TAURI_SIGNING_PRIVATE_KEY`. Use `src-tauri/tauri.release.conf.json` alongside the key config to generate updater artifacts. Upload the archive and an architecture-specific entry in `latest.json` with the matching signature to the release. The app checks the signed channel before enabling the Install Update button.
+For a signed update build on macOS, supply the updater public key in `plugins.updater.pubkey` through an additional Tauri build config and make the matching private key available to the Tauri CLI through `TAURI_SIGNING_PRIVATE_KEY`. Use `src-tauri/tauri.release.conf.json` alongside the key config to generate updater artifacts. For a universal archive, generate the manifest with `node build-updater-manifest.mjs VERSION ARCHIVE.app.tar.gz RELEASE_ASSET_BASE_URL > latest.json`. The release needs the archive and its matching `latest.json`. The app checks the signed channel before enabling the Install Update button.
 
 ## Linux and Windows packages
 
-Run these commands from `apps/desktop`. Building on Linux requires the Tauri system dependencies for the target architecture.
+Run these commands from `apps/desktop`. Building on Linux requires the Tauri system dependencies for the target architecture. The Tauri 2.13.0 bundler also needs the development package for Ayatana AppIndicator, called `libayatana-appindicator3-dev` on Debian.
 
 ```sh
 node build-cli.mjs
