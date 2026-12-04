@@ -1,11 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+#[cfg(not(target_os = "macos"))]
+use tauri::WindowEvent;
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 use tray_core::storage::Store;
 
 mod commands;
 mod icons;
 mod local_views;
+#[cfg(target_os = "macos")]
+mod macos_popover;
 mod project_removal;
 mod tool_forms;
 mod tray;
@@ -22,12 +26,14 @@ const MACOS_POPOVER_STYLE: &str = r#"
 "#;
 
 fn main() -> tauri::Result<()> {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.manage(tray::TrayBounds::default());
+    builder
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             tray::show_popover(app, None);
         }))
         .plugin(tauri_plugin_dialog::init())
-        .manage(tray::TrayBounds::default())
         .manage(local_views::Documents::default())
         .manage(project_removal::PendingRemoval::default())
         .invoke_handler(tauri::generate_handler![
@@ -65,26 +71,24 @@ fn main() -> tauri::Result<()> {
             #[cfg(target_os = "macos")]
             let builder = builder
                 .transparent(true)
-                .initialization_script(MACOS_POPOVER_STYLE)
-                .effects(
-                    tauri::window::EffectsBuilder::new()
-                        .effect(tauri::window::Effect::Popover)
-                        .state(tauri::window::EffectState::Active)
-                        .radius(12.)
-                        .build(),
-                );
+                .initialization_script(MACOS_POPOVER_STYLE);
             let popover = builder.build()?;
 
-            let handle = app.handle().clone();
-            popover.on_window_event(move |event| match event {
-                WindowEvent::Focused(false) => tray::hide_when_outside_tray(&handle),
-                WindowEvent::CloseRequested { api, .. } => {
-                    api.prevent_close();
-                    tray::hide_popover(&handle);
-                }
-                _ => {}
-            });
+            #[cfg(not(target_os = "macos"))]
+            {
+                let handle = app.handle().clone();
+                popover.on_window_event(move |event| match event {
+                    WindowEvent::Focused(false) => tray::hide_when_outside_tray(&handle),
+                    WindowEvent::CloseRequested { api, .. } => {
+                        api.prevent_close();
+                        tray::hide_popover(&handle);
+                    }
+                    _ => {}
+                });
+            }
             tray::install(app.handle())?;
+            #[cfg(target_os = "macos")]
+            macos_popover::install(popover)?;
             Ok(())
         })
         .run(tauri::generate_context!())

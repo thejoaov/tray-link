@@ -4001,6 +4001,9 @@ version = "2.3.0"
 dependencies = [
  "base64 0.22.1",
  "maud",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "open",
  "plist",
  "serde",

@@ -1,7 +1,9 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
-use tauri::{AppHandle, LogicalSize, Manager, WebviewWindow};
+#[cfg(not(target_os = "macos"))]
+use tauri::LogicalSize;
+use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tray_core::storage::{Store, read_preview_legacy_config};
 use tray_launcher as launcher;
@@ -69,6 +71,9 @@ pub async fn invoke_desktop(
                 .as_f64()
                 .filter(|value| *value > 0.0 && *value <= 4096.0)
                 .ok_or("Invalid popover height")?;
+            #[cfg(target_os = "macos")]
+            crate::macos_popover::resize(&app, width, height)?;
+            #[cfg(not(target_os = "macos"))]
             webview
                 .set_size(LogicalSize::new(width, height))
                 .map_err(|error| error.to_string())?;

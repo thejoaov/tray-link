@@ -13,12 +13,15 @@ maud = "0.27"
 open = "5"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-tauri = { version = "2.12.1", features = ["tray-icon", "image-png"] }
+tauri = { version = "~2.13.0", features = ["tray-icon", "image-png"] }
 tauri-plugin-dialog = "2"
 tray-core = { path = "../../../crates/tray-core" }
 tray-launcher = { path = "../../../crates/tray-launcher" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSPopover", "NSScreen", "NSStatusBarButton", "NSStatusItem", "NSView", "NSViewController", "NSWindow"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSGeometry"] }
 plist = "1"
 tempfile = "3"
 

@@ -15,3 +15,5 @@ ts	id	event	commit	hash	note	result
 2026-12-04T14:14:24Z	desktop-tool-forms	sync	e1eed8a	5a6465b93f3835d6	Read the shared local document routing and duplicate-window guard. Each tool still validates and saves through the same Rust preference handler.	holds
 2026-12-04T14:14:24Z	project-removal	run	e1eed8a	78884ca00b23b197	exit 0, 0.4 s	holds
 2026-12-04T14:14:30Z	project-removal	sync	e1eed8a	78884ca00b23b197	Read the shared local document routing and duplicate-window guard. The Rust removal state still applies disk deletion only after the confirmed selection and keeps unrelated paths and preferences intact.	holds
+2026-12-04T14:22:29Z	macos-popover-click	add	bdf235e	be7bbf05f107babb	Releasing the status item after a press that started with an open popover keeps it closed even if AppKit dismissed it during the press.	unchecked
+2026-12-04T14:22:29Z	macos-popover-click	run	bdf235e	be7bbf05f107babb	exit 0, 0.3 s	holds

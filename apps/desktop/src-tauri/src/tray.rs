@@ -1,12 +1,20 @@
+#[cfg(not(target_os = "macos"))]
 use std::sync::Mutex;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, LogicalPosition, Manager, Position, Rect, Size};
+#[cfg(not(target_os = "macos"))]
+use tauri::tray::MouseButtonState;
+use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Rect};
+#[cfg(not(target_os = "macos"))]
+use tauri::{Emitter, LogicalPosition, Manager, Position, Size};
+#[cfg(not(target_os = "macos"))]
 use tray_core::tray_position::{Rectangle, Size as WindowSize, calculate_tray_position};
 
+#[cfg(not(target_os = "macos"))]
 use crate::POPOVER;
 
+#[cfg(not(target_os = "macos"))]
 #[derive(Default)]
 pub struct TrayBounds(Mutex<Option<Rect>>);
 
@@ -53,20 +61,28 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
+                button_state,
                 rect,
                 ..
             } = event
             {
                 let app = tray.app_handle();
-                *app.state::<TrayBounds>().0.lock().unwrap() = Some(rect);
-                if app
-                    .get_webview_window(POPOVER)
-                    .is_some_and(|window| window.is_visible().unwrap_or(false))
+                #[cfg(target_os = "macos")]
                 {
-                    hide_popover(app);
-                } else {
-                    show_popover(app, Some(rect));
+                    let _ = rect;
+                    crate::macos_popover::tray_click(app, button_state);
+                }
+                #[cfg(not(target_os = "macos"))]
+                if button_state == MouseButtonState::Up {
+                    *app.state::<TrayBounds>().0.lock().unwrap() = Some(rect);
+                    if app
+                        .get_webview_window(POPOVER)
+                        .is_some_and(|window| window.is_visible().unwrap_or(false))
+                    {
+                        hide_popover(app);
+                    } else {
+                        show_popover(app, Some(rect));
+                    }
                 }
             }
         })
@@ -74,6 +90,12 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
+pub fn show_popover(app: &AppHandle, _: Option<Rect>) {
+    crate::macos_popover::show(app);
+}
+
+#[cfg(not(target_os = "macos"))]
 pub fn show_popover(app: &AppHandle, tray_rect: Option<Rect>) {
     let Some(window) = app.get_webview_window(POPOVER) else {
         return;
@@ -130,12 +152,19 @@ pub fn show_popover(app: &AppHandle, tray_rect: Option<Rect>) {
     }
 }
 
+#[cfg(target_os = "macos")]
+pub fn hide_popover(app: &AppHandle) {
+    crate::macos_popover::close(app);
+}
+
+#[cfg(not(target_os = "macos"))]
 pub fn hide_popover(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(POPOVER) {
         let _ = window.hide();
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 pub fn hide_when_outside_tray(app: &AppHandle) {
     let bounds = *app.state::<TrayBounds>().0.lock().unwrap();
     if let (Some(rect), Ok(cursor)) = (bounds, app.cursor_position())
