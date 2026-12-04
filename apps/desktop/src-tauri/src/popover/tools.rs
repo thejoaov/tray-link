@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
@@ -170,17 +170,48 @@ fn detect(kind: Kind, cached: Option<&str>) -> Vec<Value> {
                     || definition["binary"]
                         .as_str()
                         .is_some_and(|name| tray_launcher::find_binary(name).is_some())
-                    || installation_paths(definition).any(|path| Path::new(path).exists()))
+                    || installation_paths(definition).any(|path| path.exists()))
         })
         .collect()
 }
 
-fn installation_paths(definition: &Value) -> impl Iterator<Item = &str> {
+fn installation_paths(definition: &Value) -> impl Iterator<Item = PathBuf> {
     definition["commonFilepaths"]
         .as_array()
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
+        .map(|path| {
+            #[cfg(windows)]
+            if path.contains("%USERNAME%")
+                && let Ok(name) = std::env::var("USERNAME")
+            {
+                return PathBuf::from(path.replace("%USERNAME%", &name));
+            }
+            PathBuf::from(path)
+        })
+}
+
+fn builtin_artwork(definition: &Value) -> Option<String> {
+    if let Some(icon) =
+        installation_paths(definition).find_map(|path| path.to_str().and_then(read_icon))
+    {
+        return Some(icon);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        definition["iconBasenames"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .chain(definition["binary"].as_str())
+            .find_map(icons::theme_icon)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        None
+    }
 }
 
 fn build_options(prefs: &Value, kind: Kind, built_in: &[Value], artwork: bool) -> Vec<Tool> {
@@ -196,11 +227,7 @@ fn build_options(prefs: &Value, kind: Kind, built_in: &[Value], artwork: bool) -
         else {
             continue;
         };
-        let artwork = if artwork {
-            installation_paths(definition).find_map(read_icon)
-        } else {
-            None
-        };
+        let artwork = artwork.then(|| builtin_artwork(definition)).flatten();
         insert_tool(
             &mut tools,
             Tool {

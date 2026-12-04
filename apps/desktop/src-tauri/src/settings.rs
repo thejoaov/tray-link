@@ -1,5 +1,7 @@
+pub(crate) mod cli;
 mod data;
 mod legacy;
+pub(crate) mod updates;
 mod view;
 
 use serde::Deserialize;
@@ -69,6 +71,9 @@ pub enum Action {
     CheckUpdates {
         release: Option<Value>,
     },
+    InstallUpdate,
+    InstallCli,
+    UninstallCli,
     Migrate,
     ReloadTools {
         catalog: Option<Value>,
@@ -94,7 +99,12 @@ pub async fn settings_view(
     require_settings(&window)?;
     let config = store.read()?;
     let source = legacy::read(window.app_handle());
-    let rendered = view::render(&config, legacy::count(source.as_ref()))?;
+    let rendered = view::render(
+        &config,
+        legacy::count(source.as_ref()),
+        cli::status(window.app_handle(), &config),
+        updates::configured(window.app_handle()),
+    )?;
     window
         .set_title(view::text(rendered.language, "settings"))
         .map_err(|error| error.to_string())?;
@@ -186,10 +196,19 @@ pub async fn settings_action(
                 .map_err(|error| error.to_string());
         }
         Action::CheckUpdates { release } => {
-            if cfg!(target_os = "macos") {
-                crate::popover::cache_release(&store, release.as_ref())?;
-            }
+            #[cfg(target_os = "macos")]
+            updates::check(app, &store, release.as_ref()).await?;
+            #[cfg(not(target_os = "macos"))]
+            let _ = release;
         }
+        Action::InstallUpdate => {
+            #[cfg(target_os = "macos")]
+            return updates::install(app, &store).await;
+            #[cfg(not(target_os = "macos"))]
+            return Err("In-app updates are only available on macOS".into());
+        }
+        Action::InstallCli => cli::install(app, &store)?,
+        Action::UninstallCli => cli::uninstall(app, &store)?,
         Action::Migrate => {
             if let Some(source) = legacy::read(app) {
                 legacy::import(&store, &source)?;

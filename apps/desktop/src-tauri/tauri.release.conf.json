@@ -1,0 +1,13 @@
+{
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/thejoaov/tray-link/releases/latest/download/latest.json"],
+      "requireSignedVersion": true
+    }
+  },
+  "bundle": {
+    "active": true,
+    "externalBin": ["binaries/tlink"],
+    "createUpdaterArtifacts": true
+  }
+}

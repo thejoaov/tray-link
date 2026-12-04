@@ -125,7 +125,7 @@ pub async fn invoke_desktop(
             Ok(Value::Null)
         }
         ("FilePicker", _) => pick_file(&app, &method, &args),
-        ("Linking", "getInitialURL") => Ok(Value::Null),
+        ("Linking", "getInitialURL") => Ok(json!(crate::links::initial(&app))),
         ("Linking", "openURL") => {
             let url = tauri::Url::parse(text(0)?).map_err(|error| error.to_string())?;
             if !matches!(url.scheme(), "https" | "http") {
@@ -159,7 +159,22 @@ pub async fn invoke_desktop(
             launcher::open_terminal_with_command(Path::new(text(0)?), text(1)?, text(2)?,)
         )),
         ("ShellUtils", "which") => Ok(json!(launcher::find_binary(text(0)?))),
-        ("ShellUtils", "isCliInstalled") => Ok(json!(launcher::find_binary("tlink").is_some())),
+        ("ShellUtils", "isCliInstalled") => {
+            let config = app.state::<Store>().read()?;
+            Ok(json!(crate::settings::cli::status(&app, &config).installed))
+        }
+        ("ShellUtils", "installCli" | "uninstallCli") if webview.label() == "settings" => {
+            let store = app.state::<Store>();
+            let result = if method == "installCli" {
+                crate::settings::cli::install(&app, &store)
+            } else {
+                crate::settings::cli::uninstall(&app, &store)
+            };
+            Ok(match result {
+                Ok(()) => json!({ "success": true }),
+                Err(error) => json!({ "success": false, "error": error }),
+            })
+        }
         ("ShellUtils", "loadLegacyTrayLinkData") => Ok(json!(read_preview_legacy_config())),
         ("ShellUtils", "getFileIconDataUrl") => {
             Ok(json!(crate::icons::data_url(Path::new(text(0)?))))

@@ -4,7 +4,7 @@
   "identifier": "com.traylink.rust-preview",
   "version": "2.3.0",
   "build": {
-    "frontendDist": "../../menu-bar/electron/dist"
+    "frontendDist": "../../menu-bar/public"
   },
   "app": {
     "withGlobalTauri": true,
@@ -12,6 +12,13 @@
     "security": {
       "dangerousDisableAssetCspModification": ["style-src"],
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src ipc: http://ipc.localhost https://api.github.com https://raw.githubusercontent.com"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["tlink"]
+      }
     }
   },
   "bundle": {

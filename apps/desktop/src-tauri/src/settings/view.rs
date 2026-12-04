@@ -4,7 +4,10 @@ use maud::{Markup, html};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::data::{self, Toggle};
+use super::{
+    cli,
+    data::{self, Toggle},
+};
 use crate::{
     local_views::{PREFERENCES, locale},
     popover::{
@@ -76,7 +79,12 @@ pub fn shell() -> Markup {
     }
 }
 
-pub fn render(config: &Map<String, Value>, legacy_count: usize) -> Result<Fragment, String> {
+pub fn render(
+    config: &Map<String, Value>,
+    legacy_count: usize,
+    cli_status: cli::Status,
+    signed_updates: bool,
+) -> Result<Fragment, String> {
     let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
     let language = locale(Some(prefs));
     let t = |key| text(language, key);
@@ -163,8 +171,8 @@ pub fn render(config: &Map<String, Value>, legacy_count: usize) -> Result<Fragme
                 }
             }
         }
-        (cli_section(language, prefs))
-        (updates_section(language, config))
+        (cli_section(language, prefs, cli_status))
+        (updates_section(language, config, signed_updates))
         section {
             h2 { (t("advanced")) }
             div class="card" {
@@ -207,9 +215,8 @@ pub fn render(config: &Map<String, Value>, legacy_count: usize) -> Result<Fragme
     })
 }
 
-fn cli_section(language: &str, prefs: &Value) -> Markup {
+fn cli_section(language: &str, prefs: &Value, status: cli::Status) -> Markup {
     let t = |key| text(language, key);
-    let installed = tray_launcher::find_binary("tlink").is_some();
     let install = if prefs["hasInstalledCli"].as_bool() == Some(true) {
         "reinstallCli"
     } else {
@@ -222,23 +229,24 @@ fn cli_section(language: &str, prefs: &Value) -> Markup {
                 div class="row" {
                     span class="item-text" {
                         (t(install)) " CLI"
-                        small { (t(if installed { "cliInstalled" } else { "cliNotInstalled" })) }
+                        small { (t(if status.installed { "cliInstalled" } else { "cliNotInstalled" })) }
                     }
-                    button type="button" disabled { (icon("terminal-outline")) (t(install)) }
+                    button type="button" data-action="installCli" disabled[!status.available] { (icon("terminal-outline")) (t(install)) }
                 }
                 div class="row" {
                     span { (t("uninstallCli")) " CLI" }
-                    button type="button" disabled { (icon("trash-outline")) (t("uninstallCli")) }
+                    button type="button" data-action="uninstallCli" disabled[!status.owned] { (icon("trash-outline")) (t("uninstallCli")) }
                 }
             }
         }
     }
 }
 
-fn updates_section(language: &str, config: &Map<String, Value>) -> Markup {
+fn updates_section(language: &str, config: &Map<String, Value>, signed: bool) -> Markup {
     let t = |key| text(language, key);
     let updater = config.get("app-updater-state").unwrap_or(&Value::Null);
-    let latest = updater["latestVersion"].as_str();
+    let available = super::updates::signed_version(updater, signed);
+    let latest = available.or_else(|| updater["latestVersion"].as_str());
     let supported = cfg!(target_os = "macos");
     html! {
         section {
@@ -263,7 +271,9 @@ fn updates_section(language: &str, config: &Map<String, Value>) -> Markup {
                     div {
                         (t("updates"))
                         small {
-                            @if supported {
+                            @if let Some(version) = available {
+                                (t("updaterAvailable").replace("{{version}}", version))
+                            } @else if supported {
                                 (t("checkForUpdates"))
                             } @else {
                                 (t("updaterUnsupported"))
@@ -274,7 +284,7 @@ fn updates_section(language: &str, config: &Map<String, Value>) -> Markup {
                         button type="button" data-action="checkUpdates" disabled[!supported] {
                             (icon("refresh")) (t("checkForUpdates"))
                         }
-                        button type="button" disabled { (icon("download-outline")) (t("installUpdate")) }
+                        button type="button" data-action="installUpdate" disabled[available.is_none()] { (icon("download-outline")) (t("installUpdate")) }
                     }
                 }
             }
@@ -360,7 +370,13 @@ mod tests {
             "user-preferences":{"locale":"pt","removeFromDiskByDefault":true},
             "projects":[{"id":"one","name":"<script>Favorite</script>","path":"/tmp/a","isFavorite":true,"tag":"test||#fff"}],
         });
-        let fragment = render(config.as_object().unwrap(), 0).unwrap();
+        let fragment = render(
+            config.as_object().unwrap(),
+            0,
+            cli::Status::default(),
+            false,
+        )
+        .unwrap();
         assert_eq!(fragment.language, "pt");
         assert!(fragment.content.contains("Configurações"));
         assert!(fragment.content.contains("&lt;script&gt;Favorite"));
@@ -370,5 +386,16 @@ mod tests {
                 .contains("class=\"switch\" checked disabled")
         );
         assert!(fragment.content.contains("data-color=\"#fff\""));
+    }
+
+    #[test]
+    fn requires_a_signed_release_channel_before_enabling_update_installation() {
+        let config = json!({"app-updater-state":{"signedVersion":"2.4.0"}});
+        let config = config.as_object().unwrap();
+        let preview = updates_section("en", config, false).into_string();
+        assert!(preview.contains("data-action=\"installUpdate\" disabled"));
+        let release = updates_section("en", config, true).into_string();
+        assert!(!release.contains("data-action=\"installUpdate\" disabled"));
+        assert!(release.contains("Version 2.4.0 is available"));
     }
 }

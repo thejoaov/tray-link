@@ -37,3 +37,17 @@ ts	id	event	commit	hash	note	result
 2026-12-04T15:31:04Z	project-list	sync	708c122	32c665cda760f05d	Reused the existing primary numeric collator for tag names. Rust Anything reconfirmed the project-list projection.	holds
 2026-12-04T15:31:04Z	cli-projects	sync	708c122	0426a41e083e7043	The launcher now shares a shell invocation helper with editor file support. All 26 CLI replay cases still match.	holds
 2026-12-04T15:31:04Z	popover-actions	sync	708c122	25ab917bf2e2ff66	Exposed the project array transaction helper for Settings. Existing popover mutations are unchanged.	holds
+2026-12-04T15:49:00Z	desktop-links	add	0bad6af	e577b7ae4a64413f	The loopback Expo integration accepts requests from supported origins and delivers only valid Expo URL inputs while preserving their route and query.	unchecked
+2026-12-04T15:49:00Z	cli-installer	add	0bad6af	856183be5e3613ca	The installer recognizes only an executable matching a recorded digest and preserves existing commands from other installations.	unchecked
+2026-12-04T15:49:01Z	signed-updates	add	0bad6af	285977e5d96a47f7	An update requires a configured signing key, and an earlier cached version alone cannot enable installation.	unchecked
+2026-12-04T15:49:01Z	desktop-links	run	0bad6af	e577b7ae4a64413f	exit 0, 4.3 s	holds
+2026-12-04T15:49:05Z	cli-installer	run	0bad6af	856183be5e3613ca	exit 0, 0.2 s	holds
+2026-12-04T15:49:05Z	signed-updates	run	0bad6af	285977e5d96a47f7	exit 0, 0.2 s	holds
+2026-12-04T15:49:06Z	desktop-settings	run	0bad6af	f82398ede877d1fc	exit 0, 0.3 s	holds
+2026-12-04T15:49:06Z	cli-projects	run	0bad6af	c450322585e32105	exit 0, 3.5 s	holds
+2026-12-04T15:49:09Z	desktop-settings	sync	0bad6af	f82398ede877d1fc	Reran desktop Settings tests and verified Linux UI installation, removal and tool icons with the updated controls.	holds
+2026-12-04T15:49:10Z	cli-projects	sync	0bad6af	c450322585e32105	Replayed all 26 cases with the new normal profile discovery and packaged CLI.	holds
+2026-12-04T15:51:16Z	desktop-tool-forms	run	0bad6af	a639eb63962125b7	exit 0, 23.4 s	holds
+2026-12-04T15:51:40Z	desktop-tool-forms	sync	0bad6af	a639eb63962125b7	Reran tool form coverage after adding native file artwork on Windows and themed artwork on Linux.	holds
+2026-12-04T15:51:40Z	desktop-links	run	0bad6af	9e36e63c69dc1650	exit 0, 0.3 s	holds
+2026-12-04T15:51:40Z	desktop-links	sync	0bad6af	9e36e63c69dc1650	The Rust desktop changed its embedded static asset source. The tlink scheme and Expo route contracts continue to pass.	holds

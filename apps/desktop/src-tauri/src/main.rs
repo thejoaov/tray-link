@@ -7,6 +7,7 @@ use tray_core::storage::Store;
 
 mod commands;
 mod icons;
+mod links;
 mod local_views;
 #[cfg(target_os = "macos")]
 mod macos_popover;
@@ -33,11 +34,13 @@ fn main() -> tauri::Result<()> {
     let builder = builder.manage(tray::TrayBounds::default());
     builder
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
-            if !args.iter().any(|arg| arg == "--autostart") {
+            if !args.iter().any(|arg| arg == "--autostart") && !links::has_link(&args) {
                 tray::show_popover(app, None);
             }
         }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
+        .manage(links::InitialLink::default())
         .manage(local_views::Documents::default())
         .manage(project_removal::PendingRemoval::default())
         .invoke_handler(tauri::generate_handler![
@@ -59,6 +62,11 @@ fn main() -> tauri::Result<()> {
                 None => app.path().app_config_dir()?,
             };
             app.manage(Store::new(directory.join("config.json")));
+            #[cfg(target_os = "macos")]
+            if settings::updates::configured(app.handle()) {
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
             app.handle().plugin(
                 tauri_plugin_autostart::Builder::new()
                     .app_name(app.config().identifier.clone())
@@ -68,8 +76,14 @@ fn main() -> tauri::Result<()> {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
-            let reference =
-                std::env::var_os("TRAY_LINK_POPOVER").is_some_and(|name| name == "reference");
+            let reference = reference_renderer("TRAY_LINK_POPOVER");
+            if (reference || reference_renderer("TRAY_LINK_SETTINGS"))
+                && app.asset_resolver().get("metadata.json".into()).is_none()
+            {
+                return Err(
+                    "Build with tauri.reference.conf.json to open the reference renderer".into(),
+                );
+            }
             let url = if reference {
                 "index.html"
             } else {
@@ -115,6 +129,7 @@ fn main() -> tauri::Result<()> {
             tray::install(app.handle())?;
             #[cfg(target_os = "macos")]
             macos_popover::install(popover)?;
+            links::install(app.handle())?;
             Ok(())
         })
         .run(tauri::generate_context!())
@@ -132,9 +147,7 @@ fn open_window(
         window
     } else if let Some(kind) = tool_forms::ToolKind::from_window(label) {
         tool_forms::open(app, label, kind, width, height)?
-    } else if label == "settings"
-        && !std::env::var_os("TRAY_LINK_SETTINGS").is_some_and(|name| name == "reference")
-    {
+    } else if label == "settings" && !reference_renderer("TRAY_LINK_SETTINGS") {
         settings::open(app, width, height)?
     } else {
         WebviewWindowBuilder::new(
@@ -173,4 +186,8 @@ fn window_label(module: &str) -> Result<&'static str, String> {
         "CustomAiToolWindow" => Ok("custom-ai-tool"),
         _ => Err(format!("Unknown Tray Link window: {module}")),
     }
+}
+
+fn reference_renderer(variable: &str) -> bool {
+    std::env::var_os(variable).is_some_and(|name| name == "reference")
 }

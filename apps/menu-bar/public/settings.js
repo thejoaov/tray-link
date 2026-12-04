@@ -153,6 +153,9 @@
       case 'openLink':
         run({ type, target: link })
         break
+      case 'installUpdate':
+      case 'installCli':
+      case 'uninstallCli':
       case 'checkUpdates':
       case 'reloadTools':
       case 'migrate':

@@ -38,7 +38,8 @@
     "viewReleaseNotes": "View release",
     "updaterUnsupported": "In-app updates are only available on macOS.",
     "checkForUpdates": "Check for updates",
-    "installUpdate": "Install update"
+    "installUpdate": "Install update",
+    "updaterAvailable": "Version {{version}} is available to install."
   },
   "pt": {
     "language": "Idioma",
@@ -79,7 +80,8 @@
     "viewReleaseNotes": "Ver release",
     "updaterUnsupported": "As atualizações no app estão disponíveis apenas no macOS.",
     "checkForUpdates": "Verificar atualizações",
-    "installUpdate": "Instalar atualização"
+    "installUpdate": "Instalar atualização",
+    "updaterAvailable": "A versão {{version}} está disponível para instalar."
   },
   "es": {
     "language": "Idioma",
@@ -120,6 +122,7 @@
     "viewReleaseNotes": "Ver release",
     "updaterUnsupported": "Las actualizaciones dentro de la app solo están disponibles en macOS.",
     "checkForUpdates": "Buscar actualizaciones",
-    "installUpdate": "Instalar actualización"
+    "installUpdate": "Instalar actualización",
+    "updaterAvailable": "La versión {{version}} está disponible para instalar."
   }
 }

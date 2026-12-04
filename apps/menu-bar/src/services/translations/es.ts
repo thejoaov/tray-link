@@ -23,7 +23,6 @@ export const es: typeof en = {
     'Esta instalación de la CLI es administrada por Homebrew. Usa Homebrew para actualizarla o eliminarla.',
   updaterChecking: 'Buscando actualizaciones…',
   updaterUpToDate: 'Tray Link ya está actualizado.',
-  updaterAvailable: 'La versión {{version}} está disponible para instalar.',
   updaterInstalling: 'Instalando actualización… Tray Link se reiniciará cuando esté listo.',
   updaterInstalled: 'Actualización instalada. Tray Link se reiniciará ahora.',
   updaterError: 'Error de actualización: {{error}}',

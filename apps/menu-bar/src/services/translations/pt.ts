@@ -22,7 +22,6 @@ export const pt: typeof en = {
   cliManagedByHomebrew: 'Esta instalação da CLI é gerenciada pelo Homebrew. Use o Homebrew para atualizar ou remover.',
   updaterChecking: 'Verificando atualizações…',
   updaterUpToDate: 'O Tray Link já está atualizado.',
-  updaterAvailable: 'A versão {{version}} está disponível para instalar.',
   updaterInstalling: 'Instalando atualização… O Tray Link será reiniciado quando estiver pronto.',
   updaterInstalled: 'Atualização instalada. O Tray Link será reiniciado agora.',
   updaterError: 'Falha na atualização: {{error}}',

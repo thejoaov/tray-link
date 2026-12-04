@@ -1,0 +1,3 @@
+FAIL Trusting the cached version without release configuration enabled update installation in a preview without a public key.
+test settings::view::tests::requires_a_signed_release_channel_before_enabling_update_installation ... FAILED
+assertion failed: preview.contains("data-action=\"installUpdate\" disabled")
