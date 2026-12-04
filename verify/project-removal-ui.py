@@ -56,6 +56,9 @@ with tempfile.TemporaryDirectory() as temporary:
             "id": f"smoke-{i}", "name": label, "path": str(project_dir), "position": i,
             "createdAt": "2026-01-01T10:00:00.000Z", "updatedAt": "2026-01-01T10:00:00.000Z",
         })
+    projects[0]["isFavorite"] = True
+    projects[1]["tag"] = "Fixture team"
+    projects[3]["lastOpenedAt"] = "2026-01-02T10:00:00.000Z"
     config.write_text(json.dumps({
         "projects": projects,
         "user-preferences": {"locale": "en", "requireProjectDeletionConfirmation": True, "removeFromDiskByDefault": False},
@@ -105,8 +108,24 @@ with tempfile.TemporaryDirectory() as temporary:
         def names():
             return [item["name"] for item in json.loads(config.read_text())["projects"]]
 
+        def body_has(*labels):
+            return connection("POST", "/execute/sync", {
+                "script": "return arguments[0].every(label => document.body.innerText.includes(label))",
+                "args": [labels],
+            })
+
         popover()
         wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 4)
+        wait_for(lambda: body_has("Recents"))
+        click('[aria-label="None"]')
+        wait_for(lambda: body_has("Favorites", "Fixture team", "Uncategorized"))
+        click('[aria-label="By Tag"]')
+        wait_for(lambda: bool(elements('[aria-label="By Parent Folder"]')))
+        click('[aria-label="By Parent Folder"]')
+        wait_for(lambda: bool(elements('[aria-label="None"]')))
+        wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 4)
+        print("PASS recent projects and project grouping", flush=True)
+
         search = elements('input[placeholder="Search projects"]')[0][ELEMENT]
         search_url = f"/element/{search}"
         connection("POST", search_url + "/value", {"text": "Remove Registration"})
@@ -155,6 +174,8 @@ with tempfile.TemporaryDirectory() as temporary:
         wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 1)
         assert (paths["Immediate Removal"] / "fixture.txt").exists()
         print("PASS direct registration removal with confirmation disabled", flush=True)
+        error_log = json.loads(config.read_text()).get("error-log", [])
+        assert "project-list:build-view" not in json.dumps(error_log)
     finally:
         if root:
             try:

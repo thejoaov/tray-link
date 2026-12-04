@@ -15,7 +15,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 tauri = { version = "~2.13.0", features = ["tray-icon", "image-png"] }
 tauri-plugin-dialog = "2"
-tray-core = { path = "../../../crates/tray-core" }
+tray-core = { path = "../../../crates/tray-core", features = ["project-list"] }
 tray-launcher = { path = "../../../crates/tray-launcher" }
 
 [target.'cfg(target_os = "macos")'.dependencies]

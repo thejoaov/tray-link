@@ -26,9 +26,11 @@ npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --debug --bundles
 
 `bash verify/tray-position.sh` runs from the repository root with Node.js, npm and Rust 1.97 or newer. It records the Electron geometry cases and runs the Rust Anything gate against the Rust function used by the preview. The temporary bindings are generated under `.100x/`.
 
+`bash verify/project-list.sh` compares the project list's Rust projection with the TypeScript renderer's reference. The cases cover search, natural sorting, tags, grouping, favorites, collapsed sections, recents and older records with missing values. The desktop preview uses this projection to determine the rows React Native Web displays.
+
 `bash verify/cli-projects.sh` builds the Rust CLI preview and replays cases recorded from the existing `tlink`. The cases compare output, exit codes and configuration file changes for all six top-level commands. The preview CLI requires `TRAY_LINK_PREVIEW_CONFIG_DIR`; use `TRAY_LINK_PREVIEW_LEGACY_DIR` to point at a directory containing a separate legacy fixture.
 
-On Linux, `python3 verify/project-removal-ui.py apps/desktop/src-tauri/target/debug/tray-link-desktop` exercises the application with WebKitWebDriver and a temporary profile. Build the preview first and run the check in a graphical session with `tauri-driver` and `WebKitWebDriver` on PATH. It covers search with manual ordering, cancellation, removing a registration, deleting a temporary directory and direct registration removal.
+On Linux, `python3 verify/project-removal-ui.py apps/desktop/src-tauri/target/debug/tray-link-desktop` exercises the application with WebKitWebDriver and a temporary profile. Build the preview first and run the check in a graphical session with `tauri-driver` and `WebKitWebDriver` on PATH. It covers grouping, recents, search with manual ordering, cancellation, removing a registration, deleting a temporary directory and direct registration removal.
 
 ## Parity status
 

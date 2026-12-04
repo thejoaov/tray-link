@@ -38,6 +38,7 @@ fn main() -> tauri::Result<()> {
         .manage(project_removal::PendingRemoval::default())
         .invoke_handler(tauri::generate_handler![
             commands::invoke_desktop,
+            commands::project_list_view,
             tool_forms::choose_tool_icon,
             tool_forms::save_custom_tool,
             project_removal::confirm_project_removal,

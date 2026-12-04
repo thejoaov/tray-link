@@ -50,6 +50,7 @@ import { MAX_UI_HEIGHT, PROJECT_LIST_HEIGHT } from '../utils/constants'
 import { WindowsNavigator } from '../windows'
 import Footer from './Footer'
 import { ProjectItem, parseTag } from './ProjectItem'
+import { type ProjectListInput, type ProjectListView, type ProjectSortMode, projectListView } from './projectListView'
 import { RECENT_SECTION_ID, RecentProjects } from './RecentProjects'
 import SectionHeader from './SectionHeader'
 
@@ -71,8 +72,6 @@ type ItemLayout = {
   height: number
 }
 
-type ProjectSortMode = 'manual' | 'alphaAsc' | 'alphaDesc' | 'dateAsc' | 'dateDesc'
-
 const clamp = (value: number, min: number, max: number) => {
   return Math.min(Math.max(value, min), max)
 }
@@ -88,69 +87,39 @@ const moveProject = (items: Project[], fromIndex: number, toIndex: number) => {
   return reordered
 }
 
-const compareText = (left: string, right: string) => {
-  return left.localeCompare(right, undefined, {
-    numeric: true,
-    sensitivity: 'base',
-  })
+type ProjectListBridge = {
+  projectListView?: (input: ProjectListInput) => Promise<ProjectListView>
 }
 
-const getParentFolderName = (path: string) => {
-  const segments = path
-    .split('/')
-    .map((segment) => segment.trim())
-    .filter(Boolean)
-  if (segments.length >= 2) {
-    return segments[segments.length - 2]
-  }
-  return '/'
-}
+type LiveProjectListInput = ProjectListInput & { projects: Project[] }
 
-const getAlphabeticalGroup = (name: string) => {
-  const trimmed = name.trim()
-  if (!trimmed) return '#'
-  const firstChar = trimmed.charAt(0).toUpperCase()
-  if (firstChar >= 'A' && firstChar <= 'Z') {
-    return firstChar
-  }
-  return '#'
-}
+function useProjectListView(input: LiveProjectListInput) {
+  const bridge = globalThis.__reactNativeElectronModules?.modules.MenuBar as ProjectListBridge | undefined
+  const fromRust = Platform.OS === 'web' ? bridge?.projectListView : undefined
+  const [desktopView, setDesktopView] = useState<{ input: LiveProjectListInput; view: ProjectListView }>()
+  const referenceView = useMemo(
+    () => (fromRust ? undefined : { input, view: projectListView(input) }),
+    [fromRust, input],
+  )
 
-// biome-ignore lint/correctness/noUnusedVariables: sortProjectsByMode is used in other parts of the workspace or planned for CLI integration
-const sortProjectsByMode = (items: Project[], mode: Exclude<ProjectSortMode, 'manual'>) => {
-  const sorted = [...items]
-
-  sorted.sort((left, right) => {
-    if (mode === 'alphaAsc') {
-      const nameComparison = compareText(left.name, right.name)
-      if (nameComparison !== 0) {
-        return nameComparison
-      }
-
-      return compareText(left.path, right.path)
+  useEffect(() => {
+    if (!fromRust) return
+    let cancelled = false
+    fromRust(input)
+      .then((view) => {
+        if (!cancelled) setDesktopView({ input, view })
+      })
+      .catch((error) => {
+        if (cancelled) return
+        void logError('project-list:build-view', error)
+        setDesktopView({ input, view: projectListView(input) })
+      })
+    return () => {
+      cancelled = true
     }
+  }, [fromRust, input])
 
-    if (mode === 'alphaDesc') {
-      const nameComparison = compareText(right.name, left.name)
-      if (nameComparison !== 0) {
-        return nameComparison
-      }
-
-      return compareText(right.path, left.path)
-    }
-
-    if (mode === 'dateAsc') {
-      return new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()
-    }
-
-    if (mode === 'dateDesc') {
-      return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()
-    }
-
-    return 0
-  })
-
-  return sorted
+  return referenceView ?? desktopView
 }
 
 export const ProjectList = () => {
@@ -253,377 +222,40 @@ export const ProjectList = () => {
     () => preferences.defaultAiTool ?? aiToolOptions[0]?.command ?? null,
     [preferences.defaultAiTool, aiToolOptions],
   )
-  const sortedProjects = useMemo(() => {
-    const items = [...projects]
-    if (projectSortMode === 'manual') {
-      return items.sort((a, b) => a.position - b.position)
-    }
-    if (projectSortMode === 'alphaAsc') {
-      return items.sort((a, b) => {
-        const nameComp = compareText(a.name, b.name)
-        return nameComp !== 0 ? nameComp : compareText(a.path, b.path)
-      })
-    }
-    if (projectSortMode === 'alphaDesc') {
-      return items.sort((a, b) => {
-        const nameComp = compareText(b.name, a.name)
-        return nameComp !== 0 ? nameComp : compareText(b.path, a.path)
-      })
-    }
-    if (projectSortMode === 'dateAsc') {
-      return items.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-    }
-    if (projectSortMode === 'dateDesc') {
-      return items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    }
-    return items
-  }, [projects, projectSortMode])
-
-  const allExistingTags = useMemo(() => {
-    const tags = new Set<string>()
-    sortedProjects.forEach((p) => {
-      if (p.tag?.trim()) {
-        tags.add(p.tag.trim())
-      }
-    })
-    return Array.from(tags).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
-  }, [sortedProjects])
-  const normalizedSearchQuery = useMemo(() => searchQuery.trim().toLocaleLowerCase(), [searchQuery])
-  const filteredProjects = useMemo(() => {
-    if (!normalizedSearchQuery) {
-      return sortedProjects
-    }
-
-    return sortedProjects.filter((project) => {
-      const searchableText = `${project.name} ${project.path}`.toLocaleLowerCase()
-      return searchableText.includes(normalizedSearchQuery)
-    })
-  }, [normalizedSearchQuery, sortedProjects])
-  const displayedProjects = useMemo(() => {
-    return filteredProjects
-  }, [filteredProjects])
-  const listEmptyHasSearchState = Boolean(normalizedSearchQuery)
-  const usesManualOrder =
-    projectSortMode === 'manual' && (!preferences.groupingMode || preferences.groupingMode === 'none')
-  const canReorderProjects = usesManualOrder && !normalizedSearchQuery
-
-  const favoritesList = useMemo(() => {
-    const favs = sortedProjects.filter((p) => p.isFavorite)
-    if (projectSortMode === 'manual') {
-      return favs.sort((a, b) => (a.favoritePosition ?? 0) - (b.favoritePosition ?? 0))
-    }
-    return favs
-  }, [sortedProjects, projectSortMode])
-
-  const flatListData = useMemo(() => {
-    if (normalizedSearchQuery || usesManualOrder) {
-      return filteredProjects.map((p, idx) => ({
-        id: p.id,
-        type: 'project' as const,
-        project: p,
-        isFavoriteSection: false,
-        displayIndex: idx,
-      }))
-    }
-
-    const remainingProjects = favoritesList.length > 0 ? sortedProjects.filter((p) => !p.isFavorite) : sortedProjects
-
-    if (preferences.groupingMode === 'tag') {
-      const groups: Record<string, Project[]> = {}
-      for (const p of remainingProjects) {
-        const tag = p.tag?.trim() || ''
-        if (!groups[tag]) {
-          groups[tag] = []
-        }
-        groups[tag].push(p)
-      }
-
-      const sortedTags = Object.keys(groups)
-        .filter((tag) => tag !== '')
-        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
-
-      const items: Array<
-        | { id: string; type: 'header'; label: string }
-        | {
-            id: string
-            type: 'project'
-            project: Project
-            isFavoriteSection: boolean
-            displayIndex: number
-          }
-      > = []
-
-      if (favoritesList.length > 0) {
-        items.push({
-          id: 'header-favorites',
-          type: 'header',
-          label: t('favorites'),
-        })
-        if (!collapsedSections['header-favorites']) {
-          favoritesList.forEach((p, idx) => {
-            items.push({
-              id: `fav-${p.id}`,
-              type: 'project',
-              project: p,
-              isFavoriteSection: true,
-              displayIndex: idx,
-            })
-          })
-        }
-      }
-
-      let displayIdx = 0
-      for (const tag of sortedTags) {
-        const headerId = `header-tag-${tag}`
-        items.push({
-          id: headerId,
-          type: 'header',
-          label: tag,
-        })
-        if (!collapsedSections[headerId]) {
-          groups[tag].forEach((p) => {
-            items.push({
-              id: p.id,
-              type: 'project',
-              project: p,
-              isFavoriteSection: false,
-              displayIndex: displayIdx++,
-            })
-          })
-        }
-      }
-
-      if (groups[''] && groups[''].length > 0) {
-        const headerId = 'header-tag-uncategorized'
-        items.push({
-          id: headerId,
-          type: 'header',
-          label: t('uncategorized'),
-        })
-        if (!collapsedSections[headerId]) {
-          groups[''].forEach((p) => {
-            items.push({
-              id: p.id,
-              type: 'project',
-              project: p,
-              isFavoriteSection: false,
-              displayIndex: displayIdx++,
-            })
-          })
-        }
-      }
-
-      return items
-    }
-
-    if (preferences.groupingMode === 'parentFolder') {
-      const groups: Record<string, Project[]> = {}
-      for (const p of remainingProjects) {
-        const parentFolder = getParentFolderName(p.path)
-        if (!groups[parentFolder]) {
-          groups[parentFolder] = []
-        }
-        groups[parentFolder].push(p)
-      }
-
-      const sortedFolders = Object.keys(groups).sort((a, b) =>
-        a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
-      )
-
-      const items: Array<
-        | { id: string; type: 'header'; label: string }
-        | {
-            id: string
-            type: 'project'
-            project: Project
-            isFavoriteSection: boolean
-            displayIndex: number
-          }
-      > = []
-
-      if (favoritesList.length > 0) {
-        items.push({
-          id: 'header-favorites',
-          type: 'header',
-          label: t('favorites'),
-        })
-        if (!collapsedSections['header-favorites']) {
-          favoritesList.forEach((p, idx) => {
-            items.push({
-              id: `fav-${p.id}`,
-              type: 'project',
-              project: p,
-              isFavoriteSection: true,
-              displayIndex: idx,
-            })
-          })
-        }
-      }
-
-      let displayIdx = 0
-      for (const folder of sortedFolders) {
-        const headerId = `header-folder-${folder}`
-        items.push({
-          id: headerId,
-          type: 'header',
-          label: folder,
-        })
-        if (!collapsedSections[headerId]) {
-          groups[folder].forEach((p) => {
-            items.push({
-              id: p.id,
-              type: 'project',
-              project: p,
-              isFavoriteSection: false,
-              displayIndex: displayIdx++,
-            })
-          })
-        }
-      }
-
-      return items
-    }
-
-    if (preferences.groupingMode === 'alphabetical') {
-      const groups: Record<string, Project[]> = {}
-      for (const p of remainingProjects) {
-        const letter = getAlphabeticalGroup(p.name)
-        if (!groups[letter]) {
-          groups[letter] = []
-        }
-        groups[letter].push(p)
-      }
-
-      const sortedLetters = Object.keys(groups).sort((a, b) => {
-        if (a === '#') return 1
-        if (b === '#') return -1
-        return a.localeCompare(b)
-      })
-
-      const items: Array<
-        | { id: string; type: 'header'; label: string }
-        | {
-            id: string
-            type: 'project'
-            project: Project
-            isFavoriteSection: boolean
-            displayIndex: number
-          }
-      > = []
-
-      if (favoritesList.length > 0) {
-        items.push({
-          id: 'header-favorites',
-          type: 'header',
-          label: t('favorites'),
-        })
-        if (!collapsedSections['header-favorites']) {
-          favoritesList.forEach((p, idx) => {
-            items.push({
-              id: `fav-${p.id}`,
-              type: 'project',
-              project: p,
-              isFavoriteSection: true,
-              displayIndex: idx,
-            })
-          })
-        }
-      }
-
-      let displayIdx = 0
-      for (const letter of sortedLetters) {
-        const headerId = `header-letter-${letter}`
-        items.push({
-          id: headerId,
-          type: 'header',
-          label: letter,
-        })
-        if (!collapsedSections[headerId]) {
-          groups[letter].forEach((p) => {
-            items.push({
-              id: p.id,
-              type: 'project',
-              project: p,
-              isFavoriteSection: false,
-              displayIndex: displayIdx++,
-            })
-          })
-        }
-      }
-
-      return items
-    }
-
-    if (favoritesList.length > 0) {
-      const items: Array<
-        | { id: string; type: 'header'; label: string }
-        | {
-            id: string
-            type: 'project'
-            project: Project
-            isFavoriteSection: boolean
-            displayIndex: number
-          }
-      > = []
-
-      items.push({
-        id: 'header-favorites',
-        type: 'header',
-        label: t('favorites'),
-      })
-
-      if (!collapsedSections['header-favorites']) {
-        favoritesList.forEach((p, idx) => {
-          items.push({
-            id: `fav-${p.id}`,
-            type: 'project',
-            project: p,
-            isFavoriteSection: true,
-            displayIndex: idx,
-          })
-        })
-      }
-
-      const allProjectsHeaderId = 'header-all-projects'
-      items.push({
-        id: allProjectsHeaderId,
-        type: 'header',
-        label: t('projectsTitle'),
-      })
-
-      if (!collapsedSections[allProjectsHeaderId]) {
-        projects.forEach((p, idx) => {
-          items.push({
-            id: p.id,
-            type: 'project',
-            project: p,
-            isFavoriteSection: false,
-            displayIndex: idx,
-          })
-        })
-      }
-
-      return items
-    }
-
-    return projects.map((p, idx) => ({
-      id: p.id,
-      type: 'project' as const,
-      project: p,
-      isFavoriteSection: false,
-      displayIndex: idx,
-    }))
-  }, [
-    projectSortMode,
-    normalizedSearchQuery,
-    filteredProjects,
-    usesManualOrder,
-    favoritesList,
-    projects,
-    t,
-    preferences.groupingMode,
-    collapsedSections,
-  ])
+  const locale = useMemo(() => new Intl.Collator().resolvedOptions().locale, [])
+  const groupingMode = preferences.groupingMode ?? 'none'
+  const listInput = useMemo<LiveProjectListInput>(
+    () => ({
+      projects,
+      sortMode: projectSortMode,
+      groupingMode,
+      search: searchQuery,
+      collapsed: collapsedSections,
+      locale,
+    }),
+    [projects, projectSortMode, groupingMode, searchQuery, collapsedSections, locale],
+  )
+  const projection = useProjectListView(listInput)
+  const listEmptyHasSearchState = Boolean(searchQuery.trim())
+  const canReorderProjects = projectSortMode === 'manual' && groupingMode === 'none' && !listEmptyHasSearchState
+  const flatListData = useMemo(
+    () =>
+      projection?.view.rows.map((row) =>
+        row.type === 'header'
+          ? { ...row, label: row.labelKey ? t(row.labelKey) : row.label }
+          : { ...row, project: projection.input.projects[row.projectIndex] },
+      ) ?? [],
+    [projection, t],
+  )
+  const recentProjects = useMemo(
+    () => projection?.view.recent.map((index) => projection.input.projects[index]) ?? [],
+    [projection],
+  )
+  const displayedProjects = useMemo(
+    () => flatListData.flatMap((row) => (row.type === 'project' ? [row.project] : [])),
+    [flatListData],
+  )
+  const allExistingTags = projection?.view.tags ?? []
 
   const loadProjects = useCallback(async () => {
     setLoading(true)
@@ -1475,7 +1107,7 @@ export const ProjectList = () => {
     setToolSelectionProjectId((current) => (current === projectId ? null : current))
   }
 
-  if (loading) {
+  if (loading || !projection) {
     return (
       <View
         style={{
@@ -1599,9 +1231,9 @@ export const ProjectList = () => {
           onScroll={handleListScroll}
           scrollEventThrottle={16}
           ListHeaderComponent={
-            !normalizedSearchQuery && (preferences.showRecentProjects ?? true) ? (
+            !listEmptyHasSearchState && (preferences.showRecentProjects ?? true) ? (
               <RecentProjects
-                projects={projects}
+                projects={recentProjects}
                 recentLabel={t('recent')}
                 showAppIcons={preferences.showAppIcons}
                 isCollapsed={Boolean(collapsedSections[RECENT_SECTION_ID])}

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Project } from '@tray-link/common-types'
-import React, { useMemo } from 'react'
+import React from 'react'
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native'
 
 import { AppIcon } from '../components'
@@ -10,7 +10,6 @@ import { getTagColors, parseTag } from './ProjectItem'
 import SectionHeader from './SectionHeader'
 
 const DEFAULT_TAG_COLOR = '#007AFF'
-const MAX_RECENT_PROJECTS = 5
 const BUBBLE_SIZE = 48
 const TOOL_ICON_SIZE = 22
 
@@ -127,14 +126,7 @@ export const RecentProjects = ({
   globalAiToolCommand,
   onOpenRecent,
 }: Props) => {
-  const recentProjects = useMemo(() => {
-    return [...projects]
-      .filter((project) => project.lastOpenedAt)
-      .sort((left, right) => new Date(right.lastOpenedAt ?? 0).getTime() - new Date(left.lastOpenedAt ?? 0).getTime())
-      .slice(0, MAX_RECENT_PROJECTS)
-  }, [projects])
-
-  if (recentProjects.length === 0) {
+  if (projects.length === 0) {
     return null
   }
 
@@ -161,7 +153,7 @@ export const RecentProjects = ({
           contentContainerStyle={styles.scrollContent}
           style={styles.scrollView}
         >
-          {recentProjects.map((project) => {
+          {projects.map((project) => {
             const toolOption = resolveRecentToolOption(
               project,
               editorOptionsByCommand,

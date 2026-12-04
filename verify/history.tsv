@@ -19,3 +19,5 @@ ts	id	event	commit	hash	note	result
 2026-12-04T14:22:29Z	macos-popover-click	run	bdf235e	be7bbf05f107babb	exit 0, 0.3 s	holds
 2026-12-04T14:30:20Z	macos-popover-click	run	9ae645f	3d45a3232e531e78	exit 0, 11.9 s	holds
 2026-12-04T14:30:53Z	macos-popover-click	sync	9ae645f	3d45a3232e531e78	Read the AppKit activation change before showing the anchored popover. The saved state for a click and the release decision still run unchanged.	holds
+2026-12-04T14:44:38Z	project-list	add	e16a9b1	8304e8024e984db6	Given the same projects, ordering, grouping, search and collapse settings, Rust produces the same visible rows, project indices, tags and recents as the desktop reference.	unchecked
+2026-12-04T14:44:38Z	project-list	run	e16a9b1	8304e8024e984db6	exit 0, 6.8 s	holds

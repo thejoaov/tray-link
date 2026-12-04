@@ -33,6 +33,7 @@
   window.__reactNativeElectronModules = {
     modules: {
       MenuBar: {
+        projectListView: (input) => core.invoke('project_list_view', { input }),
         ...methods('MenuBar', [
           'openPopover',
           'closePopover',

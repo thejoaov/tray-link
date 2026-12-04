@@ -5,10 +5,22 @@ use serde_json::{Value, json};
 use tauri::LogicalSize;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+use tray_core::project_list::{self, ListInput, ListView};
 use tray_core::storage::{Store, read_preview_legacy_config};
 use tray_launcher as launcher;
 
 use crate::{POPOVER, open_window, tray, window_label};
+
+#[tauri::command]
+pub async fn project_list_view(
+    webview: WebviewWindow,
+    input: ListInput,
+) -> Result<ListView, String> {
+    if webview.label() != POPOVER {
+        return Err("The project list is available from the popover".into());
+    }
+    project_list::project_list_view(&input)
+}
 
 #[tauri::command]
 pub async fn invoke_desktop(
