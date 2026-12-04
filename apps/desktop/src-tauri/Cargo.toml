@@ -20,7 +20,7 @@ tray-launcher = { path = "../../../crates/tray-launcher" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["NSPopover", "NSScreen", "NSStatusBarButton", "NSStatusItem", "NSView", "NSViewController", "NSWindow"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSApplication", "NSPopover", "NSScreen", "NSStatusBarButton", "NSStatusItem", "NSView", "NSViewController", "NSWindow"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["NSGeometry"] }
 plist = "1"
 tempfile = "3"

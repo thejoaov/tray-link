@@ -17,3 +17,5 @@ ts	id	event	commit	hash	note	result
 2026-12-04T14:14:30Z	project-removal	sync	e1eed8a	78884ca00b23b197	Read the shared local document routing and duplicate-window guard. The Rust removal state still applies disk deletion only after the confirmed selection and keeps unrelated paths and preferences intact.	holds
 2026-12-04T14:22:29Z	macos-popover-click	add	bdf235e	be7bbf05f107babb	Releasing the status item after a press that started with an open popover keeps it closed even if AppKit dismissed it during the press.	unchecked
 2026-12-04T14:22:29Z	macos-popover-click	run	bdf235e	be7bbf05f107babb	exit 0, 0.3 s	holds
+2026-12-04T14:30:20Z	macos-popover-click	run	9ae645f	3d45a3232e531e78	exit 0, 11.9 s	holds
+2026-12-04T14:30:53Z	macos-popover-click	sync	9ae645f	3d45a3232e531e78	Read the AppKit activation change before showing the anchored popover. The saved state for a click and the release decision still run unchanged.	holds

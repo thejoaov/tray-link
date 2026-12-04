@@ -1,7 +1,9 @@
 use std::cell::RefCell;
 
 use objc2::{MainThreadMarker, rc::Retained};
-use objc2_app_kit::{NSPopover, NSPopoverBehavior, NSStatusBarButton, NSViewController, NSWindow};
+use objc2_app_kit::{
+    NSApplication, NSPopover, NSPopoverBehavior, NSStatusBarButton, NSViewController, NSWindow,
+};
 use objc2_foundation::{NSRectEdge, NSSize};
 use tauri::tray::MouseButtonState;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
@@ -53,6 +55,12 @@ impl NativePopover {
         let Some(anchor_window) = self.button.window() else {
             return;
         };
+        let application = NSApplication::sharedApplication(MainThreadMarker::from(&*self.button));
+        if !application.isActive() {
+            // AppKit can dismiss a transient popover as soon as its app loses activation.
+            #[allow(deprecated)]
+            application.activateIgnoringOtherApps(true);
+        }
         self.popover.showRelativeToRect_ofView_preferredEdge(
             self.button.bounds(),
             &self.button,
