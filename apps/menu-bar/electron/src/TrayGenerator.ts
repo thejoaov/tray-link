@@ -13,6 +13,7 @@ import {
 import path from 'path'
 
 import WindowManager from '../modules/WindowManager/main'
+import { calculateTrayPosition } from './trayPosition'
 
 export default class TrayGenerator {
   mainWindow: BrowserWindow
@@ -26,35 +27,12 @@ export default class TrayGenerator {
     if (this.tray === null) {
       return
     }
-    const windowBounds = this.mainWindow.getBounds()
-    const trayBounds = this.tray.getBounds()
-    const { workArea } = display
-    const PADDING = 12
-
-    // Determine closest horizontal edge
-    const trayCenterX = trayBounds.x + trayBounds.width / 2
-    const distanceToLeft = trayCenterX - workArea.x
-    const distanceToRight = workArea.x + workArea.width - trayCenterX
-    let isLeft = distanceToLeft < distanceToRight
-
-    // Determine closest vertical edge
-    const trayCenterY = trayBounds.y + trayBounds.height / 2
-    const distanceToTop = trayCenterY - workArea.y
-    const distanceToBottom = workArea.y + workArea.height - trayCenterY
-    let isTop = distanceToTop < distanceToBottom
-
-    const zeroTray = trayBounds.x === 0 && trayBounds.y === 0 && trayBounds.width === 0 && trayBounds.height === 0
-    if (process.platform === 'linux' && zeroTray) {
-      // On Linux trayBounds may return an empty Rectagle, in these cases force to top-right corner
-      isTop = true
-      isLeft = false
-    }
-
-    const x = isLeft ? workArea.x + PADDING : workArea.x + workArea.width - windowBounds.width - PADDING
-
-    const y = isTop ? workArea.y + PADDING : workArea.y + workArea.height - windowBounds.height - PADDING
-
-    return { x, y }
+    return calculateTrayPosition(
+      display.workArea,
+      this.tray.getBounds(),
+      this.mainWindow.getBounds(),
+      process.platform === 'linux',
+    )
   }
   showWindow = (bounds?: Rectangle) => {
     const currentDisplay = bounds

@@ -1,0 +1,5 @@
+{
+  "identifier": "local",
+  "windows": ["popover", "settings", "custom-editor", "custom-terminal", "custom-ai-tool", "remove-project"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Tray Link",
+  "identifier": "com.traylink.rust-preview",
+  "version": "2.3.0",
+  "build": {
+    "frontendDist": "../../menu-bar/electron/dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "dangerousDisableAssetCspModification": ["style-src"],
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src ipc: http://ipc.localhost https://api.github.com https://raw.githubusercontent.com"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "../../menu-bar/electron/assets/images/icon-linux.png",
+      "../../menu-bar/electron/assets/images/icon-windows.ico"
+    ]
+  }
+}

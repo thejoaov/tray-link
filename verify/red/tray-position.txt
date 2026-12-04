@@ -1,0 +1,5 @@
+Seeded defect in a temporary copy: changed the popover padding from 12 to 13 in crates/tray-core/src/tray_position.rs.
+Ran: bash verify/tray-position.sh
+pass  recording   11 cases recorded
+FAIL  behavior    1/11 recorded cases match
+Gate failed.

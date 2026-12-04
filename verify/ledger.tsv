@@ -1,0 +1,2 @@
+id	kind	property	covers	covers_hash	command	level	red	status	checked_at	commit	ran_hash
+tray-position	invariant	The Rust popover selects the same corner and keeps the same work-area padding as Electron for recorded display rectangles.	apps/menu-bar/electron/src/trayPosition.ts,crates/tray-core/src/tray_position.rs,verify/tray-position-port.rs,verify/tray-position-cases.jsonl	0c4b533da777fb99	bash verify/tray-position.sh	sampled	verify/red/tray-position.txt	holds	2026-12-04T13:30:11Z	70d49cf	0c4b533da777fb99

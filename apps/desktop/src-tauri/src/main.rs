@@ -1,0 +1,109 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+
+mod commands;
+mod launcher;
+mod storage;
+mod tray;
+
+const POPOVER: &str = "popover";
+const BRIDGE: &str = include_str!("renderer-bridge.js");
+
+fn main() -> tauri::Result<()> {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            tray::show_popover(app, None);
+        }))
+        .plugin(tauri_plugin_dialog::init())
+        .manage(tray::TrayBounds::default())
+        .invoke_handler(tauri::generate_handler![commands::invoke_desktop])
+        .setup(|app| {
+            let directory = match std::env::var_os("TRAY_LINK_PREVIEW_CONFIG_DIR") {
+                Some(path) if std::path::Path::new(&path).is_absolute() => path.into(),
+                Some(_) => return Err("TRAY_LINK_PREVIEW_CONFIG_DIR must be absolute".into()),
+                None => app.path().app_config_dir()?,
+            };
+            app.manage(storage::Store::new(directory.join("config.json")));
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
+            let popover =
+                WebviewWindowBuilder::new(app, POPOVER, WebviewUrl::App("index.html".into()))
+                    .initialization_script(BRIDGE)
+                    .on_navigation(is_local_renderer)
+                    .title("Tray Link")
+                    .inner_size(380.0, 600.0)
+                    .decorations(false)
+                    .resizable(false)
+                    .fullscreen(false)
+                    .always_on_top(true)
+                    .skip_taskbar(true)
+                    .visible_on_all_workspaces(true)
+                    .disable_drag_drop_handler()
+                    .visible(false)
+                    .build()?;
+
+            let handle = app.handle().clone();
+            popover.on_window_event(move |event| match event {
+                WindowEvent::Focused(false) => tray::hide_when_outside_tray(&handle),
+                WindowEvent::CloseRequested { api, .. } => {
+                    api.prevent_close();
+                    tray::hide_popover(&handle);
+                }
+                _ => {}
+            });
+            tray::install(app.handle())?;
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+}
+
+fn open_window(
+    app: &AppHandle,
+    module: &str,
+    title: &str,
+    width: f64,
+    height: f64,
+) -> Result<(), String> {
+    let label = window_label(module)?;
+    let window = if let Some(window) = app.get_webview_window(label) {
+        window
+    } else {
+        WebviewWindowBuilder::new(
+            app,
+            label,
+            WebviewUrl::App(format!("index.html?moduleName={module}").into()),
+        )
+        .initialization_script(BRIDGE)
+        .on_navigation(is_local_renderer)
+        .title(title)
+        .inner_size(width, height)
+        .resizable(false)
+        .build()
+        .map_err(|error| error.to_string())?
+    };
+    use tauri::Emitter;
+    window
+        .emit("windowFocused", module)
+        .map_err(|error| error.to_string())?;
+    window.set_focus().map_err(|error| error.to_string())
+}
+
+fn is_local_renderer(url: &tauri::Url) -> bool {
+    matches!(
+        (url.scheme(), url.host_str()),
+        ("tauri", Some("localhost")) | ("http" | "https", Some("tauri.localhost"))
+    )
+}
+
+fn window_label(module: &str) -> Result<&'static str, String> {
+    match module {
+        "Settings" => Ok("settings"),
+        "CustomEditorWindow" => Ok("custom-editor"),
+        "CustomTerminalWindow" => Ok("custom-terminal"),
+        "CustomAiToolWindow" => Ok("custom-ai-tool"),
+        "RemoveProjectWindow" => Ok("remove-project"),
+        _ => Err(format!("Unknown Tray Link window: {module}")),
+    }
+}
