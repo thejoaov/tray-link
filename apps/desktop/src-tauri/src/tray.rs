@@ -1,9 +1,12 @@
 #[cfg(not(target_os = "macos"))]
 use std::sync::Mutex;
+#[cfg(not(target_os = "linux"))]
 use tauri::image::Image;
+#[cfg(not(target_os = "linux"))]
 use tauri::menu::{Menu, MenuItem};
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
 use tauri::tray::MouseButtonState;
+#[cfg(not(target_os = "linux"))]
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Rect};
 #[cfg(not(target_os = "macos"))]
@@ -18,25 +21,27 @@ use crate::POPOVER;
 #[derive(Default)]
 pub struct TrayBounds(Mutex<Option<Rect>>);
 
+#[cfg(target_os = "linux")]
+mod linux;
+
+#[cfg(target_os = "macos")]
+const TRAY_ICON: &[u8] =
+    include_bytes!("../../../menu-bar/electron/assets/images/tray/iconTemplate.png");
+#[cfg(not(target_os = "macos"))]
+const TRAY_ICON: &[u8] = include_bytes!("../../../menu-bar/electron/assets/images/tray/icon.png");
+
+#[cfg(target_os = "linux")]
+pub fn install(app: &AppHandle) -> tauri::Result<()> {
+    linux::install(app)
+}
+
+#[cfg(not(target_os = "linux"))]
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, Some("CmdOrCtrl+Q"))?;
+    let menu = Menu::with_items(app, &[&settings, &quit])?;
 
-    // AppIndicator exposes menu actions on Linux but does not emit Tauri tray clicks.
-    let menu = if cfg!(target_os = "linux") {
-        let open = MenuItem::with_id(app, "open", "Open Tray Link", true, None::<&str>)?;
-        Menu::with_items(app, &[&open, &settings, &quit])?
-    } else {
-        Menu::with_items(app, &[&settings, &quit])?
-    };
-
-    let bytes = if cfg!(target_os = "macos") {
-        include_bytes!("../../../menu-bar/electron/assets/images/tray/iconTemplate.png").as_slice()
-    } else {
-        include_bytes!("../../../menu-bar/electron/assets/images/tray/icon.png").as_slice()
-    };
-
-    let icon = Image::from_bytes(bytes)?;
+    let icon = Image::from_bytes(TRAY_ICON)?;
     let builder = TrayIconBuilder::with_id("tray-link");
     let builder = if cfg!(target_os = "macos") {
         builder.icon_templated(icon)
@@ -49,12 +54,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "open" => show_popover(app, None),
-            "settings" => {
-                if let Err(error) = crate::open_window(app, "Settings", "Settings", 600.0, 640.0) {
-                    eprintln!("{error}");
-                }
-            }
+            "settings" => open_settings(app),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -72,22 +72,35 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
                     let _ = rect;
                     crate::macos_popover::tray_click(app, button_state);
                 }
-                #[cfg(not(target_os = "macos"))]
+                #[cfg(target_os = "windows")]
                 if button_state == MouseButtonState::Up {
-                    *app.state::<TrayBounds>().0.lock().unwrap() = Some(rect);
-                    if app
-                        .get_webview_window(POPOVER)
-                        .is_some_and(|window| window.is_visible().unwrap_or(false))
-                    {
-                        hide_popover(app);
-                    } else {
-                        show_popover(app, Some(rect));
-                    }
+                    toggle_popover(app, Some(rect));
                 }
             }
         })
         .build(app)?;
     Ok(())
+}
+
+fn open_settings(app: &AppHandle) {
+    if let Err(error) = crate::open_window(app, "Settings", "Settings", 600.0, 640.0) {
+        eprintln!("{error}");
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn toggle_popover(app: &AppHandle, tray_rect: Option<Rect>) {
+    if let Some(rect) = tray_rect {
+        *app.state::<TrayBounds>().0.lock().unwrap() = Some(rect);
+    }
+    if app
+        .get_webview_window(POPOVER)
+        .is_some_and(|window| window.is_visible().unwrap_or(false))
+    {
+        hide_popover(app);
+    } else {
+        show_popover(app, tray_rect);
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -147,6 +160,9 @@ pub fn show_popover(app: &AppHandle, tray_rect: Option<Rect>) {
             }),
         );
     }
+    #[cfg(target_os = "linux")]
+    linux::present(window);
+    #[cfg(not(target_os = "linux"))]
     if let Err(error) = window.show().and_then(|_| window.set_focus()) {
         eprintln!("Could not show Tray Link: {error}");
     }

@@ -7,6 +7,8 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use tauri::AppHandle;
+#[cfg(any(target_os = "linux", windows))]
+use tauri::Manager;
 use tray_core::storage::Store;
 
 use crate::local_views::PREFERENCES;
@@ -26,7 +28,7 @@ pub struct Status {
 pub fn status(app: &AppHandle, config: &Map<String, Value>) -> Status {
     let owned = install_path(app).is_ok_and(|path| ownership(&path, config).unwrap_or(false));
     Status {
-        available: bundled_binary().is_ok(),
+        available: bundled_binary(app).is_ok(),
         installed: owned || tray_launcher::find_binary("tlink").is_some(),
         owned,
     }
@@ -34,7 +36,7 @@ pub fn status(app: &AppHandle, config: &Map<String, Value>) -> Status {
 
 pub fn install(app: &AppHandle, store: &Store) -> Result<(), String> {
     let _guard = INSTALL_LOCK.lock().map_err(|error| error.to_string())?;
-    let source = bundled_binary()?;
+    let source = bundled_binary(app)?;
     let path = install_path(app)?;
     let config = store.read()?;
     let owned = ownership(&path, &config)?;
@@ -103,7 +105,23 @@ pub fn uninstall(app: &AppHandle, store: &Store) -> Result<(), String> {
     })
 }
 
-fn bundled_binary() -> Result<PathBuf, String> {
+#[cfg(target_os = "linux")]
+fn bundled_binary(app: &AppHandle) -> Result<PathBuf, String> {
+    if let Ok(directory) = app.path().resource_dir() {
+        let path = directory.join("cli").join(BINARY);
+        if path.is_file() {
+            return Ok(path);
+        }
+    }
+    adjacent_binary()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn bundled_binary(_: &AppHandle) -> Result<PathBuf, String> {
+    adjacent_binary()
+}
+
+fn adjacent_binary() -> Result<PathBuf, String> {
     let path = std::env::current_exe()
         .map_err(|error| error.to_string())?
         .with_file_name(BINARY);
@@ -119,7 +137,6 @@ fn install_path(_: &AppHandle) -> Result<PathBuf, String> {
 
 #[cfg(windows)]
 fn install_path(app: &AppHandle) -> Result<PathBuf, String> {
-    use tauri::Manager;
     app.path()
         .app_local_data_dir()
         .map(|path| path.join("cli").join(BINARY))

@@ -51,3 +51,13 @@ ts	id	event	commit	hash	note	result
 2026-12-04T15:51:40Z	desktop-tool-forms	sync	0bad6af	a639eb63962125b7	Reran tool form coverage after adding native file artwork on Windows and themed artwork on Linux.	holds
 2026-12-04T15:51:40Z	desktop-links	run	0bad6af	9e36e63c69dc1650	exit 0, 0.3 s	holds
 2026-12-04T15:51:40Z	desktop-links	sync	0bad6af	9e36e63c69dc1650	The Rust desktop changed its embedded static asset source. The tlink scheme and Expo route contracts continue to pass.	holds
+2026-12-04T16:07:40Z	linux-tray-activation	add	491894d	dfe0c10c8d593b73	A click on the Linux status notifier opens or closes the focused popover, clicking outside dismisses it, and its context menu opens Settings.	unchecked
+2026-12-04T16:07:41Z	linux-tray-activation	run	no-commit	dfe0c10c8d593b73	exit 0, 2.8 s	holds
+2026-12-04T16:08:01Z	macos-popover-click	run	491894d	34ccfd3627f38c77	exit 0, 4 s	holds
+2026-12-04T16:08:05Z	macos-popover-click	sync	491894d	34ccfd3627f38c77	Linux status notifier and private CLI resources validated. macOS tray and executable location remain covered by their original checks.	holds
+2026-12-04T16:08:06Z	cli-installer	run	491894d	82b08c48f845d877	exit 0, 0.2 s	holds
+2026-12-04T16:08:06Z	cli-installer	sync	491894d	82b08c48f845d877	Linux status notifier and private CLI resources validated. macOS tray and executable location remain covered by their original checks.	holds
+2026-12-04T16:12:28Z	linux-package-private-cli	add	491894d	1f0e3bd41a02b3ee	The Debian package exposes the tlink URL handler and keeps the executable private until the user installs the command.	unchecked
+2026-12-04T16:12:30Z	linux-tray-activation	run	no-commit	61e49abec96cff30	exit 0, 3.5 s	holds
+2026-12-04T16:12:34Z	linux-tray-activation	sync	no-commit	61e49abec96cff30	Visible project content now passes through the real focused tray window, with GTK descendants mapped.	holds
+2026-12-04T16:12:36Z	linux-package-private-cli	run	no-commit	1f0e3bd41a02b3ee	exit 0, 0.9 s	holds

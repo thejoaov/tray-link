@@ -1,0 +1,4 @@
+FAIL left-clicking the panel icon did not open the popover
+Reproduced with the previous AppIndicator build at 491894d in a real Xfce status notifier panel. The same fixture dismissed the initial popover before clicking the registered Tray Link icon.
+FAIL the project view did not render inside the initially visible popover
+Reproduced with a GTK build that mapped and focused the top-level window without showing its WebView child.

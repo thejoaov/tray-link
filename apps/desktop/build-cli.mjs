@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,3 +22,19 @@ copyFileSync(
   join(targetDirectory, triple, 'release', `tlink-preview${extension}`),
   join(binaries, `tlink-${triple}${extension}`),
 )
+
+if (triple.split('-').includes('linux')) {
+  // A system package puts sidecars in /usr/bin. Keep tlink private until
+  // the user installs the command from Settings.
+  const config = {
+    bundle: {
+      active: true,
+      resources: { [`binaries/tlink-${triple}`]: 'cli/tlink' },
+      linux: {
+        deb: { depends: ['pkexec | policykit-1'] },
+        rpm: { depends: ['polkit'] },
+      },
+    },
+  }
+  writeFileSync(join(binaries, 'tlink-linux.conf.json'), `${JSON.stringify(config, null, 2)}\n`)
+}

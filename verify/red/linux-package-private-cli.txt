@@ -1,0 +1,2 @@
+FAIL Debian put the optional tlink command on the system PATH
+Reproduced after adding a second copy of the private bundled command under /usr/bin/tlink in a disposable Debian package.
