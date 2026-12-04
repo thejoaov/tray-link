@@ -1,5 +1,6 @@
 ;(() => {
   const { core, event } = window.__TAURI__
+  const popover = document.querySelector('#popover')
   const toolbar = document.querySelector('#toolbar')
   const list = document.querySelector('#project-list')
   const footer = document.querySelector('#footer')
@@ -223,7 +224,7 @@
   async function resize(screenHeight = window.screen.height) {
     const content = Math.max(280, screenHeight * 0.75)
     document.documentElement.style.setProperty('--content-height', `${content}px`)
-    const height = Math.round(document.querySelector('#popover').getBoundingClientRect().height)
+    const height = Math.round(popover.getBoundingClientRect().height)
     if (height === previousHeight) return
     previousHeight = height
     await core.invoke('invoke_desktop', {
@@ -251,7 +252,9 @@
       event.listen('popoverFocused', ({ payload }) => {
         search.value = ''
         searchChanged()
-        search.focus({ preventScroll: true })
+        if (popover.dataset.platform !== 'linux') {
+          search.focus({ preventScroll: true })
+        }
         resize(payload?.screenSize?.height).catch(report)
       }),
     ])

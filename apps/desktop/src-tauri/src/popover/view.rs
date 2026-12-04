@@ -57,7 +57,7 @@ pub fn document() -> Markup {
         "./popover.css",
         "./popover.js",
         html! {
-            main id="popover" {
+            main id="popover" data-platform=(std::env::consts::OS) {
                 header id="toolbar" {}
                 div class="search-box" {
                     (icon("search-outline"))

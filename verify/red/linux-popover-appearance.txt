@@ -1,0 +1,6 @@
+FAIL opening the Linux popover focused search automatically
+
+The previous AMD64 release candidate was run in WebKit under Xvfb and Openbox.
+The project rendered, searchFocused was true, and searchOutline was solid
+before any keyboard or mouse input inside the window. The heading used the
+generic text stack and rendered black in the light theme.

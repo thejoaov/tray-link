@@ -162,3 +162,5 @@ ts	id	event	commit	hash	note	result
 2026-12-04T18:06:59Z	linux-package-private-cli	run	no-commit	7eace3a94c332851	exit 0, 1 s	holds
 2026-12-04T18:07:01Z	linux-package-private-cli	sync	no-commit	7eace3a94c332851	Preview still keeps tlink private; the installed option verifies the existing package identity and profile side by side.	holds
 2026-12-04T18:11:43Z	linux-release-package	run	no-commit	36b3762b2aec8b3a	exit 0, 0.4 s	holds
+2026-12-04T18:25:59Z	linux-popover-appearance	add	a371717	57a191b6bd3c5c20	The Linux popover uses the reference light and dark palette and heading face, opens without automatically focusing search, and keeps keyboard search visible and functional.	unchecked
+2026-12-04T18:26:34Z	linux-popover-appearance	run	no-commit	57a191b6bd3c5c20	exit 0, 5.3 s	holds

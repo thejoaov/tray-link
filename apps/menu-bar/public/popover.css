@@ -75,6 +75,9 @@ p {
   padding: 8px;
   position: relative;
 }
+#popover[data-platform="linux"] {
+  background: var(--tlink-window-background);
+}
 #toolbar,
 .section-heading {
   height: var(--header-height);
@@ -91,6 +94,13 @@ p {
 }
 #toolbar h1 {
   opacity: var(--heading-opacity);
+}
+#popover[data-platform="linux"] #toolbar h1 {
+  color: var(--label-color);
+  font-family: "Inter-SemiBold", sans-serif;
+  font-synthesis: none;
+  line-height: 19px;
+  opacity: 0.85;
 }
 .header-actions {
   display: flex;
