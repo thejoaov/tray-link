@@ -12,7 +12,9 @@ Run from the repository root.
 cargo run --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
 
-The preview uses its own config directory. Set `TRAY_LINK_PREVIEW_CONFIG_DIR` to an absolute directory containing a scratch `config.json` to test with an existing project list or preferences. Supply a copy with disposable project paths.
+The preview uses its own config directory. On first use, the desktop app and CLI initialize it from the previous app's shared `TrayLink/config.json` when that file exists. They preserve projects, preferences and other stored values. Existing Rust profiles take precedence. The older vs-tray import remains available through Settings and `tlink migrate`.
+
+Set `TRAY_LINK_PREVIEW_CONFIG_DIR` to an absolute scratch directory to isolate a test from the previous installation. Set `TRAY_LINK_PREVIEW_UPGRADE_SOURCE_DIR` to an absolute directory containing a fixture `config.json` to exercise first-run adoption. Use disposable project paths.
 
 To compare a React Native Web reference screen, export the web assets, then run the app from `apps/desktop` with the reference build config.
 
@@ -78,6 +80,8 @@ On Linux, `bash verify/linux-tray-ui.sh apps/desktop/src-tauri/target/debug/tray
 Run `bash verify/linux-sway-tray.sh APP_BINARY wayland` and repeat with `xwayland` to exercise the same actions in Waybar. The test uses a headless Sway compositor and requires an unprivileged Linux user and Waybar, WayVNC, Foot, Grim, ImageMagick, Python 3, jq, D-Bus and Xwayland for the Xwayland run. Sway controls where the floating popover appears.
 
 On Linux, `python3 verify/project-removal-ui.py apps/desktop/src-tauri/target/debug/tray-link-desktop` exercises the application with WebKitWebDriver and a temporary profile. Build the preview first and run the check in a graphical session with `tauri-driver` and `WebKitWebDriver` on PATH. It covers favorites, editor launch and recent history, tag editing, collapsing groups, search, pointer reordering and the four removal scenarios.
+
+Pass `--upgrade-cli apps/cli-rust/target/debug/tlink-preview` to start that test with a previous profile and check that the CLI sees subsequent changes made in the app. Run `python3 verify/preview-upgrade.py CLI_BINARY` to check CLI-first startup, concurrent writes and `tlink migrate --dry-run`. Add `--desktop APP_BINARY` to also check desktop startup in an empty profile.
 
 ## Parity status
 

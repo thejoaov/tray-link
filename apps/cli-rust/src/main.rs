@@ -4,8 +4,7 @@ use chrono::{SecondsFormat, Utc};
 use clap::{Parser, Subcommand};
 use path_clean::PathClean;
 use serde_json::{Map, Value, json};
-use std::env;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 use tray_core::storage::Store;
 use uuid::Uuid;
@@ -70,14 +69,15 @@ fn main() -> ExitCode {
 }
 
 fn run(cli: Cli) -> Result<String, String> {
-    let directory = match env::var_os("TRAY_LINK_PREVIEW_CONFIG_DIR") {
-        Some(path) if Path::new(&path).is_absolute() => PathBuf::from(path),
-        Some(_) => return Err("TRAY_LINK_PREVIEW_CONFIG_DIR must be absolute".into()),
-        None => dirs::config_dir()
-            .ok_or("Could not find the Tray Link config directory")?
-            .join("com.traylink.rust-preview"),
-    };
-    let store = Store::new(directory.join("config.json"));
+    let dry_run = matches!(&cli.command, Command::Migrate { dry_run: true, .. });
+    let store = Store::open_preview(
+        || {
+            dirs::config_dir()
+                .map(|directory| directory.join("com.traylink.rust-preview"))
+                .ok_or_else(|| "Could not find the Tray Link config directory".into())
+        },
+        !dry_run,
+    )?;
     match cli.command {
         Command::Add { path, name } => add(&store, path, name),
         Command::Remove { target } => remove(&store, &target),

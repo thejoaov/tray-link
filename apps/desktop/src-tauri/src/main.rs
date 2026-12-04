@@ -60,12 +60,14 @@ fn main() -> tauri::Result<()> {
             project_removal::cancel_project_removal,
         ])
         .setup(|app| {
-            let directory = match std::env::var_os("TRAY_LINK_PREVIEW_CONFIG_DIR") {
-                Some(path) if std::path::Path::new(&path).is_absolute() => path.into(),
-                Some(_) => return Err("TRAY_LINK_PREVIEW_CONFIG_DIR must be absolute".into()),
-                None => app.path().app_config_dir()?,
-            };
-            app.manage(Store::new(directory.join("config.json")));
+            app.manage(Store::open_preview(
+                || {
+                    app.path()
+                        .app_config_dir()
+                        .map_err(|error| error.to_string())
+                },
+                true,
+            )?);
             #[cfg(target_os = "macos")]
             if settings::updates::configured(app.handle()) {
                 app.handle()

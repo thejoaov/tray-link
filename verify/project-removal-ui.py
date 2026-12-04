@@ -1,10 +1,10 @@
 """Exercise the real Linux WebView with an isolated Tray Link profile."""
 
+import argparse
 import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import time
 import urllib.error
@@ -37,9 +37,12 @@ def request(method, endpoint, body=None):
 
 ELEMENT = "element-6066-11e4-a52e-4f735466cecf"
 
-if len(sys.argv) != 2:
-    sys.exit("Usage: python3 verify/project-removal-ui.py APP_BINARY")
-app_path = str(Path(sys.argv[1]).resolve(strict=True))
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("app_binary", type=Path)
+parser.add_argument("--upgrade-cli", type=Path)
+args = parser.parse_args()
+app_path = str(args.app_binary.resolve(strict=True))
+upgrade_cli = args.upgrade_cli.resolve(strict=True) if args.upgrade_cli else None
 
 with tempfile.TemporaryDirectory() as temporary:
     folder = Path(temporary)
@@ -62,15 +65,33 @@ with tempfile.TemporaryDirectory() as temporary:
     editor = folder / "fixture-editor"
     editor.write_text('#!/bin/sh\nprintf "%s" "$1" > "$1/launch.txt"\n')
     editor.chmod(0o700)
-    config.write_text(json.dumps({
+    initial = {
         "projects": projects,
         "user-preferences": {
             "locale": "en", "requireProjectDeletionConfirmation": True, "removeFromDiskByDefault": False,
             "customEditors": [{"id": "fixture", "name": "Fixture editor", "command": str(editor), "binary": str(editor)}],
             "defaultEditor": str(editor),
         },
-    }))
-    env = dict(os.environ, TRAY_LINK_PREVIEW_CONFIG_DIR=str(profile), WEBKIT_DISABLE_DMABUF_RENDERER="1")
+    }
+    env = dict(os.environ, WEBKIT_DISABLE_DMABUF_RENDERER="1")
+    env.pop("TRAY_LINK_PREVIEW_UPGRADE_SOURCE_DIR", None)
+    if upgrade_cli:
+        # Use the normal Linux configuration paths inside an isolated XDG profile.
+        env.pop("TRAY_LINK_PREVIEW_CONFIG_DIR", None)
+        env["XDG_CONFIG_HOME"] = str(profile)
+        previous = profile / "TrayLink" / "config.json"
+        previous.parent.mkdir()
+        config = profile / "com.traylink.rust-preview" / "config.json"
+        initial["future-preference"] = {"kept": True}
+        source_bytes = json.dumps({
+            "projects": json.dumps(initial["projects"]),
+            "user-preferences": json.dumps(initial["user-preferences"]),
+            "future-preference": initial["future-preference"],
+        }).encode()
+        previous.write_bytes(source_bytes)
+    else:
+        env["TRAY_LINK_PREVIEW_CONFIG_DIR"] = str(profile)
+        config.write_text(json.dumps(initial))
     driver = subprocess.Popen(["tauri-driver"], env=env)
     root = None
     try:
@@ -112,11 +133,15 @@ with tempfile.TemporaryDirectory() as temporary:
         def dialog():
             wait_for(lambda: select_window(lambda url: "view=remove-project" in url))
 
+        def project_records():
+            records = json.loads(config.read_text())["projects"]
+            return json.loads(records) if isinstance(records, str) else records
+
         def names():
-            return [item["name"] for item in json.loads(config.read_text())["projects"]]
+            return [item["name"] for item in project_records()]
 
         def project(name):
-            return next(item for item in json.loads(config.read_text())["projects"] if item["name"] == name)
+            return next(item for item in project_records() if item["name"] == name)
 
         def body_has(*labels):
             return connection("POST", "/execute/sync", {
@@ -144,6 +169,12 @@ with tempfile.TemporaryDirectory() as temporary:
         popover()
         wait_for(lambda: len(elements('[aria-label="Remove project"]')) == 4)
         wait_for(lambda: body_has("Recents"))
+        if upgrade_cli:
+            assert names() == list(paths)
+            cli_list = subprocess.check_output([upgrade_cli, "list"], env=env, text=True)
+            assert all(name in cli_list for name in paths)
+            assert previous.read_bytes() == source_bytes
+            print("PASS the desktop seeded its normal profile and the CLI found the same projects", flush=True)
         click('[data-row="smoke-1"] [aria-label="Mark as favorite"]')
         wait_for(lambda: project("Remove Registration").get("isFavorite") is True)
         click('[data-row="smoke-1"] [aria-label="Remove from favorites"]')
@@ -256,6 +287,13 @@ with tempfile.TemporaryDirectory() as temporary:
         print("PASS direct registration removal with confirmation disabled", flush=True)
         error_log = json.loads(config.read_text()).get("error-log", [])
         assert "project-list:build-view" not in json.dumps(error_log)
+        if upgrade_cli:
+            cli_list = subprocess.check_output([upgrade_cli, "list"], env=env, text=True)
+            assert "Cancel Removal" in cli_list
+            assert all(name not in cli_list for name in paths if name != "Cancel Removal")
+            assert json.loads(config.read_text())["future-preference"] == {"kept": True}
+            assert previous.read_bytes() == source_bytes
+            print("PASS the CLI observed desktop deletions and the original profile stayed intact", flush=True)
     finally:
         if root:
             try:

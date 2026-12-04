@@ -100,3 +100,19 @@ ts	id	event	commit	hash	note	result
 2026-12-04T17:00:53Z	macos-popover-click	sync	8954bdd	be43c2d3075619f4	Cold requests wait for the embedded popover document. A status item press on an open transient popover still dismisses without reopening.	holds
 2026-12-04T17:01:14Z	linux-sway-tray	run	no-commit	c418ba8f6eb1c216	exit 0, 7.4 s	holds
 2026-12-04T17:01:21Z	linux-sway-tray	sync	no-commit	c418ba8f6eb1c216	The embedded popover completion callback is macOS-only. Rebuilt Linux and repeated the complete Waybar check on Wayland and Xwayland.	holds
+2026-12-04T17:09:18Z	preview-profile-upgrade	add	547c3e7	897313393eb0e00c	A fresh Rust profile adopts the previous shared configuration and preserves the original, while existing Rust data and dry-run behavior remain intact.	unchecked
+2026-12-04T17:09:18Z	preview-profile-upgrade	run	547c3e7	897313393eb0e00c	exit 0, 0.5 s	holds
+2026-12-04T17:09:19Z	cli-projects	run	547c3e7	2c4ed6dd3de1fad0	exit 0, 3.8 s	holds
+2026-12-04T17:09:23Z	cli-projects	sync	547c3e7	2c4ed6dd3de1fad0	Replayed all 26 original CLI cases after adding first-run profile adoption. The separate upgrade fixture also confirms concurrent edits and that --dry-run stays read-only.	holds
+2026-12-04T17:09:23Z	desktop-tool-forms	run	547c3e7	7dd0ed9231119812	exit 0, 18.6 s	holds
+2026-12-04T17:09:41Z	desktop-tool-forms	sync	547c3e7	7dd0ed9231119812	The shared store uses the same exclusive file lock and atomic replacement during existing edits. Custom tool updates still pass.	holds
+2026-12-04T17:09:41Z	project-removal	run	547c3e7	bd83e9ebef86e3e3	exit 0, 0.5 s	holds
+2026-12-04T17:09:42Z	project-removal	sync	547c3e7	bd83e9ebef86e3e3	The shared store initializes only when config.json is absent. Project removal tests and the Linux tool-and-removal flow through a migrated profile passed.	holds
+2026-12-04T17:10:58Z	preview-profile-upgrade	run	547c3e7	0b3efb5454c11a0a	exit 0, 1.3 s	holds
+2026-12-04T17:10:59Z	preview-profile-upgrade	sync	547c3e7	0b3efb5454c11a0a	The prior bundled CLI failed first-run adoption. The rebuilt CLI passed, including a fresh profile, concurrent writers, repeat starts and unchanged source data. The desktop adopted the normal Linux path in a WebView test and an isolated macOS profile on launch.	holds
+2026-12-04T17:10:59Z	macos-native-inputs	run	547c3e7	d0f1f1ac8ed3c96d	exit 0, 6.7 s	holds
+2026-12-04T17:11:06Z	macos-native-inputs	sync	547c3e7	d0f1f1ac8ed3c96d	The native QA bundle was rebuilt with the shared store initialization and passed the existing warm and cold Launch Services and status-item checks.	holds
+2026-12-04T17:12:04Z	preview-profile-upgrade	run	547c3e7	34c81e10ef9b3950	exit 0, 1.4 s	holds
+2026-12-04T17:12:05Z	preview-profile-upgrade	sync	547c3e7	34c81e10ef9b3950	Repeated the CLI upgrade regression after improving the desktop test diagnostics.	holds
+2026-12-04T17:12:43Z	linux-sway-tray	run	no-commit	7b6d25d4845c0780	exit 0, 7.4 s	holds
+2026-12-04T17:12:50Z	linux-sway-tray	sync	no-commit	7b6d25d4845c0780	Tested the rebuilt desktop after adding profile adoption to startup. Both Wayland paths still passed.	holds
