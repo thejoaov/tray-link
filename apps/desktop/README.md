@@ -49,18 +49,19 @@ macOS opens the popover when Finder reopens the running app or delivers a suppor
 
 The macOS distribution profile keeps the `dev.expo.traylink` bundle identifier and opens the existing `TrayLink/config.json` directly from the desktop and CLI. The native installer and Homebrew can keep using `Contents/Resources/tlink-arm64` and `Contents/Resources/tlink-x64`. Both paths delegate to the bundled universal command.
 
-Build the distribution bundle from `apps/desktop`.
+Build and verify the universal ZIP from the repository root.
 
 ```sh
-node build-cli.mjs universal-apple-darwin --installed-profile
-npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --target universal-apple-darwin --bundles app --config src-tauri/tauri.installed.conf.json
+bash apps/desktop/package-macos.sh artifacts
 ```
 
 Run `bash verify/macos-installed-bundle.sh "BUNDLE.app"` from the repository root to test the original bundle identity, both CLI paths and invocation through an external symlink. Use `TRAY_LINK_PREVIEW_CONFIG_DIR` for scratch data when testing the distribution bundle.
 
 The **Build (Manual)** workflow also accepts `build-macos-rust` and uploads this bundle as `Tray-Link-macOS-universal.zip` under the `macos-rust-distribution-candidate` artifact.
 
-For signed macOS updates, add `src-tauri/tauri.release.conf.json` and a config containing `plugins.updater.pubkey` to the distribution build. Make the matching private key available to the Tauri CLI through `TAURI_SIGNING_PRIVATE_KEY`. For a universal archive, generate the manifest with `node build-updater-manifest.mjs VERSION ARCHIVE.app.tar.gz RELEASE_ASSET_BASE_URL > latest.json`. The release needs the archive and its matching `latest.json`. The app checks the signed channel before enabling the Install Update button.
+For a signed updater package, pass the HTTPS release asset directory as the second argument to `package-macos.sh`. Set `TAURI_UPDATER_PUBLIC_KEY`, `TAURI_SIGNING_PRIVATE_KEY` and the optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the build environment. The output contains the universal ZIP, `Tray-Link-macOS-universal.app.tar.gz` and `latest.json`, with the same version and archive for both architectures. The default macOS bundle signature is ad hoc, as in the previous release workflow. The updater archive uses the separate updater signing key.
+
+The **Build and Release** workflow has a `release-macos-rust` option for a manual run. Set the repository variable `TRAY_LINK_MACOS_RUST_RELEASE` to `true` to keep using Rust in subsequent automated releases. Use a release tag matching the root package version. Configure the repository variable `TAURI_UPDATER_PUBLIC_KEY` and the corresponding private key in the GitHub Actions secrets. Rust releases use the universal ZIP at the existing Homebrew URL and include the signed update assets. Test builds in **Build (Manual)** continue to produce only the ZIP artifact.
 
 ## Linux and Windows packages
 

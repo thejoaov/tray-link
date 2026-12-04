@@ -1,0 +1,63 @@
+name: Build macOS Rust
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: ''
+      release-tag:
+        type: string
+        default: ''
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    permissions:
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust targets
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-apple-darwin --target x86_64-apple-darwin
+
+      - name: Build local candidate
+        if: inputs.release-tag == ''
+        run: bash apps/desktop/package-macos.sh artifacts
+
+      - name: Build signed update assets
+        if: inputs.release-tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release-tag }}
+          TAURI_UPDATER_PUBLIC_KEY: ${{ vars.TAURI_UPDATER_PUBLIC_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [[ "$RELEASE_TAG" != "v$version" && "$RELEASE_TAG" != "tray-link-v$version" ]]; then
+            echo 'The release tag must match the package version in the checked-out commit' >&2
+            exit 1
+          fi
+          bash apps/desktop/package-macos.sh artifacts "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.release-tag == '' && 'macos-rust-distribution-candidate' || 'macos-rust-release' }}
+          path: artifacts/
+          if-no-files-found: error

@@ -150,3 +150,5 @@ ts	id	event	commit	hash	note	result
 2026-12-04T17:41:10Z	signed-updates	sync	9977fea	1a3a8acccd3a5d40	Settings displays the running package version and still requires a signing key. The isolated unsigned-button mutation failed.	holds
 2026-12-04T17:41:10Z	desktop-links	run	9977fea	acd35efd488f4213	exit 0, 0.2 s	holds
 2026-12-04T17:41:11Z	desktop-links	sync	9977fea	acd35efd488f4213	The Tauri config reads the repository version. Origins and schemes are unchanged, and the isolated mutation dropping query parameters failed.	holds
+2026-12-04T17:52:20Z	macos-release-assets	add	2409bf1	c5db860951aa6b55	Selecting the Rust macOS release replaces the existing universal ZIP and requires its signed updater archive and manifest. Other platform assets are carried through.	unchecked
+2026-12-04T17:52:32Z	macos-release-assets	run	2409bf1	c5db860951aa6b55	exit 0, 0.1 s	holds

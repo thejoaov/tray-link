@@ -1,0 +1,8 @@
+FAIL The release asset whitelist drops both the universal updater archive and latest.json.
+
+Baseline run from the previous Prepare final release assets step, after adding
+the universal ZIP, signed archive and manifest as release inputs:
+
+Selected release assets:
+ - final-assets/Tray-Link-macOS-universal.zip
+FAIL the release whitelist dropped the updater archive and latest.json.

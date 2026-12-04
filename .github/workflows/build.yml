@@ -6,6 +6,11 @@ env:
 on:
   workflow_call:
     inputs:
+      ref:
+        description: "Source commit to build"
+        required: false
+        default: ""
+        type: string
       upload-artifacts:
         description: "Whether to upload build artifacts"
         required: false
@@ -77,6 +82,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Setup
         uses: ./tooling/github/setup
