@@ -290,3 +290,5 @@ ts	id	event	commit	hash	note	result
 2026-12-04T19:32:24Z	linux-installed-profile	sync	no-commit	c9dfdb83c8bf0efd	Installed WebKit interactions exercised editor choice and the project removal screen against the original profile.	holds
 2026-12-04T19:53:17Z	macos-release-assets	run	b08f001	c08116d9e1adc4df	exit 0, 0.2 s	holds
 2026-12-04T19:53:17Z	macos-release-assets	sync	b08f001	c08116d9e1adc4df	Validated staging and Actionlint after isolating signing credentials in the release job. The official Developer ID signed and verified a local universal ZIP and the notarization API accepted the Developer key.	holds
+2026-12-04T20:09:27Z	macos-release-assets	run	efa3d3d	24899b8ab1fa0964	exit 0, 0.1 s	holds
+2026-12-04T20:09:27Z	macos-release-assets	sync	efa3d3d	24899b8ab1fa0964	The signed macOS job now reads the release environment directly in Build and Release. Actionlint and the release asset fixture passed.	holds
