@@ -8,3 +8,4 @@ Selected release assets:
 FAIL the release whitelist dropped the updater archive and latest.json.
 
 FAIL the v2.3.0 Electron release asset selector returned null when only the universal macOS ZIP and signed updater files were staged.
+FAIL the prior macOS packager returned success with a missing updater signing key

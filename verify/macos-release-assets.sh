@@ -60,4 +60,19 @@ bash "$selector" "$desktop" "$scratch/unsigned-output" "$scratch/unsigned" 2.3.1
 cmp "$macos/$zip" "$scratch/unsigned-output/$legacy_zip"
 test ! -e "$scratch/unsigned-output/latest.json"
 test ! -e "$scratch/unsigned-output/$archive"
+for keys in public private; do
+  public_key=
+  private_key=
+  case "$keys" in
+    public) public_key=fixture ;;
+    private) private_key=fixture ;;
+  esac
+  if TAURI_UPDATER_PUBLIC_KEY="$public_key" TAURI_SIGNING_PRIVATE_KEY="$private_key" \
+    bash apps/desktop/package-macos.sh "$scratch/partial-key" https://example.test/release > "$scratch/signing.log" 2>&1; then
+    echo "FAIL the macOS packager accepted only the $keys key" >&2
+    exit 1
+  fi
+  grep -q 'Set both TAURI_UPDATER_PUBLIC_KEY and TAURI_SIGNING_PRIVATE_KEY' "$scratch/signing.log"
+  test ! -e "$scratch/partial-key"
+done
 echo 'PASS release staging preserves all installers, both macOS ZIP names and the matching signed updater when configured'

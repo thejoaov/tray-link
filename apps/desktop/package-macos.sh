@@ -6,17 +6,19 @@ if [[ $# -lt 1 || $# -gt 2 ]]; then
   exit 2
 fi
 
+asset_base=${2:-}
+if [[ -n "$asset_base" && ( -z "${TAURI_UPDATER_PUBLIC_KEY:-}" || -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ) ]]; then
+  echo 'Set both TAURI_UPDATER_PUBLIC_KEY and TAURI_SIGNING_PRIVATE_KEY for a release build' >&2
+  exit 1
+fi
 mkdir -p "$1"
 output=$(cd "$1" && pwd)
-asset_base=${2:-}
 cd "$(dirname "$0")"
 
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 config=(--config src-tauri/tauri.installed.conf.json)
 if [[ -n "$asset_base" ]]; then
-  : "${TAURI_UPDATER_PUBLIC_KEY:?Set the updater public key for a release build}"
-  : "${TAURI_SIGNING_PRIVATE_KEY:?Set the updater private key for a release build}"
   node -e '
     const pubkey = process.env.TAURI_UPDATER_PUBLIC_KEY.trim()
     if (!pubkey) throw new Error("The updater public key is empty")
