@@ -11,6 +11,8 @@ archive=Tray-Link-macOS-universal.app.tar.gz
 mkdir -p "$legacy/linux" "$rust"
 printf 'legacy macOS app\n' > "$legacy/$zip"
 printf 'legacy Linux app\n' > "$legacy/linux/tray-link.deb"
+printf 'Linux ARM64 app\n' > "$legacy/linux/tray-link-2.3.1-1.aarch64.rpm"
+printf 'Windows app\n' > "$legacy/Tray Link-2.3.1 Setup.exe"
 printf 'legacy Electron Mac app\n' > "$legacy/tray-link-darwin.zip"
 printf '{}\n' > "$legacy/latest.json"
 printf 'Rust macOS app\n' > "$rust/$zip"
@@ -28,6 +30,8 @@ for name in "$zip" "$archive" latest.json; do
   cmp "$rust/$name" "$scratch/rust-release/$name"
 done
 cmp "$legacy/linux/tray-link.deb" "$scratch/rust-release/tray-link.deb"
+cmp "$legacy/linux/tray-link-2.3.1-1.aarch64.rpm" "$scratch/rust-release/tray-link-2.3.1-1.aarch64.rpm"
+cmp "$legacy/Tray Link-2.3.1 Setup.exe" "$scratch/rust-release/Tray Link-2.3.1 Setup.exe"
 cmp "$legacy/tray-link-darwin.zip" "$scratch/rust-release/tray-link-darwin.zip"
 test ! -e "$scratch/rust-release/$archive.sig"
 

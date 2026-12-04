@@ -1,0 +1,10 @@
+{
+  "productName": "tray-link",
+  "bundle": {
+    "externalBin": [],
+    "linux": {
+      "deb": { "desktopTemplate": "linux-release.desktop" },
+      "rpm": { "desktopTemplate": "linux-release.desktop" }
+    }
+  }
+}

@@ -1,0 +1,106 @@
+name: Build Linux and Windows Rust
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  RUSTUP_TOOLCHAIN: 1.99.1
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: ''
+      linux:
+        type: boolean
+        default: false
+      windows:
+        type: boolean
+        default: false
+
+jobs:
+  linux:
+    if: inputs.linux
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            arch: x64
+            deb-arch: amd64
+            rpm-arch: x86_64
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-22.04-arm
+            arch: arm64
+            deb-arch: arm64
+            rpm-arch: aarch64
+            target: aarch64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev libssl-dev librsvg2-dev rpm
+
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+
+      - name: Build and validate Debian and RPM installers
+        env:
+          TARGET: ${{ matrix.target }}
+          DEB_ARCH: ${{ matrix.deb-arch }}
+          RPM_ARCH: ${{ matrix.rpm-arch }}
+        run: |
+          bash apps/desktop/package-desktop.sh artifacts "$TARGET"
+          version=$(node -p 'require("./package.json").version')
+          bash verify/linux-package.sh "artifacts/tray-link_${version}_${DEB_ARCH}.deb" --installed
+          rpm_file="artifacts/tray-link-${version}-1.${RPM_ARCH}.rpm"
+          test "$(rpm -qp --queryformat '%{NAME} %{ARCH}' "$rpm_file")" = "tray-link $RPM_ARCH"
+          rpm -qpl "$rpm_file" | grep -Fx /usr/share/applications/tray-link.desktop
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-rust-${{ matrix.arch }}-artifact
+          path: artifacts/
+          if-no-files-found: error
+
+  windows:
+    if: inputs.windows
+    runs-on: windows-2025
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
+
+      - name: Build the Windows installer
+        shell: bash
+        run: bash apps/desktop/package-desktop.sh artifacts x86_64-pc-windows-msvc
+
+      - name: Run the installer and bundled CLI
+        run: |
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          ./verify/windows-package.ps1 "artifacts/Tray Link-$version Setup.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-rust-x64-artifact
+          path: artifacts/
+          if-no-files-found: error

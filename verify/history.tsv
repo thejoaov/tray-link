@@ -152,3 +152,13 @@ ts	id	event	commit	hash	note	result
 2026-12-04T17:41:11Z	desktop-links	sync	9977fea	acd35efd488f4213	The Tauri config reads the repository version. Origins and schemes are unchanged, and the isolated mutation dropping query parameters failed.	holds
 2026-12-04T17:52:20Z	macos-release-assets	add	2409bf1	c5db860951aa6b55	Selecting the Rust macOS release replaces the existing universal ZIP and requires its signed updater archive and manifest. Other platform assets are carried through.	unchecked
 2026-12-04T17:52:32Z	macos-release-assets	run	2409bf1	c5db860951aa6b55	exit 0, 0.1 s	holds
+2026-12-04T18:04:49Z	desktop-links	run	dd20d65	db90101b3269b3d4	exit 0, 5.1 s	holds
+2026-12-04T18:04:54Z	desktop-links	sync	dd20d65	db90101b3269b3d4	Accept Linux’s installed desktop scheme alongside the existing tlink route. Origin restrictions and query preservation are unchanged.	holds
+2026-12-04T18:04:54Z	macos-release-assets	run	dd20d65	a86be63d293a10d8	exit 0, 0.1 s	holds
+2026-12-04T18:04:55Z	macos-release-assets	sync	dd20d65	a86be63d293a10d8	Linux and Windows join release staging through the existing artifact filter; macOS replacement and incomplete-updater rejection still pass.	holds
+2026-12-04T18:05:32Z	linux-release-package	add	dd20d65	36b3762b2aec8b3a	The Rust Debian distribution preserves the installed package name, binary path, desktop entry and both protocol handlers while the private CLI uses the existing configuration directory.	unchecked
+2026-12-04T18:05:33Z	windows-release-assets	add	dd20d65	061701b6c6fae46d	The Windows Setup executable keeps its published filename and contains the x64 tray-link and tlink programs.	unchecked
+2026-12-04T18:06:06Z	windows-release-assets	run	no-commit	061701b6c6fae46d	exit 0, 1.1 s	holds
+2026-12-04T18:06:59Z	linux-package-private-cli	run	no-commit	7eace3a94c332851	exit 0, 1 s	holds
+2026-12-04T18:07:01Z	linux-package-private-cli	sync	no-commit	7eace3a94c332851	Preview still keeps tlink private; the installed option verifies the existing package identity and profile side by side.	holds
+2026-12-04T18:11:43Z	linux-release-package	run	no-commit	36b3762b2aec8b3a	exit 0, 0.4 s	holds

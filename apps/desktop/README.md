@@ -83,6 +83,10 @@ npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --bundles nsis --
 
 Use the same target triple for the CLI and app when cross-building. Cross-building the Windows installer also needs a current NSIS SDK with `Win/RestartManager.nsh`. The cross-builder's installer should be exercised on Windows before distribution.
 
+Build distribution packages from the repository root with `bash apps/desktop/package-desktop.sh artifacts` on Linux or in Git Bash on Windows. These packages read the existing `TrayLink/config.json`. The Debian and RPM packages use the `tray-link` package name, `/usr/bin/tray-link`, and `tray-link.desktop`. The desktop entry registers both `tlink:` and `tray-link:` and displays **Tray Link**. The Windows NSIS installer keeps the published `Tray Link-VERSION Setup.exe` filename and installs `tray-link.exe` and `tlink.exe`. It uses its own installer records. Upgrading an existing Squirrel installation still needs interactive validation.
+
+In **Build (Manual)**, `build-linux-rust` builds AMD64 and ARM64 Debian and RPM artifacts. `build-windows-rust` builds the x64 installer and runs it on a Windows runner to test the installed CLI. In **Build and Release**, `release-linux-rust` and `release-windows-rust` select the corresponding Rust artifacts for a manual release. The repository variables `TRAY_LINK_LINUX_RUST_RELEASE` and `TRAY_LINK_WINDOWS_RUST_RELEASE` control selection for automated releases. Run `bash verify/linux-package.sh PACKAGE.deb --installed` to check the Linux package and exercise the CLI in a disposable profile.
+
 ## Compare against Electron
 
 `bash verify/tray-position.sh` runs from the repository root with Node.js, npm and Rust 1.97 or newer. It records the Electron geometry cases and runs the Rust Anything gate against the Rust function used by the preview. The temporary bindings are generated under `.100x/`.

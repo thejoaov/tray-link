@@ -54,7 +54,9 @@ pub fn has_link(args: &[String]) -> bool {
 }
 
 fn handles_scheme(scheme: &str) -> bool {
-    scheme == SCHEME || (cfg!(target_os = "macos") && scheme == "expomenubar")
+    scheme == SCHEME
+        || (cfg!(target_os = "linux") && scheme == "tray-link")
+        || (cfg!(target_os = "macos") && scheme == "expomenubar")
 }
 
 fn deliver(app: &AppHandle, url: Url) {
@@ -183,9 +185,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn keeps_the_native_macos_scheme_available() {
+    fn keeps_native_package_schemes_available() {
         let for_args = |url: &str| has_link(&["tray-link-desktop".into(), url.into()]);
         assert!(for_args("tlink://exp.host/demo"));
+        assert_eq!(
+            for_args("tray-link://exp.host/demo"),
+            cfg!(target_os = "linux")
+        );
         assert_eq!(
             for_args("expomenubar://exp.host/demo"),
             cfg!(target_os = "macos")

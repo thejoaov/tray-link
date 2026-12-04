@@ -8,6 +8,14 @@ on:
         description: "Use the Rust bundle for the macOS universal ZIP and signed updater"
         type: boolean
         default: false
+      release-linux-rust:
+        description: "Use the Rust Debian and RPM packages"
+        type: boolean
+        default: false
+      release-windows-rust:
+        description: "Use the Rust NSIS installer"
+        type: boolean
+        default: false
   workflow_run:
     workflows: ["Version"]
     types: [completed]
@@ -26,6 +34,8 @@ jobs:
       tag: ${{ steps.release.outputs.tag }}
       commit: ${{ steps.release.outputs.commit }}
       macos-rust: ${{ steps.release.outputs.macos-rust }}
+      linux-rust: ${{ steps.release.outputs.linux-rust }}
+      windows-rust: ${{ steps.release.outputs.windows-rust }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,6 +45,8 @@ jobs:
         id: release
         env:
           MACOS_RUST_RELEASE: ${{ inputs.release-macos-rust || vars.TRAY_LINK_MACOS_RUST_RELEASE == 'true' }}
+          LINUX_RUST_RELEASE: ${{ inputs.release-linux-rust || vars.TRAY_LINK_LINUX_RUST_RELEASE == 'true' }}
+          WINDOWS_RUST_RELEASE: ${{ inputs.release-windows-rust || vars.TRAY_LINK_WINDOWS_RUST_RELEASE == 'true' }}
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             tag=$GITHUB_REF_NAME
@@ -46,7 +58,8 @@ jobs:
           fi
           commit=$(git rev-parse --verify "refs/tags/${tag}^{commit}")
           printf 'tag=%s\ncommit=%s\n' "$tag" "$commit" >> "$GITHUB_OUTPUT"
-          printf 'macos-rust=%s\n' "$MACOS_RUST_RELEASE" >> "$GITHUB_OUTPUT"
+          printf 'macos-rust=%s\nlinux-rust=%s\nwindows-rust=%s\n' \
+            "$MACOS_RUST_RELEASE" "$LINUX_RUST_RELEASE" "$WINDOWS_RUST_RELEASE" >> "$GITHUB_OUTPUT"
 
   build:
     needs: resolve-release
@@ -54,6 +67,8 @@ jobs:
     with:
       ref: ${{ needs.resolve-release.outputs.commit }}
       build-macos-native: ${{ needs.resolve-release.outputs.macos-rust != 'true' }}
+      build-linux: ${{ needs.resolve-release.outputs.linux-rust != 'true' }}
+      build-windows: ${{ needs.resolve-release.outputs.windows-rust != 'true' }}
     secrets: inherit
 
   build-macos-rust:
@@ -67,6 +82,15 @@ jobs:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
+  build-desktop-rust:
+    if: needs.resolve-release.outputs.linux-rust == 'true' || needs.resolve-release.outputs.windows-rust == 'true'
+    needs: resolve-release
+    uses: ./.github/workflows/build-desktop-rust.yml
+    with:
+      ref: ${{ needs.resolve-release.outputs.commit }}
+      linux: ${{ needs.resolve-release.outputs.linux-rust == 'true' }}
+      windows: ${{ needs.resolve-release.outputs.windows-rust == 'true' }}
+
   create-release:
     name: Create GitHub release
     runs-on: ubuntu-latest
@@ -74,9 +98,12 @@ jobs:
       - resolve-release
       - build
       - build-macos-rust
+      - build-desktop-rust
     if: >-
       !cancelled() && needs.resolve-release.result == 'success' && needs.build.result == 'success' &&
-      (needs.build-macos-rust.result == 'success' || needs.resolve-release.outputs.macos-rust != 'true')
+      (needs.build-macos-rust.result == 'success' || needs.resolve-release.outputs.macos-rust != 'true') &&
+      (needs.build-desktop-rust.result == 'success' ||
+      (needs.resolve-release.outputs.linux-rust != 'true' && needs.resolve-release.outputs.windows-rust != 'true'))
     permissions:
       contents: write
     env:

@@ -31,6 +31,14 @@ on:
         required: false
         default: false
         type: boolean
+      build-linux-rust:
+        description: "Build the Linux Rust distribution candidates"
+        default: false
+        type: boolean
+      build-windows-rust:
+        description: "Build and smoke-test the Windows Rust installer"
+        default: false
+        type: boolean
 
 jobs:
   build:
@@ -45,3 +53,10 @@ jobs:
   build-macos-rust:
     if: inputs.build-macos-rust
     uses: ./.github/workflows/build-macos-rust.yml
+
+  build-desktop-rust:
+    if: inputs.build-linux-rust || inputs.build-windows-rust
+    uses: ./.github/workflows/build-desktop-rust.yml
+    with:
+      linux: ${{ inputs.build-linux-rust }}
+      windows: ${{ inputs.build-windows-rust }}
