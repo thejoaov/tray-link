@@ -426,3 +426,5 @@ ts	id	event	commit	hash	note	result
 2026-12-06T05:12:19Z	signed-updates	sync	2dd249b	cc62679888669558	Rechecked after 2dd249b. Editing is available with global defaults unset and modal errors are localized; existing settings and updater checks pass.	holds
 2026-12-06T05:12:19Z	desktop-release-version	run	2dd249b	dee20d89d6ae334a	exit 0, 0.2 s	holds
 2026-12-06T05:12:19Z	desktop-release-version	sync	2dd249b	dee20d89d6ae334a	Rechecked after 2dd249b. Editing is available with global defaults unset and modal errors are localized; existing settings and updater checks pass.	holds
+2026-12-06T05:19:42Z	desktop-tool-forms	run	ce7df73	4f3298e71fda32bb	exit 0, 3.4 s	holds
+2026-12-06T05:19:45Z	desktop-tool-forms	sync	ce7df73	4f3298e71fda32bb	Rechecked validation, locale rendering and save behavior after the final dialog spacing and copy adjustments.	holds
