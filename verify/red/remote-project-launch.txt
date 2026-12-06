@@ -1,0 +1,3 @@
+Seeded defect in a scratch copy: remove host and distribution validation.
+FAIL remote::tests::remote_arguments_preserve_paths_and_reject_option_like_targets
+assertion failed: Destination::new("ssh", target, path).is_err()
