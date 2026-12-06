@@ -3,3 +3,9 @@ name = "tray-launcher"
 version = "2.3.0"
 edition = "2024"
 publish = false
+
+[target.'cfg(windows)'.dependencies]
+base64 = "0.22"
+
+[dev-dependencies]
+base64 = "0.22"

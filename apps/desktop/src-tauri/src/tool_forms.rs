@@ -1,12 +1,14 @@
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use maud::{Markup, html};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tray_core::storage::Store;
+use tray_core::tools::custom_tool;
 
 use crate::local_views::{self, PREFERENCES, text};
 
@@ -23,6 +25,15 @@ pub enum ToolKind {
 
 impl ToolKind {
     pub fn from_window(label: &str) -> Option<Self> {
+        let label = match label.split_once("-edit-") {
+            Some((kind, suffix))
+                if suffix.len() == 16 && u64::from_str_radix(suffix, 16).is_ok() =>
+            {
+                kind
+            }
+            Some(_) => return None,
+            None => label,
+        };
         match label {
             "custom-editor" => Some(Self::Editor),
             "custom-terminal" => Some(Self::Terminal),
@@ -38,7 +49,6 @@ impl ToolKind {
                 title: "addCustomEditor",
                 heading: "customEditor",
                 save: "saveCustomEditor",
-                invalid: "invalidEditor",
                 examples: ["Cursor", "cursor", "cursor", "/Applications/Cursor.app"],
             },
             Self::Terminal => FormFields {
@@ -46,7 +56,6 @@ impl ToolKind {
                 title: "addCustomTerminal",
                 heading: "customTerminal",
                 save: "saveCustomTerminal",
-                invalid: "invalidTerminal",
                 examples: ["Warp", "warp", "open -a Warp", "/Applications/Warp.app"],
             },
             Self::Ai => FormFields {
@@ -54,7 +63,6 @@ impl ToolKind {
                 title: "addCustomAiTool",
                 heading: "customAiTool",
                 save: "saveCustomAiTool",
-                invalid: "invalidAiTool",
                 examples: [
                     "Claude Code",
                     "claude",
@@ -64,6 +72,22 @@ impl ToolKind {
             },
         }
     }
+
+    fn preference(self) -> &'static str {
+        match self {
+            Self::Editor => "defaultEditor",
+            Self::Terminal => "defaultTerminal",
+            Self::Ai => "defaultAiTool",
+        }
+    }
+
+    fn recent_kind(self) -> &'static str {
+        match self {
+            Self::Editor => "editor",
+            Self::Terminal => "terminal",
+            Self::Ai => "aiTool",
+        }
+    }
 }
 
 struct FormFields {
@@ -71,21 +95,46 @@ struct FormFields {
     title: &'static str,
     heading: &'static str,
     save: &'static str,
-    invalid: &'static str,
     examples: [&'static str; 4],
 }
 
-pub fn open(app: &AppHandle, kind: ToolKind) -> Result<(), String> {
-    let label = match kind {
+fn window_label(kind: ToolKind, command: Option<&str>) -> String {
+    let base = match kind {
         ToolKind::Editor => "custom-editor",
         ToolKind::Terminal => "custom-terminal",
         ToolKind::Ai => "custom-ai-tool",
     };
-    let locale = current_locale(&app.state::<Store>());
-    let title = text(locale, kind.fields().title);
-    local_views::open(app, label, title, (420.0, 470.0), render(kind, locale))?
-        .set_focus()
-        .map_err(|error| error.to_string())
+    if let Some(command) = command {
+        let mut hasher = DefaultHasher::new();
+        command.hash(&mut hasher);
+        format!("{base}-edit-{:016x}", hasher.finish())
+    } else {
+        base.to_owned()
+    }
+}
+
+pub fn open(app: &AppHandle, kind: ToolKind, command: Option<&str>) -> Result<(), String> {
+    let label = window_label(kind, command);
+    let config = app.state::<Store>().read()?;
+    let prefs = config.get(PREFERENCES);
+    let locale = local_views::locale(prefs);
+    let existing = command
+        .map(|command| {
+            prefs
+                .and_then(|prefs| custom_tool(&prefs[kind.fields().key], command))
+                .ok_or_else(|| text(locale, "customToolUnavailable").to_owned())
+        })
+        .transpose()?;
+    let title = tool_form_title(kind, locale, existing);
+    local_views::open(
+        app,
+        &label,
+        &title,
+        (480.0, 516.0),
+        render(kind, locale, existing),
+    )?
+    .set_focus()
+    .map_err(|error| error.to_string())
 }
 
 fn current_locale(store: &Store) -> &'static str {
@@ -93,28 +142,56 @@ fn current_locale(store: &Store) -> &'static str {
     local_views::locale(preferences.as_ref().and_then(|data| data.get(PREFERENCES)))
 }
 
-fn render(kind: ToolKind, locale: &str) -> Markup {
+fn tool_form_title(kind: ToolKind, locale: &str, existing: Option<&Value>) -> String {
+    if let Some(name) = existing.and_then(|entry| entry["name"].as_str()) {
+        format!("{} · {name}", text(locale, "editCustomTool"))
+    } else {
+        text(locale, kind.fields().title).into()
+    }
+}
+
+fn render(kind: ToolKind, locale: &str, existing: Option<&Value>) -> Markup {
     let fields = kind.fields();
+    let value = |name: &str| {
+        existing
+            .and_then(|entry| entry[name].as_str())
+            .unwrap_or_default()
+    };
+    let icon_placeholder = if value("iconPath").is_empty() {
+        fields.examples[3]
+    } else {
+        text(locale, "keepCustomToolIcon")
+    };
     let content = html! {
     form id="custom-tool" novalidate {
         h1 { (text(locale, fields.heading)) }
+        @if let Some(entry) = existing {
+            input type="hidden" name="originalCommand" value=(entry["command"].as_str().unwrap_or_default());
+        }
         @for ((name, label), example) in [
             ("name", "name"),
             ("binary", "binary"),
             ("command", "openCommandTemplate"),
-            ("iconSource", "appIconSource"),
-        ].into_iter().zip(fields.examples) {
+        ].into_iter().zip(&fields.examples[..3]) {
             label for=(name) { (text(locale, label)) }
-            input id=(name) name=(name) type="text" placeholder=(example) autocomplete="off" spellcheck="false";
+            input id=(name) name=(name) type="text" value=(value(name)) placeholder=(example) autocomplete="off" spellcheck="false";
         }
-        button id="choose-icon" type="button" { (text(locale, "chooseAppIcon")) }
-        button id="save-tool" type="submit" { (text(locale, fields.save)) }
+        label for="flags" { (text(locale, "toolFlags")) }
+        input id="flags" name="flags" type="text" value=(value("flags"))
+            placeholder="--mode=desktop --log-level all" aria-describedby="tool-flags-hint" autocomplete="off" spellcheck="false";
+        p id="tool-flags-hint" { (text(locale, "toolFlagsHint")) }
+        label for="iconSource" { (text(locale, "appIconSource")) }
+        input id="iconSource" name="iconSource" type="text" placeholder=(icon_placeholder) autocomplete="off" spellcheck="false";
         p id="tool-form-error" role="alert" hidden {}
+        div class="tool-form-actions" {
+            button id="choose-icon" type="button" { (text(locale, "chooseAppIcon")) }
+            button id="save-tool" type="submit" { (text(locale, fields.save)) }
+        }
     }
     };
     local_views::document(
         locale,
-        text(locale, fields.title),
+        &tool_form_title(kind, locale, existing),
         "./tool-form.css",
         "./tool-form.js",
         content,
@@ -128,26 +205,33 @@ pub struct ToolDraft {
     binary: String,
     command: String,
     icon_source: String,
+    #[serde(default)]
+    flags: String,
+    original_command: Option<String>,
 }
 
 #[derive(Debug)]
 enum SaveError {
     Missing(&'static str),
     InvalidIcon,
+    InvalidFlags,
     Storage(String),
 }
 
 fn save(store: &Store, kind: ToolKind, draft: ToolDraft, id: &str) -> Result<(), SaveError> {
     for (value, error) in [
-        (&draft.name, "Name is required"),
-        (&draft.binary, "Binary is required"),
-        (&draft.command, "Command is required"),
+        (&draft.name, "customToolNameRequired"),
+        (&draft.binary, "customToolBinaryRequired"),
+        (&draft.command, "customToolCommandRequired"),
     ] {
-        if value.is_empty() {
+        if value.trim().is_empty() {
             return Err(SaveError::Missing(error));
         }
     }
     let icon_source = draft.icon_source.trim();
+    if tray_launcher::parse_flags(&draft.flags).is_none() {
+        return Err(SaveError::InvalidFlags);
+    }
     let icon = if icon_source.is_empty() {
         None
     } else {
@@ -165,13 +249,58 @@ fn save(store: &Store, kind: ToolKind, draft: ToolDraft, id: &str) -> Result<(),
                 .or_insert_with(|| json!([]))
                 .as_array_mut()
                 .ok_or("Invalid custom tools list")?;
-            list.push(json!({
-                "id": id,
+            if draft.original_command.as_deref() != Some(draft.command.as_str())
+                && list.iter().any(|entry| entry["command"] == draft.command)
+            {
+                return Err("duplicateCustomToolCommand".into());
+            }
+            let record = json!({
                 "name": draft.name,
                 "binary": draft.binary,
                 "command": draft.command,
-                "iconPath": icon,
-            }));
+                "flags": draft.flags,
+            });
+            if let Some(original) = &draft.original_command {
+                let saved = list
+                    .iter_mut()
+                    .rev()
+                    .find(|entry| entry["command"].as_str() == Some(original.as_str()))
+                    .and_then(Value::as_object_mut)
+                    .ok_or("customToolUnavailable")?;
+                saved.extend(record.as_object().unwrap().clone());
+                if let Some(icon) = icon {
+                    saved.insert("iconPath".into(), json!(icon));
+                }
+                if *original != draft.command {
+                    let preference = kind.preference();
+                    if preferences.get(preference).and_then(Value::as_str)
+                        == Some(original.as_str())
+                    {
+                        preferences.insert(preference.into(), json!(draft.command));
+                    }
+                    for project in data
+                        .get_mut("projects")
+                        .and_then(Value::as_array_mut)
+                        .into_iter()
+                        .flatten()
+                    {
+                        if project[preference].as_str() == Some(original.as_str()) {
+                            project[preference] = json!(draft.command);
+                        }
+                        if let Some(recent) = project.get_mut("lastOpenedTool")
+                            && recent["type"] == kind.recent_kind()
+                            && recent["command"].as_str() == Some(original.as_str())
+                        {
+                            recent["command"] = json!(draft.command);
+                        }
+                    }
+                }
+            } else {
+                let mut record = record;
+                record["id"] = json!(id);
+                record["iconPath"] = json!(icon);
+                list.push(record);
+            }
             Ok(())
         })
         .map_err(SaveError::Storage)
@@ -199,18 +328,17 @@ pub async fn save_custom_tool(webview: WebviewWindow, draft: ToolDraft) -> Resul
         .map_err(|error| error.to_string())?;
     if let Err(error) = save(&store, kind, draft, &now.as_millis().to_string()) {
         let locale = current_locale(&store);
-        let message = match error {
-            SaveError::Missing(field) => field.to_owned(),
+        return Err(match error {
+            SaveError::Missing(field) => text(locale, field).to_owned(),
             SaveError::InvalidIcon => text(locale, "invalidAppIcon").to_owned(),
-            SaveError::Storage(error) => error,
-        };
-        webview
-            .dialog()
-            .message(message)
-            .title(text(locale, kind.fields().invalid))
-            .parent(&webview)
-            .blocking_show();
-        return Ok(());
+            SaveError::InvalidFlags => text(locale, "invalidToolFlags").to_owned(),
+            SaveError::Storage(error) => match error.as_str() {
+                "duplicateCustomToolCommand" | "customToolUnavailable" => {
+                    text(locale, &error).to_owned()
+                }
+                _ => error,
+            },
+        });
     }
 
     if let Err(error) = app.emit("preferencesChanged", ()) {
@@ -234,6 +362,8 @@ mod tests {
             binary: "example-cli".into(),
             command: "example-cli --new".into(),
             icon_source: icon_source.into(),
+            flags: r#"--mode=desktop --log-level all --completions="fish""#.into(),
+            original_command: None,
         }
     }
 
@@ -264,6 +394,13 @@ mod tests {
         assert_eq!(prefs["customEditors"][1]["name"], "Example editor");
         assert_eq!(prefs["customTerminals"][0]["name"], "Example terminal");
         assert_eq!(prefs["customAiTools"][0]["name"], "Example AI");
+        for (key, index) in [
+            ("customEditors", 1),
+            ("customTerminals", 0),
+            ("customAiTools", 0),
+        ] {
+            assert_eq!(prefs[key][index]["flags"], draft("", "").flags);
+        }
         assert_eq!(prefs["customAiTools"][0]["iconPath"], Value::Null);
     }
 
@@ -276,7 +413,7 @@ mod tests {
         let missing = save(&store, ToolKind::Editor, draft("", ""), "1");
         assert!(matches!(
             missing,
-            Err(SaveError::Missing("Name is required"))
+            Err(SaveError::Missing("customToolNameRequired"))
         ));
         let icon = save(
             &store,
@@ -310,8 +447,96 @@ mod tests {
     }
 
     #[test]
+    fn editing_flags_preserves_the_tool_and_existing_selections() {
+        let directory = tempfile::tempdir().unwrap();
+        let store = Store::new(directory.path().join("config.json"));
+        store
+            .update(|data| {
+                data.insert(
+                    PREFERENCES.into(),
+                    json!({
+                        "defaultAiTool": "example-cli --new",
+                        "customAiTools": [{
+                            "id": "existing", "name": "Example AI", "binary": "example-cli",
+                            "command": "example-cli --new", "iconPath": "existing.png",
+                        }],
+                    }),
+                );
+                data.insert(
+                    "projects".into(),
+                    json!([
+                        {"id": "a", "defaultAiTool": "example-cli --new",
+                         "lastOpenedTool": {"type": "aiTool", "command": "example-cli --new"}},
+                        {"id": "b"},
+                    ]),
+                );
+            })
+            .unwrap();
+        let mut edit = draft("Example AI", "");
+        edit.original_command = Some("example-cli --new".into());
+        edit.flags = "--name \"two words\"".into();
+        edit.command = "example-cli".into();
+        save(&store, ToolKind::Ai, edit, "unused").unwrap();
+        let data = store.read().unwrap();
+        let prefs = &data[PREFERENCES];
+        assert_eq!(prefs["customAiTools"].as_array().unwrap().len(), 1);
+        assert_eq!(prefs["customAiTools"][0]["id"], "existing");
+        assert_eq!(prefs["customAiTools"][0]["iconPath"], "existing.png");
+        assert_eq!(prefs["customAiTools"][0]["flags"], "--name \"two words\"");
+        assert_eq!(prefs["defaultAiTool"], "example-cli");
+        assert_eq!(data["projects"][0]["defaultAiTool"], "example-cli");
+        assert_eq!(
+            data["projects"][0]["lastOpenedTool"]["command"],
+            "example-cli"
+        );
+        assert_eq!(data["projects"][1], json!({"id": "b"}));
+    }
+
+    #[test]
+    fn invalid_flags_do_not_write_preferences() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("config.json");
+        let store = Store::new(path.clone());
+        let mut draft = draft("Editor", "");
+        draft.flags = r#"--name "unfinished"#.into();
+        assert!(matches!(
+            save(&store, ToolKind::Editor, draft, "1"),
+            Err(SaveError::InvalidFlags),
+        ));
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn distinguishes_edit_windows_and_rejects_duplicate_commands() {
+        let add = window_label(ToolKind::Editor, None);
+        let first = window_label(ToolKind::Editor, Some("one"));
+        let second = window_label(ToolKind::Editor, Some("two"));
+        assert_ne!(add, first);
+        assert_ne!(first, second);
+        assert!(matches!(
+            ToolKind::from_window(&second),
+            Some(ToolKind::Editor)
+        ));
+
+        let directory = tempfile::tempdir().unwrap();
+        let store = Store::new(directory.path().join("config.json"));
+        save(&store, ToolKind::Editor, draft("First", ""), "first").unwrap();
+        let mut second = draft("Second", "");
+        second.command = "another-command".into();
+        save(&store, ToolKind::Editor, second, "second").unwrap();
+        let mut edit = draft("Changed", "");
+        edit.original_command = Some("another-command".into());
+        let before = store.read().unwrap();
+        assert!(matches!(
+            save(&store, ToolKind::Editor, edit, "unused"),
+            Err(SaveError::Storage(error)) if error == "duplicateCustomToolCommand",
+        ));
+        assert_eq!(store.read().unwrap(), before);
+    }
+
+    #[test]
     fn renders_shared_translations_without_loading_the_react_bundle() {
-        let page = render(ToolKind::Ai, "es").into_string();
+        let page = render(ToolKind::Ai, "es", None).into_string();
         assert!(page.contains("Herramienta de IA personalizada"));
         assert!(page.contains("Guardar herramienta de IA personalizada"));
         assert!(page.contains("placeholder=\"Claude Code\""));

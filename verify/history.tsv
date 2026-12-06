@@ -381,3 +381,52 @@ ts	id	event	commit	hash	note	result
 2026-12-06T03:24:02Z	linux-popover-appearance	sync	366884b	c45c47630740c0e2	Rechecked 366884b: two nonoverlapping glyphs replace the masked overlay. Native WebKit confirmed light and dark palette, focus and keyboard search.	holds
 2026-12-06T03:24:02Z	project-menu-recovery	run	366884b	4f678294cfcca67d	exit 0, 8.1 s	holds
 2026-12-06T03:24:10Z	project-menu-recovery	sync	366884b	4f678294cfcca67d	Rechecked 366884b: the toolbar icon change leaves project row actions intact. Native WebKit confirmed project action recovery and the installed CLI profile.	holds
+2026-12-06T04:32:44Z	cli-projects	run	cf3f005	00bd6dff96c09279	exit 1, 3.9 s	broken
+2026-12-06T04:34:22Z	cli-projects	run	cf3f005	cb4df16b3f52cd6e	exit 0, 3.1 s	holds
+2026-12-06T04:36:09Z	cli-projects	sync	cd29d6f	cb4df16b3f52cd6e	26 recorded legacy cases pass after checking and projecting the intentional T3 Code row. Named custom tools still use the same stored command and flags apply only at launch.	holds
+2026-12-06T04:36:09Z	remote-project-launch	amend	cd29d6f	14a7ab5a5bcaafe1	was {"property":"SSH and WSL destinations reject option-like hosts and preserve paths as launch arguments or editor URIs.","covers":"crates/tray-launcher/src/remote.rs,apps/desktop/web/remote-project.js,apps/desktop/src-tauri/src/remote_projects.rs","command":"node --check apps/desktop/web/remote-project.js && { f=$(mktemp); trap \"rm -f \\\"$f\\\"\" EXIT; rustc --edition 2024 --test crates/tray-launcher/src/lib.rs -o \"$f\" && \"$f\"; }","level":"sampled"} evidence: The launcher now links shlex for custom flags. Cargo runs the same existing SSH and WSL argument fixtures with the new dependency.	unchecked
+2026-12-06T04:36:09Z	desktop-tool-forms	run	cd29d6f	eace3fa3bfdb9f6e	exit 0, 12.7 s	holds
+2026-12-06T04:36:22Z	desktop-tool-forms	sync	cd29d6f	eace3fa3bfdb9f6e	Rechecked the custom-tool changes and their indirect coverage with the existing tests on Rust 1.99.1.	holds
+2026-12-06T04:36:22Z	desktop-settings	run	cd29d6f	2f0a312cbac0251b	exit 0, 0.2 s	holds
+2026-12-06T04:36:22Z	desktop-settings	sync	cd29d6f	2f0a312cbac0251b	Rechecked the custom-tool changes and their indirect coverage with the existing tests on Rust 1.99.1.	holds
+2026-12-06T04:36:22Z	signed-updates	run	cd29d6f	741502e217aa8f98	exit 0, 0.2 s	holds
+2026-12-06T04:36:23Z	signed-updates	sync	cd29d6f	741502e217aa8f98	Rechecked the custom-tool changes and their indirect coverage with the existing tests on Rust 1.99.1.	holds
+2026-12-06T04:36:23Z	desktop-release-version	run	cd29d6f	047058d8f0856eb7	exit 0, 0.2 s	holds
+2026-12-06T04:36:23Z	desktop-release-version	sync	cd29d6f	047058d8f0856eb7	Rechecked the custom-tool changes and their indirect coverage with the existing tests on Rust 1.99.1.	holds
+2026-12-06T04:36:23Z	library-restore	run	cd29d6f	b855b97e422b0929	exit 0, 0.2 s	holds
+2026-12-06T04:36:23Z	library-restore	sync	cd29d6f	b855b97e422b0929	Rechecked the custom-tool changes and their indirect coverage with the existing tests on Rust 1.99.1.	holds
+2026-12-06T04:36:23Z	remote-project-launch	run	cd29d6f	14a7ab5a5bcaafe1	exit 0, 1.3 s	holds
+2026-12-06T04:36:25Z	remote-project-launch	sync	cd29d6f	14a7ab5a5bcaafe1	Rechecked the custom-tool changes and their indirect coverage with the existing tests on Rust 1.99.1.	holds
+2026-12-06T04:43:44Z	custom-tool-flags	add	cd29d6f	1409b9e8bc0478a1	Custom tool flags group quoted values, preserve literal shell characters, and reject incomplete quotes before launch.	unchecked
+2026-12-06T04:43:45Z	custom-tool-flags	run	cd29d6f	1409b9e8bc0478a1	exit 0, 0.2 s	holds
+2026-12-06T04:45:03Z	custom-tool-flags	run	cd29d6f	1409b9e8bc0478a1	exit 0, 0.1 s	holds
+2026-12-06T04:49:30Z	cli-projects	run	c7ae1d4	e8390722fe72a74e	exit 0, 4 s	holds
+2026-12-06T04:49:34Z	cli-projects	sync	c7ae1d4	e8390722fe72a74e	Rechecked c7ae1d4: Windows transport shape, literal flag parsing, tool edit identity and CLI discovery.	holds
+2026-12-06T04:49:34Z	desktop-tool-forms	run	c7ae1d4	9cec42ee62124986	exit 0, 19.9 s	holds
+2026-12-06T04:49:54Z	desktop-tool-forms	sync	c7ae1d4	9cec42ee62124986	Rechecked c7ae1d4: Windows transport shape, literal flag parsing, tool edit identity and CLI discovery.	holds
+2026-12-06T04:49:54Z	remote-project-launch	run	c7ae1d4	14a7ab5a5bcaafe1	exit 0, 0.4 s	holds
+2026-12-06T04:49:55Z	remote-project-launch	sync	c7ae1d4	14a7ab5a5bcaafe1	Rechecked c7ae1d4: Windows transport shape, literal flag parsing, tool edit identity and CLI discovery.	holds
+2026-12-06T04:49:55Z	custom-tool-flags	run	c7ae1d4	3b7e30668e2bcdf8	exit 0, 0.1 s	holds
+2026-12-06T04:49:55Z	custom-tool-flags	sync	c7ae1d4	3b7e30668e2bcdf8	Rechecked c7ae1d4: Windows transport shape, literal flag parsing, tool edit identity and CLI discovery.	holds
+2026-12-06T04:59:39Z	cli-projects	run	e87a981	e97a20f7d1e0d7b4	exit 0, 5.1 s	holds
+2026-12-06T04:59:44Z	cli-projects	sync	e87a981	e97a20f7d1e0d7b4	Revalidated on e87a981 with custom slug precedence and Windows-style quote/backslash edge cases.	holds
+2026-12-06T04:59:44Z	custom-tool-flags	run	e87a981	09ab4fb22e3df2a5	exit 0, 0.2 s	holds
+2026-12-06T04:59:44Z	custom-tool-flags	sync	e87a981	09ab4fb22e3df2a5	Revalidated on e87a981 with custom slug precedence and Windows-style quote/backslash edge cases.	holds
+2026-12-06T04:59:45Z	remote-project-launch	run	e87a981	14a7ab5a5bcaafe1	exit 0, 0.3 s	holds
+2026-12-06T04:59:45Z	remote-project-launch	sync	e87a981	14a7ab5a5bcaafe1	Revalidated on e87a981 with custom slug precedence and Windows-style quote/backslash edge cases.	holds
+2026-12-06T05:01:19Z	linux-installed-profile	run	e87a981	b972af3667aef815	exit 0, 7.5 s	holds
+2026-12-06T05:01:27Z	linux-installed-profile	sync	e87a981	b972af3667aef815	Ran the unchanged regression script against the distribution-mode desktop and CLI on Debian 12 ARM64 with a real GTK WebView in an isolated Lima VM.	holds
+2026-12-06T05:01:27Z	project-menu-recovery	run	e87a981	909ff3450be5962c	exit 0, 6.9 s	holds
+2026-12-06T05:01:34Z	project-menu-recovery	sync	e87a981	909ff3450be5962c	Ran the unchanged regression script against the distribution-mode desktop and CLI on Debian 12 ARM64 with a real GTK WebView in an isolated Lima VM.	holds
+2026-12-06T05:12:02Z	desktop-tool-forms	run	2dd249b	420c8cb666dc2b87	exit 0, 15.5 s	holds
+2026-12-06T05:12:18Z	desktop-tool-forms	sync	2dd249b	420c8cb666dc2b87	Rechecked after 2dd249b. Editing is available with global defaults unset and modal errors are localized; existing settings and updater checks pass.	holds
+2026-12-06T05:12:18Z	desktop-settings	run	2dd249b	e0263b76783a22c8	exit 0, 0.6 s	holds
+2026-12-06T05:12:19Z	desktop-settings	sync	2dd249b	e0263b76783a22c8	Rechecked after 2dd249b. Editing is available with global defaults unset and modal errors are localized; existing settings and updater checks pass.	holds
+2026-12-06T05:12:19Z	signed-updates	run	2dd249b	cc62679888669558	exit 0, 0.3 s	holds
+2026-12-06T05:12:19Z	signed-updates	sync	2dd249b	cc62679888669558	Rechecked after 2dd249b. Editing is available with global defaults unset and modal errors are localized; existing settings and updater checks pass.	holds
+2026-12-06T05:12:19Z	desktop-release-version	run	2dd249b	dee20d89d6ae334a	exit 0, 0.2 s	holds
+2026-12-06T05:12:19Z	desktop-release-version	sync	2dd249b	dee20d89d6ae334a	Rechecked after 2dd249b. Editing is available with global defaults unset and modal errors are localized; existing settings and updater checks pass.	holds
+2026-12-06T05:19:42Z	desktop-tool-forms	run	ce7df73	4f3298e71fda32bb	exit 0, 3.4 s	holds
+2026-12-06T05:19:45Z	desktop-tool-forms	sync	ce7df73	4f3298e71fda32bb	Rechecked validation, locale rendering and save behavior after the final dialog spacing and copy adjustments.	holds
+2026-12-06T05:22:17Z	desktop-settings	run	b266965	49e45dba2170b496	exit 0, 13.1 s	holds
+2026-12-06T05:22:30Z	desktop-settings	sync	b266965	49e45dba2170b496	Rechecked ce7df73; the only settings CSS change removes the pointer cursor from a disabled picker. All settings tests and native per-tool edit flows passed.	holds

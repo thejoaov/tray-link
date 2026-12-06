@@ -682,6 +682,16 @@
         "commonFilepaths": ["/opt/homebrew/bin/agy", "/usr/local/bin/agy"],
         "iconBasenames": ["Antigravity", "AppIcon"],
         "alwaysAvailable": false
+      },
+      {
+        "name": "T3 Code",
+        "command": "t3",
+        "binary": "t3",
+        "enableBinaryCheck": true,
+        "enableCommonPathCheck": true,
+        "commonFilepaths": ["/opt/homebrew/bin/t3", "/usr/local/bin/t3"],
+        "iconBasenames": ["T3 Code", "t3"],
+        "alwaysAvailable": false
       }
     ],
     "linux": [
@@ -764,6 +774,16 @@
         "commonFilepaths": ["/usr/bin/agy", "/usr/local/bin/agy"],
         "iconBasenames": ["Antigravity", "AppIcon"],
         "alwaysAvailable": false
+      },
+      {
+        "name": "T3 Code",
+        "command": "t3",
+        "binary": "t3",
+        "enableBinaryCheck": true,
+        "enableCommonPathCheck": true,
+        "commonFilepaths": ["/usr/bin/t3", "/usr/local/bin/t3"],
+        "iconBasenames": ["T3 Code", "t3"],
+        "alwaysAvailable": false
       }
     ],
     "win32": [
@@ -845,6 +865,16 @@
         "enableCommonPathCheck": false,
         "commonFilepaths": [],
         "iconBasenames": ["Antigravity", "AppIcon"],
+        "alwaysAvailable": false
+      },
+      {
+        "name": "T3 Code",
+        "command": "t3",
+        "binary": "t3",
+        "enableBinaryCheck": true,
+        "enableCommonPathCheck": false,
+        "commonFilepaths": [],
+        "iconBasenames": ["T3 Code", "t3"],
         "alwaysAvailable": false
       }
     ]

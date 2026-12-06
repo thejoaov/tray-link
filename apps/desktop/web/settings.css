@@ -146,6 +146,41 @@ button:focus-visible {
   font-size: 16px;
 }
 
+.tool-edit-picker {
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 28px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--control);
+}
+
+.tool-edit-picker:has(select:enabled):hover {
+  background: rgba(150, 150, 150, 0.22);
+}
+
+.tool-edit-picker:has(select:focus-visible) {
+  outline: 2px solid var(--keyboard-focus-indicator-color);
+  outline-offset: 1px;
+}
+
+.tool-edit-picker:has(select:disabled) {
+  opacity: 0.45;
+}
+
+.tool-edit-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tool-edit-picker select:disabled {
+  cursor: default;
+}
+
 .switch {
   appearance: none;
   position: relative;

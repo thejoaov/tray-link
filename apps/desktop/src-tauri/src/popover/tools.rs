@@ -48,6 +48,14 @@ impl Kind {
         }
     }
 
+    pub fn custom_key(self) -> &'static str {
+        match self {
+            Self::Editor => "customEditors",
+            Self::Terminal => "customTerminals",
+            Self::AiTool => "customAiTools",
+        }
+    }
+
     pub fn title(self) -> &'static str {
         match self {
             Self::Editor => "openWithEditor",
@@ -152,15 +160,7 @@ impl Tools {
 }
 
 fn detect(kind: Kind, cached: Option<&str>) -> Vec<Value> {
-    let catalog_kind = match kind {
-        Kind::Editor => ToolKind::Editor,
-        Kind::Terminal => ToolKind::Terminal,
-        Kind::AiTool => ToolKind::Ai,
-    };
-    cached
-        .and_then(|cache| catalog_entries(cache, catalog_kind).ok())
-        .filter(|entries| !entries.is_empty())
-        .unwrap_or_else(|| catalog_entries(BUNDLED, catalog_kind).unwrap_or_default())
+    catalog_definitions(kind, cached)
         .into_iter()
         .filter(|definition| {
             definition["command"].is_string()
@@ -171,6 +171,51 @@ fn detect(kind: Kind, cached: Option<&str>) -> Vec<Value> {
                     || installation_paths(definition).any(|path| path.exists()))
         })
         .collect()
+}
+
+fn catalog_definitions(kind: Kind, cached: Option<&str>) -> Vec<Value> {
+    let catalog_kind = match kind {
+        Kind::Editor => ToolKind::Editor,
+        Kind::Terminal => ToolKind::Terminal,
+        Kind::AiTool => ToolKind::Ai,
+    };
+    let cached = cached
+        .and_then(|cache| catalog_entries(cache, catalog_kind).ok())
+        .filter(|entries| !entries.is_empty());
+    let mut entries =
+        cached.unwrap_or_else(|| catalog_entries(BUNDLED, catalog_kind).unwrap_or_default());
+    if matches!(kind, Kind::AiTool) && !entries.iter().any(|tool| tool["binary"] == "t3") {
+        entries.extend(
+            catalog_entries(BUNDLED, catalog_kind)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|tool| tool["binary"] == "t3"),
+        );
+    }
+    entries
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retains_t3_with_an_older_cached_catalog() {
+        assert!(valid_catalog(&serde_json::from_str(BUNDLED).unwrap()));
+        let cache = serde_json::json!({
+            "aiTools": {
+                "darwin": [{"command": "cached"}],
+                "linux": [{"command": "cached"}],
+                "win32": [{"command": "cached"}],
+            }
+        })
+        .to_string();
+        let entries = catalog_definitions(Kind::AiTool, Some(&cache));
+        assert_eq!(entries[0]["command"], "cached");
+        assert_eq!(entries[1]["command"], "t3");
+        assert_eq!(entries[1]["name"], "T3 Code");
+        assert_eq!(entries.len(), 2);
+    }
 }
 
 fn installation_paths(definition: &Value) -> impl Iterator<Item = PathBuf> {
@@ -213,11 +258,6 @@ fn builtin_artwork(definition: &Value) -> Option<String> {
 }
 
 fn build_options(prefs: &Value, kind: Kind, built_in: &[Value], artwork: bool) -> Vec<Tool> {
-    let custom_key = match kind {
-        Kind::Editor => "customEditors",
-        Kind::Terminal => "customTerminals",
-        Kind::AiTool => "customAiTools",
-    };
     let mut tools = Vec::new();
     for definition in built_in {
         let (Some(name), Some(command)) =
@@ -235,7 +275,7 @@ fn build_options(prefs: &Value, kind: Kind, built_in: &[Value], artwork: bool) -
             },
         );
     }
-    for entry in prefs[custom_key].as_array().into_iter().flatten() {
+    for entry in prefs[kind.custom_key()].as_array().into_iter().flatten() {
         let (Some(name), Some(command)) = (entry["name"].as_str(), entry["command"].as_str())
         else {
             continue;

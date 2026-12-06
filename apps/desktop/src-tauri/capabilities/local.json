@@ -6,6 +6,9 @@
     "custom-editor",
     "custom-terminal",
     "custom-ai-tool",
+    "custom-editor-edit-*",
+    "custom-terminal-edit-*",
+    "custom-ai-tool-edit-*",
     "remove-project",
     "remote-project",
     "library-restore"

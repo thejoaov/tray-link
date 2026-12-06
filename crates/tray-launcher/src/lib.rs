@@ -1,6 +1,9 @@
 #![forbid(unsafe_code)]
 
 pub mod remote;
+mod tool_flags;
+
+pub use tool_flags::parse_flags;
 
 #[cfg(not(target_os = "windows"))]
 use std::env;
@@ -80,29 +83,41 @@ fn binary_directories() -> Vec<PathBuf> {
     directories
 }
 
-pub fn open_project(path: &Path, tool: &str, append_project: bool) -> bool {
-    path.is_dir() && open_target(path, path, tool, append_project)
+pub fn open_project(path: &Path, tool: &str, flags: &str, append_project: bool) -> bool {
+    path.is_dir() && open_target(path, path, tool, flags, append_project)
 }
 
-pub fn open_editor_file(path: &Path, editor: &str) -> bool {
+pub fn open_editor_file(path: &Path, editor: &str, flags: &str) -> bool {
     path.is_file()
         && path
             .parent()
-            .is_some_and(|directory| open_target(path, directory, editor, true))
+            .is_some_and(|directory| open_target(path, directory, editor, flags, true))
 }
 
-fn open_target(path: &Path, directory: &Path, tool: &str, append_path: bool) -> bool {
+fn open_target(path: &Path, directory: &Path, tool: &str, flags: &str, append_path: bool) -> bool {
     if !path.is_absolute() || tool.trim().is_empty() {
         return false;
     }
+    let Some(arguments) = parse_flags(flags) else {
+        return false;
+    };
 
     // Custom tools use shell commands. Pass the target path separately from that source.
     #[cfg(not(target_os = "windows"))]
     let mut command = {
-        let script = if append_path {
-            format!("{tool} \"$1\"")
+        #[cfg(target_os = "macos")]
+        let app_arguments = tool_flags::macos_app_arguments(tool, &arguments);
+        #[cfg(not(target_os = "macos"))]
+        let app_arguments = false;
+        let script = if app_arguments {
+            let target = if append_path { " \"$1\"" } else { "" };
+            tool_flags::shell_command(&format!("{tool}{target} --args"), &arguments)
         } else {
-            tool.to_owned()
+            let mut script = tool_flags::shell_command(tool, &arguments);
+            if append_path {
+                script.push_str(" \"$1\"");
+            }
+            script
         };
         let mut command = Command::new("/bin/sh");
         if let Ok(search_path) = env::join_paths(binary_directories()) {
@@ -114,14 +129,30 @@ fn open_target(path: &Path, directory: &Path, tool: &str, append_path: bool) -> 
 
     #[cfg(target_os = "windows")]
     let mut command = {
-        let script = if append_path {
-            format!("{tool} \"%TRAY_LINK_PROJECT%\"")
-        } else {
-            tool.to_owned()
-        };
+        use std::os::windows::process::CommandExt as _;
+
         let mut command = Command::new("cmd.exe");
-        command.env("TRAY_LINK_PROJECT", path);
-        command.args(["/D", "/V:OFF", "/C", &script]);
+        if arguments.is_empty() {
+            let script = if append_path {
+                format!("{tool} \"%TRAY_LINK_PROJECT%\"")
+            } else {
+                tool.to_owned()
+            };
+            command.env("TRAY_LINK_PROJECT", path);
+            command.args(["/D", "/V:OFF", "/C", &script]);
+        } else {
+            let mut arguments = arguments;
+            if append_path {
+                arguments.push(path.to_string_lossy().into_owned());
+            }
+            command.env(
+                "TRAY_LINK_TOOL_ARGUMENTS",
+                tool_flags::windows_arguments(&arguments),
+            );
+            command
+                .args(["/D", "/V:ON", "/S", "/C"])
+                .raw_arg(tool_flags::windows_script(tool));
+        }
         command
     };
 
@@ -133,12 +164,31 @@ fn open_target(path: &Path, directory: &Path, tool: &str, append_path: bool) -> 
     command.status().is_ok_and(|status| status.success())
 }
 
-pub fn open_terminal_with_command(path: &Path, terminal: &str, tool: &str) -> bool {
+pub fn open_terminal_with_command(path: &Path, terminal: &str, tool: &str, flags: &str) -> bool {
     if !path.is_absolute() || !path.is_dir() || tool.trim().is_empty() {
         return false;
     }
 
     let normalized = terminal.trim().to_lowercase();
+    let Some(arguments) = parse_flags(flags) else {
+        return false;
+    };
+    #[cfg(not(windows))]
+    let tool = {
+        #[cfg(target_os = "macos")]
+        let template =
+            tool_flags::macos_app_arguments(tool, &arguments).then(|| format!("{tool} --args"));
+        #[cfg(target_os = "macos")]
+        let tool = template.as_deref().unwrap_or(tool);
+        tool_flags::shell_command(tool, &arguments)
+    };
+    #[cfg(windows)]
+    let tool = if arguments.is_empty() {
+        tool.to_owned()
+    } else {
+        tool_flags::windows_command(tool, arguments)
+    };
+    let tool = tool.as_str();
     let mut command = if cfg!(target_os = "macos") && normalized.contains("iterm") {
         let script = format!(
             "tell application \"iTerm\" to activate\ntell application \"iTerm\" to tell current window to create tab with default profile\ntell application \"iTerm\" to tell current session of current window to write text {}",
@@ -205,7 +255,7 @@ pub fn open_terminal_with_command(path: &Path, terminal: &str, tool: &str) -> bo
             &["--cwd", &path.to_string_lossy(), "-e", "bash", "-lc", tool],
         )
     } else {
-        return open_project(path, tool, false);
+        return open_project(path, tool, "", false);
     };
 
     command

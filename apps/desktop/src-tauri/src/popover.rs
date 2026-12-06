@@ -342,10 +342,11 @@ fn launch(
         .selected(prefs, project, Kind::Terminal)
         .unwrap_or_default();
     if let (Ok(path), Some(command)) = (project_path(project), command) {
+        let flags = tray_core::tools::custom_flags(&prefs[kind.custom_key()], command);
         let opened = match kind {
-            Kind::Editor => launcher::open_project(path, command, true),
-            Kind::Terminal => launcher::open_project(path, command, false),
-            Kind::AiTool => launcher::open_terminal_with_command(path, terminal, command),
+            Kind::Editor => launcher::open_project(path, command, flags, true),
+            Kind::Terminal => launcher::open_project(path, command, flags, false),
+            Kind::AiTool => launcher::open_terminal_with_command(path, terminal, command, flags),
         };
         if opened {
             return data::record_launch(store, id, path, kind.value(), command).map(|()| true);

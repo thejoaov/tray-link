@@ -61,8 +61,11 @@ Puedes agregar editores, terminales y herramientas de IA personalizadas que no s
 2. Completa los campos:
    - **Nombre** — nombre para mostrar de la herramienta
    - **Binario** — nombre del ejecutable (ej.: `mi-editor`)
-   - **Comando de Apertura** — plantilla de comando usada para abrir un proyecto (ej.: `mi-editor {{path}}`)
+   - **Comando de Apertura** — el comando que abre un proyecto, como `mi-editor`. Tray Link pasa la ruta del proyecto automáticamente al abrir un editor.
+   - **Opciones de línea de comandos (opcional)** — argumentos adicionales como `--mode=desktop --log-level all --completions="fish"`. Usa comillas si un valor contiene espacios.
 3. Haz clic en **Guardar**
+
+Para editar una herramienta personalizada, haz clic en el lápiz de su categoría en Configuración y elige la herramienta.
 
 {/* // TODO: Inserir print da janela de editor/terminal customizado */}
 
@@ -113,6 +116,7 @@ Puedes agregar editores, terminales y herramientas de IA personalizadas que no s
 | Hermes | `hermes` | macOS, Windows, Linux |
 | OpenCode | `opencode` | macOS, Windows, Linux |
 | Claude Code | `claude-code` | macOS, Windows, Linux |
+| T3 Code | `t3-code` | macOS, Windows, Linux |
 | Cursor CLI | `cursor-cli` | macOS, Windows, Linux |
 | Devin | `devin` | macOS, Windows, Linux |
 | GitHub Copilot CLI | `github-copilot-cli` | macOS, Windows, Linux |
