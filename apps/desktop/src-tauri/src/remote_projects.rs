@@ -59,7 +59,7 @@ pub fn open(app: &AppHandle) -> Result<(), String> {
         "./remote-project.js",
         content,
     );
-    local_views::open(app, WINDOW, title, (420., 430.), document)?
+    local_views::open(app, WINDOW, title, (420., 450.), document)?
         .set_focus()
         .map_err(|error| error.to_string())
 }

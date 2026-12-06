@@ -212,8 +212,8 @@ fn toolbar(language: &str, grouping: GroupingMode, sort: SortMode) -> Markup {
                 (icon(sort_icon)) @if let Some(arrow) = arrow { span class="sort-direction" { (icon(arrow)) } }
             }
             button class="control" type="button" data-action="add" aria-label=(text(language, "addProject")) { (icon("add")) }
-            button class="control" type="button" data-action="addRemote" aria-label=(text(language, "addRemoteProject")) title=(text(language, "addRemoteProject")) {
-                (icon("terminal-outline"))
+            button class="control remote-add" type="button" data-action="addRemote" aria-label=(text(language, "addRemoteProject")) title=(text(language, "addRemoteProject")) {
+                (icon("terminal-outline")) span class="remote-add-plus" aria-hidden="true" { "+" }
             }
         }
     }

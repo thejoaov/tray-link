@@ -2,6 +2,7 @@
   const { core } = window.__TAURI__
   const dialog = document.querySelector('#backup-restore')
   const choose = dialog.querySelector('#choose-backup')
+  const close = dialog.querySelector('#close-restore')
   const form = dialog.querySelector('form')
   const list = dialog.querySelector('#backup-projects')
   const filename = dialog.querySelector('#backup-file')
@@ -24,6 +25,8 @@
   const updateButtons = () => {
     choose.disabled = pending
     cancel.disabled = pending
+    close.hidden = Boolean(draft)
+    close.disabled = pending
     customTools.disabled = pending || !preferences.checked
     const unavailable = draft?.projects.filter((project) => !project.available && !project.skip).length ?? 0
     restore.disabled = pending || !draft || unavailable > 0
@@ -62,6 +65,7 @@
       path.title = project.replacement ? project.path : ''
       missing.hidden = project.available || project.skip
       duplicate.hidden = !project.duplicate || project.skip || !project.available
+      skip.closest('label').hidden = project.duplicate && !project.skip
       row.classList.toggle('skipped', Boolean(project.skip))
       remap.disabled = Boolean(project.skip)
     }
@@ -132,6 +136,8 @@
     })
   })
 
-  cancel.addEventListener('click', () => core.invoke('close_library_backup').catch((error) => message(error)))
+  const closeDialog = () => core.invoke('close_library_backup').catch((error) => message(error))
+  cancel.addEventListener('click', closeDialog)
+  close.addEventListener('click', closeDialog)
   preferences.addEventListener('change', updateButtons)
 })()

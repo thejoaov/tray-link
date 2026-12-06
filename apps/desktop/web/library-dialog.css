@@ -58,6 +58,7 @@ body {
 .library-dialog [hidden] { display: none !important; }
 .library-dialog .source-actions { justify-content: flex-start; }
 .source-actions button { flex-shrink: 0; }
+#close-restore { margin-inline-start: auto; }
 #backup-file {
   align-self: center;
   overflow: hidden;

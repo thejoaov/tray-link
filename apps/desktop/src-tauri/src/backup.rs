@@ -482,6 +482,7 @@ pub fn open(app: &AppHandle, store: &Store) -> Result<(), String> {
             div class="dialog-actions source-actions" {
                 button type="button" id="choose-backup" { (t("chooseBackup")) }
                 small id="backup-file" class="hint" hidden {}
+                button type="button" id="close-restore" { (t("close")) }
             }
             form hidden {
                 p id="backup-counts" class="hint" role="status" {}
