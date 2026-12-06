@@ -16,10 +16,26 @@ pub fn parse_flags(text: &str) -> Option<Vec<String>> {
             (_, character) if character.is_control() => return None,
             (None, '"' | '\'') => quote = Some(character),
             (Some(delimiter), character) if delimiter == character => quote = None,
-            (None | Some('"'), '\\')
-                if chars.peek().is_some_and(|next| {
-                    *next == '"' || quote.is_none() && matches!(next, '\'' | ' ')
-                }) =>
+            (Some('"'), '\\') => {
+                let mut slashes = 1;
+                while chars.next_if_eq(&'\\').is_some() {
+                    slashes += 1;
+                }
+                if chars.next_if_eq(&'"').is_some() {
+                    argument.extend(std::iter::repeat_n('\\', slashes / 2));
+                    if slashes % 2 == 0 {
+                        quote = None;
+                    } else {
+                        argument.push('"');
+                    }
+                } else {
+                    argument.extend(std::iter::repeat_n('\\', slashes));
+                }
+            }
+            (None, '\\')
+                if chars
+                    .peek()
+                    .is_some_and(|next| matches!(next, '"' | '\'' | ' ')) =>
             {
                 argument.push(chars.next().expect("the escape character was checked"));
             }
@@ -158,6 +174,22 @@ mod tests {
                 "--share",
                 r"\\server\share"
             ],
+        );
+    }
+
+    #[test]
+    fn keeps_windows_paths_with_quotes_or_trailing_backslashes() {
+        assert_eq!(
+            parse_flags(r#"--path "C:\My Projects\\" --share "\\server\my share" --name "a\"b""#)
+                .unwrap(),
+            [
+                "--path",
+                r"C:\My Projects\",
+                "--share",
+                r"\\server\my share",
+                "--name",
+                "a\"b",
+            ]
         );
     }
 

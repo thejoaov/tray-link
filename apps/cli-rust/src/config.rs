@@ -132,16 +132,29 @@ fn tool_list(kind: &Kind, preferences: &Value, detected: bool) -> Result<Vec<Too
         .into_iter()
         .flatten();
     for tool in built_in.iter().chain(custom).filter_map(Tool::from_value) {
-        if let Some(index) = entries
-            .iter()
-            .position(|entry| entry.command == tool.command)
-        {
-            entries[index] = tool;
-        } else {
-            entries.push(tool);
-        }
+        let overlaps = |entry: &Tool| entry.command == tool.command || entry.slug == tool.slug;
+        let index = entries.iter().position(overlaps).unwrap_or(entries.len());
+        entries.retain(|entry| !overlaps(entry));
+        entries.insert(index, tool);
     }
     Ok(entries)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_custom_slug_replaces_the_catalog_entry_for_listing_and_defaults() {
+        let kind = Kind::parse("ai").unwrap();
+        let prefs = json!({
+            "customAiTools": [{"name": "T3 Code", "command": "my-t3"}]
+        });
+        let entries = tool_list(&kind, &prefs, false).unwrap();
+        let mut matches = entries.iter().filter(|entry| entry.slug == "t3-code");
+        assert_eq!(matches.next().unwrap().command, "my-t3");
+        assert!(matches.next().is_none());
+    }
 }
 
 fn installed(tool: &Value) -> bool {

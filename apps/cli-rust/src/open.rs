@@ -226,9 +226,12 @@ fn resolve_command(
         return Ok((default.into(), custom_flags(custom, default).into()));
     };
     let built_in = catalog_entries(TOOL_CATALOG, kind)?;
-    if let Some(resolved) = built_in
-        .iter()
-        .chain(custom.as_array().into_iter().flatten())
+    if let Some(resolved) = custom
+        .as_array()
+        .into_iter()
+        .flatten()
+        .rev()
+        .chain(&built_in)
         .find_map(|tool| {
             let command = tool["command"]
                 .as_str()
@@ -269,5 +272,15 @@ mod tests {
         )
         .unwrap();
         assert_eq!(resolved, ("example".into(), "--earlier".into()));
+    }
+
+    #[test]
+    fn a_named_custom_tool_takes_precedence_over_the_catalog() {
+        let custom = json!([
+            {"name": "T3 Code", "command": "my-t3", "flags": "--mode=desktop"},
+            {"name": "T3 Code", "command": "new-t3", "flags": "--log-level all"},
+        ]);
+        let resolved = resolve_command(ToolKind::Ai, "ai", Some("t3-code"), &custom, "t3").unwrap();
+        assert_eq!(resolved, ("new-t3".into(), "--log-level all".into()));
     }
 }
