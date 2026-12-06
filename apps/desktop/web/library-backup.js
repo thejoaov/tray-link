@@ -84,6 +84,8 @@
       const preview = await core.invoke('preview_library_backup')
       if (!preview) return
       draft = preview
+      preferences.checked = true
+      customTools.checked = false
       const rows = document.createDocumentFragment()
       for (const project of draft.projects) rows.append(previewRow(project))
       list.replaceChildren(rows)

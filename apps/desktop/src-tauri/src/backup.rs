@@ -192,7 +192,7 @@ impl Backup {
                     .components()
                     .any(|part| part == std::path::Component::ParentDir)
                 {
-                    canonical = path.canonicalize().map_err(|_| "invalidBackupMapping")?;
+                    canonical = dunce::canonicalize(path).map_err(|_| "invalidBackupMapping")?;
                     canonical.as_path()
                 } else {
                     path

@@ -13,6 +13,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
+dunce = "1"
 maud = "0.27"
 open = "5"
 serde = { version = "1", features = ["derive"] }
