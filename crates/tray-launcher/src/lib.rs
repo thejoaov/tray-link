@@ -17,7 +17,13 @@ pub fn find_binary(name: &str) -> Option<PathBuf> {
     }
     #[cfg(target_os = "windows")]
     {
-        let output = Command::new("where.exe").arg(name).output().ok()?;
+        use std::os::windows::process::CommandExt;
+
+        let output = Command::new("where.exe")
+            .creation_flags(0x08000000) // CREATE_NO_WINDOW
+            .arg(name)
+            .output()
+            .ok()?;
         if !output.status.success() {
             return None;
         }
@@ -226,8 +232,10 @@ fn command_with_args(program: &str, args: &[&str]) -> Command {
 }
 
 fn shell_session(path: &Path, tool: &str) -> String {
-    let path = path.to_string_lossy().replace('\'', "'\\''");
-    format!("cd '{path}' && {tool}")
+    format!(
+        "cd {} && {tool}",
+        remote::shell_quote(&path.to_string_lossy())
+    )
 }
 
 fn applescript_string(value: &str) -> String {

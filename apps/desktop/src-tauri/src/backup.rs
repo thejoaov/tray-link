@@ -7,10 +7,11 @@ use std::sync::Mutex;
 use maud::html;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 use tray_core::project_list::Project;
 use tray_core::storage::Store;
+use tray_core::tools::{BUILT_IN_CATALOG, ToolKind, catalog_entries};
 
 use crate::local_views::{self, PREFERENCES, text};
 use crate::popover::data;
@@ -20,6 +21,11 @@ const FORMAT: &str = "tray-link-library";
 const VERSION: u32 = 1;
 const MAX_SIZE: u64 = 32 * 1024 * 1024;
 const MACHINE_PREFERENCES: [&str; 2] = ["launchOnLogin", "hasInstalledCli"];
+const TOOL_PREFERENCES: [(ToolKind, &str, &str); 3] = [
+    (ToolKind::Editor, "customEditors", "defaultEditor"),
+    (ToolKind::Terminal, "customTerminals", "defaultTerminal"),
+    (ToolKind::Ai, "customAiTools", "defaultAiTool"),
+];
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,6 +55,13 @@ struct PreviewProject {
     path: String,
     remote: bool,
     available: bool,
+    duplicate: bool,
+}
+
+#[derive(Serialize)]
+pub struct ChosenFolder {
+    path: String,
+    duplicate: bool,
 }
 
 #[derive(Deserialize)]
@@ -134,6 +147,7 @@ impl Backup {
         store: &Store,
         mappings: Vec<Mapping>,
         preferences: bool,
+        custom_tools: bool,
     ) -> Result<RestoreResult, String> {
         let project_ids: HashSet<&str> = self
             .projects
@@ -173,6 +187,16 @@ impl Backup {
                 if !available {
                     return Err("invalidBackupMapping".into());
                 }
+                let canonical;
+                let path = if path
+                    .components()
+                    .any(|part| part == std::path::Component::ParentDir)
+                {
+                    canonical = path.canonicalize().map_err(|_| "invalidBackupMapping")?;
+                    canonical.as_path()
+                } else {
+                    path
+                };
                 project["path"] = json!(path.to_str().ok_or("invalidBackupMapping")?);
             } else if remap.is_some() {
                 return Err("invalidBackupMapping".into());
@@ -181,15 +205,17 @@ impl Backup {
         }
 
         store.edit(|config| {
+            if preferences {
+                merge_preferences(config, &self.preferences, custom_tools)?;
+                extend_section(config, "collapsed-sections", &self.collapsed_sections)?;
+            }
+            let approved_tools = approved_commands(config.get(PREFERENCES));
             let projects = data::projects_mut(config)?;
             let mut ids: HashSet<String> = projects
                 .iter()
                 .filter_map(|project| project["id"].as_str().map(str::to_owned))
                 .collect();
-            let mut known_paths: HashSet<String> = projects
-                .iter()
-                .filter_map(|project| project["path"].as_str().map(path_key))
-                .collect();
+            let mut known_paths = known_paths(projects);
             let next_index = |field: &str| {
                 projects
                     .iter()
@@ -202,6 +228,7 @@ impl Backup {
             let first_favorite = next_index("favoritePosition").max(projects.len() as f64);
             let mut added_favorites = Vec::new();
             for mut project in staged {
+                sanitize_project(&mut project, &approved_tools, preferences)?;
                 let path = project["path"].as_str().ok_or("invalidBackup")?;
                 if !known_paths.insert(path_key(path)) {
                     result.duplicates += 1;
@@ -232,24 +259,39 @@ impl Backup {
             for (offset, index) in added_favorites.into_iter().enumerate() {
                 projects[index]["favoritePosition"] = json!(first_favorite + offset as f64);
             }
-            if preferences {
-                extend_section(config, PREFERENCES, &self.preferences)?;
-                extend_section(config, "collapsed-sections", &self.collapsed_sections)?;
-            }
             Ok(result)
         })
     }
 }
 
 fn path_key(path: &str) -> String {
-    if cfg!(windows) && !path.starts_with("ssh://") && !path.starts_with("wsl://") {
+    if path.starts_with("ssh://") || path.starts_with("wsl://") {
+        return path.to_owned();
+    }
+    let local = Path::new(path);
+    let normalized = if local_folder_can_be_checked(local) {
+        local
+            .canonicalize()
+            .unwrap_or_else(|_| local.components().collect())
+    } else {
+        local.components().collect()
+    };
+    let path = normalized.to_string_lossy();
+    if cfg!(windows) {
         path.replace('/', "\\").to_lowercase()
     } else {
-        path.to_owned()
+        path.into_owned()
     }
 }
 
-fn original_folder_available(path: &Path) -> bool {
+fn known_paths(projects: &[Value]) -> HashSet<String> {
+    projects
+        .iter()
+        .filter_map(|entry| entry["path"].as_str().map(path_key))
+        .collect()
+}
+
+fn local_folder_can_be_checked(path: &Path) -> bool {
     // A backup may name a network share. Prompt for an explicit folder selection first.
     #[cfg(windows)]
     if matches!(path.components().next(), Some(std::path::Component::Prefix(prefix))
@@ -257,7 +299,118 @@ fn original_folder_available(path: &Path) -> bool {
     {
         return false;
     }
-    path.is_absolute() && path.is_dir()
+    path.is_absolute()
+}
+
+fn original_folder_available(path: &Path) -> bool {
+    local_folder_can_be_checked(path) && path.is_dir()
+}
+
+fn approved_commands(preferences: Option<&Value>) -> [HashSet<String>; 3] {
+    TOOL_PREFERENCES.map(|(kind, list, _)| {
+        let catalog = catalog_entries(BUILT_IN_CATALOG, kind).unwrap_or_default();
+        let customs = preferences.and_then(|value| value[list].as_array());
+        catalog
+            .iter()
+            .chain(customs.into_iter().flatten())
+            .filter_map(|entry| entry["command"].as_str())
+            .map(str::to_owned)
+            .collect()
+    })
+}
+
+fn sanitize_project(
+    entry: &mut Value,
+    commands: &[HashSet<String>; 3],
+    preferences: bool,
+) -> Result<(), String> {
+    const PORTABLE_FIELDS: [&str; 11] = [
+        "id",
+        "name",
+        "path",
+        "remote",
+        "tag",
+        "isFavorite",
+        "favoritePosition",
+        "position",
+        "createdAt",
+        "updatedAt",
+        "source",
+    ];
+    let fields = entry.as_object_mut().ok_or("invalidBackup")?;
+    fields.retain(|key, value| {
+        PORTABLE_FIELDS.contains(&key.as_str())
+            || preferences
+                && TOOL_PREFERENCES
+                    .iter()
+                    .zip(commands)
+                    .any(|((_, _, field), allowed)| {
+                        key == field && value.as_str().is_some_and(|v| allowed.contains(v))
+                    })
+    });
+    Ok(())
+}
+
+fn merge_preferences(
+    config: &mut Map<String, Value>,
+    imported: &Map<String, Value>,
+    custom_tools: bool,
+) -> Result<(), String> {
+    let prefs = config.entry(PREFERENCES).or_insert_with(|| json!({}));
+    let values = prefs.as_object_mut().ok_or("invalidBackupProfile")?;
+    values.extend(
+        imported
+            .iter()
+            .filter(|(key, _)| {
+                !MACHINE_PREFERENCES.contains(&key.as_str())
+                    && !TOOL_PREFERENCES
+                        .iter()
+                        .any(|(_, list, default)| key.as_str() == *list || key.as_str() == *default)
+            })
+            .map(|(key, value)| (key.clone(), value.clone())),
+    );
+    if custom_tools {
+        for (_, key, _) in TOOL_PREFERENCES {
+            let Some(imported) = imported.get(key).and_then(Value::as_array) else {
+                continue;
+            };
+            let current = values
+                .entry(key)
+                .or_insert_with(|| json!([]))
+                .as_array_mut()
+                .ok_or("invalidBackupProfile")?;
+            for tool in imported {
+                let Some(command) = tool["command"].as_str().filter(|v| !v.trim().is_empty())
+                else {
+                    continue;
+                };
+                if tool["name"]
+                    .as_str()
+                    .is_some_and(|name| !name.trim().is_empty())
+                    && !current
+                        .iter()
+                        .any(|entry| entry["command"] == command || entry["name"] == tool["name"])
+                {
+                    current.push(tool.clone());
+                }
+            }
+        }
+    }
+    let commands = approved_commands(Some(prefs));
+    for ((_, _, field), allowed) in TOOL_PREFERENCES.into_iter().zip(commands) {
+        if let Some(default) = imported.get(field)
+            && (default.is_null()
+                || default
+                    .as_str()
+                    .is_some_and(|value| allowed.contains(value)))
+        {
+            prefs[field] = default.clone();
+        }
+    }
+    if prefs["removeFromDiskByDefault"] == true {
+        prefs["requireProjectDeletionConfirmation"] = json!(true);
+    }
+    Ok(())
 }
 
 fn extend_section(
@@ -274,41 +427,50 @@ fn extend_section(
     Ok(())
 }
 
-pub fn export(window: &WebviewWindow, store: &Store) -> Result<(), String> {
+#[tauri::command]
+pub async fn export_library_backup(
+    window: WebviewWindow,
+    store: State<'_, Store>,
+) -> Result<Option<String>, String> {
+    if window.label() != "settings" {
+        return Err("Only Settings can export backups".into());
+    }
     let profile = store.read()?;
     let language = local_views::locale(profile.get(PREFERENCES));
     let t = |key: &str| text(language, key);
-    let backup = Backup::from_profile(&profile).map_err(|key| t(&key))?;
+    let backup = Backup::from_profile(&profile).map_err(|_| t("invalidExportProfile"))?;
     let contents = serde_json::to_vec_pretty(&backup).map_err(|error| error.to_string())?;
     if contents.len() as u64 > MAX_SIZE {
         return Err(t("backupTooLarge").into());
     }
-    let Some(path) = window
+    let Some(directory) = window
         .dialog()
         .file()
-        .set_title(t("exportLibrary"))
-        .set_file_name("tray-link-library.json")
-        .add_filter("JSON", &["json"])
-        .set_parent(window)
-        .blocking_save_file()
+        .set_title(t("chooseExportFolder"))
+        .set_parent(&window)
+        .blocking_pick_folder()
     else {
-        return Ok(());
+        return Ok(None);
     };
-    let path = path.into_path().map_err(|error| error.to_string())?;
-    let protected = store.path().canonicalize().ok();
-    if path == store.path() || protected.is_some() && path.canonicalize().ok() == protected {
-        return Err(t("backupIsLiveProfile").into());
-    }
-    let parent = path.parent().ok_or_else(|| t("backupWriteFailed"))?;
-    let mut file = tempfile::NamedTempFile::new_in(parent).map_err(|_| t("backupWriteFailed"))?;
+    let directory = directory.into_path().map_err(|error| error.to_string())?;
+    let stamp = data::date().replace(':', "-");
+    let path = directory.join(format!("tray-link-library-{stamp}.json"));
+    let mut file =
+        tempfile::NamedTempFile::new_in(&directory).map_err(|_| t("backupWriteFailed"))?;
     file.write_all(&contents)
         .and_then(|()| file.as_file().sync_all())
         .map_err(|_| t("backupWriteFailed"))?;
-    file.persist(&path).map_err(|_| t("backupWriteFailed"))?;
-    Ok(())
+    file.persist_noclobber(&path)
+        .map_err(|_| t("backupWriteFailed"))?;
+    Ok(Some(
+        t("backupExported").replace("{path}", &path.to_string_lossy()),
+    ))
 }
 
 pub fn open(app: &AppHandle, store: &Store) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(WINDOW) {
+        return window.set_focus().map_err(|error| error.to_string());
+    }
     let config = store.read()?;
     let language = local_views::locale(config.get(PREFERENCES));
     let t = |key: &str| text(language, key);
@@ -319,13 +481,16 @@ pub fn open(app: &AppHandle, store: &Store) -> Result<(), String> {
             p class="hint" { (t("backupRestoreHint")) }
             div class="dialog-actions source-actions" {
                 button type="button" id="choose-backup" { (t("chooseBackup")) }
-                span id="backup-file" {}
             }
             form hidden {
                 ul id="backup-projects" aria-label=(t("backupProjects")) {}
                 label class="check" {
                     input type="checkbox" id="restore-preferences" checked;
                     (t("restorePreferences"))
+                }
+                label class="check" {
+                    input type="checkbox" id="restore-custom-tools";
+                    (t("restoreCustomTools"))
                 }
                 p class="hint" { (t("backupTrustHint")) }
                 div class="dialog-actions" {
@@ -339,6 +504,7 @@ pub fn open(app: &AppHandle, store: &Store) -> Result<(), String> {
                     strong class="preview-name" {}
                     small class="preview-path" {}
                     small class="hint missing-folder" { (t("backupMissingFolder")) }
+                    small class="hint duplicate-project" { (t("backupDuplicate")) }
                     div class="project-controls" {
                         button type="button" class="remap" { (t("chooseBackupFolder")) }
                         label class="check" { input type="checkbox" class="skip"; (t("skipBackupProject")) }
@@ -354,9 +520,16 @@ pub fn open(app: &AppHandle, store: &Store) -> Result<(), String> {
         "./library-backup.js",
         content,
     );
-    local_views::open(app, WINDOW, title, (490., 550.), document)?
-        .set_focus()
-        .map_err(|error| error.to_string())
+    let window = local_views::open(app, WINDOW, title, (490., 550.), document)?;
+    let handle = app.clone();
+    window.on_window_event(move |event| {
+        if matches!(event, WindowEvent::Destroyed)
+            && let Ok(mut pending) = handle.state::<PendingBackup>().0.lock()
+        {
+            pending.take();
+        }
+    });
+    window.set_focus().map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -387,6 +560,12 @@ pub async fn preview_library_backup(
     }
     let mut backup: Backup = serde_json::from_slice(&contents).map_err(|_| t("invalidBackup"))?;
     backup.validate().map_err(|key| t(&key))?;
+    let current = store.read()?;
+    let existing = current
+        .get("projects")
+        .and_then(Value::as_array)
+        .map(|projects| known_paths(projects))
+        .unwrap_or_default();
     let projects = backup
         .projects
         .iter()
@@ -399,6 +578,7 @@ pub async fn preview_library_backup(
                 path: path.into(),
                 remote,
                 available: remote || original_folder_available(Path::new(path)),
+                duplicate: existing.contains(&path_key(path)),
             }
         })
         .collect();
@@ -411,7 +591,7 @@ pub async fn preview_library_backup(
 pub async fn choose_library_folder(
     window: WebviewWindow,
     store: State<'_, Store>,
-) -> Result<Option<String>, String> {
+) -> Result<Option<ChosenFolder>, String> {
     let language = require_restore(&window, &store)?;
     window
         .dialog()
@@ -420,11 +600,18 @@ pub async fn choose_library_folder(
         .set_parent(&window)
         .blocking_pick_folder()
         .map(|path| {
-            path.into_path()
+            let path = path
+                .into_path()
                 .map_err(|error| error.to_string())?
                 .into_os_string()
                 .into_string()
-                .map_err(|_| text(language, "invalidBackupMapping").into())
+                .map_err(|_| text(language, "invalidBackupMapping"))?;
+            let current = store.read()?;
+            let duplicate = current
+                .get("projects")
+                .and_then(Value::as_array)
+                .is_some_and(|projects| known_paths(projects).contains(&path_key(&path)));
+            Ok(ChosenFolder { path, duplicate })
         })
         .transpose()
 }
@@ -437,6 +624,7 @@ pub async fn restore_library_backup(
     token: String,
     mappings: Vec<Mapping>,
     preferences: bool,
+    custom_tools: bool,
 ) -> Result<RestoreResult, String> {
     let language = require_restore(&window, &store)?;
     let mut pending = pending.0.lock().map_err(|error| error.to_string())?;
@@ -445,7 +633,7 @@ pub async fn restore_library_backup(
         .filter(|(active, _)| active == &token)
         .ok_or_else(|| text(language, "invalidBackup"))?;
     let result = backup
-        .merge(&store, mappings, preferences)
+        .merge(&store, mappings, preferences, custom_tools)
         .map_err(|key| match key.as_str() {
             "invalidBackup" | "invalidBackupMapping" | "invalidBackupProfile" => {
                 text(language, &key).into()
@@ -523,7 +711,7 @@ mod tests {
             }]
         };
 
-        let result = backup.merge(&store, mappings(), true).unwrap();
+        let result = backup.merge(&store, mappings(), true, false).unwrap();
         assert_eq!((result.added, result.duplicates), (2, 0));
         let restored = store.read().unwrap();
         assert_eq!(restored["projects"][0]["name"], "Existing");
@@ -539,7 +727,7 @@ mod tests {
         );
         assert_eq!(restored["collapsed-sections"]["header-recents"], true);
         assert!(!restored.contains_key("app-updater-state"));
-        let second = backup.merge(&store, mappings(), false).unwrap();
+        let second = backup.merge(&store, mappings(), false, false).unwrap();
         assert_eq!((second.added, second.duplicates), (0, 2));
         assert_eq!(restored, store.read().unwrap());
     }
@@ -562,9 +750,105 @@ mod tests {
             PREFERENCES: {"locale":"pt"}
         });
         let mut backup = Backup::from_profile(profile.as_object().unwrap()).unwrap();
-        assert!(backup.merge(&store, Vec::new(), true).is_err());
+        assert!(backup.merge(&store, Vec::new(), true, false).is_err());
         assert_eq!(snapshot, std::fs::read(store.path()).unwrap());
+        store
+            .update(|profile| {
+                profile.insert(PREFERENCES.into(), json!([]));
+            })
+            .unwrap();
+        let snapshot_with_invalid_preferences = std::fs::read(store.path()).unwrap();
+        let skip_missing = vec![Mapping {
+            id: "two".into(),
+            path: None,
+            skip: true,
+        }];
+        assert_eq!(
+            backup
+                .merge(&store, skip_missing, true, false)
+                .err()
+                .as_deref(),
+            Some("invalidBackupProfile")
+        );
+        assert_eq!(
+            snapshot_with_invalid_preferences,
+            std::fs::read(store.path()).unwrap()
+        );
         backup.version += 1;
         assert_eq!(backup.validate().unwrap_err(), "unsupportedBackup");
+    }
+
+    #[test]
+    fn backups_cannot_activate_unapproved_commands() {
+        let directory = tempfile::tempdir().unwrap();
+        let project = directory.path().join("project");
+        std::fs::create_dir(&project).unwrap();
+        let command = "unapproved-command --fixture";
+        let unknown = "unregistered-command --fixture";
+        let profile = json!({
+            "projects": [{
+                "id":"test", "name":"Project", "path":project,
+                "defaultEditor":command, "defaultTerminal":unknown,
+                "lastOpenedAt":"2026-12-05T10:00:00Z",
+                "lastOpenedTool":{"type":"editor","command":unknown}
+            }],
+            PREFERENCES: {
+                "defaultEditor": command,
+                "defaultTerminal": unknown,
+                "customEditors": [{"name":"Test fixture","command":command}]
+            }
+        });
+        let backup = Backup::from_profile(profile.as_object().unwrap()).unwrap();
+        for (preferences, custom_tools, allowed) in [
+            (false, false, false),
+            (false, true, false),
+            (true, false, false),
+            (true, true, true),
+        ] {
+            let store = Store::new(
+                directory
+                    .path()
+                    .join(format!("config-{preferences}-{custom_tools}.json")),
+            );
+            backup
+                .merge(&store, Vec::new(), preferences, custom_tools)
+                .unwrap();
+            let restored = store.read().unwrap();
+            let project = &restored["projects"][0];
+            assert_eq!(
+                project["defaultEditor"].as_str(),
+                allowed.then_some(command)
+            );
+            assert!(project["defaultTerminal"].is_null());
+            assert!(project["lastOpenedTool"].is_null());
+            assert!(project["lastOpenedAt"].is_null());
+            let prefs = restored.get(PREFERENCES).unwrap_or(&Value::Null);
+            assert_eq!(prefs["defaultEditor"].as_str(), allowed.then_some(command));
+            assert_eq!(prefs["customEditors"].as_array().is_some(), allowed);
+            assert!(prefs["defaultTerminal"].is_null());
+        }
+    }
+
+    #[test]
+    fn equivalent_existing_folders_are_kept_as_one_project() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("project");
+        std::fs::create_dir_all(root.join("nested")).unwrap();
+        let store = Store::new(directory.path().join("config.json"));
+        store
+            .update(|profile| {
+                profile.insert(
+                    "projects".into(),
+                    json!([{"id":"original","name":"Original","path":root}]),
+                );
+            })
+            .unwrap();
+        let profile = json!({
+            "projects": [{"id":"imported","name":"Imported","path":root.join("nested").join("..")}],
+        });
+        let backup = Backup::from_profile(profile.as_object().unwrap()).unwrap();
+        let result = backup.merge(&store, Vec::new(), true, false).unwrap();
+        assert_eq!((result.added, result.duplicates), (0, 1));
+        assert_eq!(store.read().unwrap()["projects"][0]["id"], "original");
     }
 }

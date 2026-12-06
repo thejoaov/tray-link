@@ -22,18 +22,29 @@ pub fn list_projects(store: &Store) -> Result<String, String> {
         .iter()
         .enumerate()
         .map(|(index, project)| {
-            let editor = tool_column(
-                project,
-                "defaultEditor",
-                &editors,
-                &preferences["customEditors"],
-            );
-            let terminal = tool_column(
-                project,
-                "defaultTerminal",
-                &terminals,
-                &preferences["customTerminals"],
-            );
+            let (editor, terminal) = if project["remote"].is_null() {
+                (
+                    tool_column(
+                        project,
+                        "defaultEditor",
+                        &editors,
+                        &preferences["customEditors"],
+                    ),
+                    tool_column(
+                        project,
+                        "defaultTerminal",
+                        &terminals,
+                        &preferences["customTerminals"],
+                    ),
+                )
+            } else {
+                let transport = if project["remote"]["transport"] == "wsl" {
+                    "WSL"
+                } else {
+                    "SSH"
+                };
+                ("VS Code".into(), transport.into())
+            };
             [
                 index.to_string(),
                 display_field(project.get("name")),

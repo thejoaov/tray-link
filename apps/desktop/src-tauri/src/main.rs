@@ -61,6 +61,7 @@ fn main() -> tauri::Result<()> {
             git_status::project_git_status,
             remote_projects::save_remote_project,
             remote_projects::cancel_remote_project,
+            backup::export_library_backup,
             backup::preview_library_backup,
             backup::choose_library_folder,
             backup::restore_library_backup,

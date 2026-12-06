@@ -301,6 +301,12 @@ button:focus-visible {
   padding: 8px;
   color: #b0121c;
   background: #ffeeee;
+  overflow-wrap: anywhere;
+}
+
+#status[data-success] {
+  color: var(--text-color);
+  background: var(--control-background-color);
 }
 
 button:disabled {

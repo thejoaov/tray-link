@@ -6,6 +6,7 @@
   const list = dialog.querySelector('#backup-projects')
   const status = dialog.querySelector('.dialog-status')
   const preferences = dialog.querySelector('#restore-preferences')
+  const customTools = dialog.querySelector('#restore-custom-tools')
   const restore = form.querySelector('[type=submit]')
   const cancel = dialog.querySelector('#cancel-restore')
   const template = dialog.querySelector('template')
@@ -21,6 +22,7 @@
   const updateButtons = () => {
     choose.disabled = pending
     cancel.disabled = pending
+    customTools.disabled = pending || !preferences.checked
     restore.disabled = pending || !draft || draft.projects.some((project) => !project.available && !project.skip)
   }
 
@@ -44,15 +46,16 @@
     const name = row.querySelector('.preview-name')
     const path = row.querySelector('.preview-path')
     const missing = row.querySelector('.missing-folder')
+    const duplicate = row.querySelector('.duplicate-project')
     const remap = row.querySelector('.remap')
     const skip = row.querySelector('.skip')
     const render = () => {
       path.textContent = project.replacement || project.path
       path.title = project.replacement ? project.path : ''
       missing.hidden = project.available || project.skip
+      duplicate.hidden = !project.duplicate || project.skip || !project.available
       row.classList.toggle('skipped', Boolean(project.skip))
       remap.disabled = Boolean(project.skip)
-      updateButtons()
     }
     name.textContent = project.name
     remap.hidden = project.remote
@@ -60,12 +63,14 @@
     skip.addEventListener('change', () => {
       project.skip = skip.checked
       render()
+      updateButtons()
     })
     remap.addEventListener('click', () =>
       run(async () => {
         const folder = await core.invoke('choose_library_folder')
         if (folder === null) return
-        project.replacement = folder
+        project.replacement = folder.path
+        project.duplicate = folder.duplicate
         project.available = true
         render()
       }),
@@ -79,7 +84,9 @@
       const preview = await core.invoke('preview_library_backup')
       if (!preview) return
       draft = preview
-      list.replaceChildren(...draft.projects.map(previewRow))
+      const rows = document.createDocumentFragment()
+      for (const project of draft.projects) rows.append(previewRow(project))
+      list.replaceChildren(rows)
       list.hidden = !draft.projects.length
       form.hidden = false
     }),
@@ -96,6 +103,7 @@
         token: draft.token,
         mappings,
         preferences: preferences.checked,
+        customTools: preferences.checked && customTools.checked,
       })
       message(
         dialog.dataset.summary
@@ -111,4 +119,5 @@
   })
 
   cancel.addEventListener('click', () => core.invoke('close_library_backup').catch((error) => message(error)))
+  preferences.addEventListener('change', updateButtons)
 })()

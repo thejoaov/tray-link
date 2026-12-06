@@ -57,14 +57,26 @@ body {
 .library-dialog [hidden] { display: none !important; }
 .library-dialog .source-actions { justify-content: flex-start; }
 #backup-projects {
-  display: grid;
-  gap: 10px;
-  max-height: 255px;
+  flex: 1 1 auto;
+  min-height: 0;
   margin: 0;
   padding: 0 8px 0 0;
   overflow: auto;
   list-style: none;
 }
+
+#backup-restore {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+#backup-restore form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#backup-restore form > :not(#backup-projects) { flex-shrink: 0; }
+.preview-project + .preview-project { margin-top: 10px; }
 
 .preview-project {
   display: grid;

@@ -56,7 +56,7 @@
     "chooseBackup": "Choose backup file…",
     "backupProjects": "Projects in this backup",
     "restorePreferences": "Restore preferences too",
-    "backupTrustHint": "Preferences can include custom tool commands. Import files from sources you trust.",
+    "backupTrustHint": "Enable custom tools only if you trust the commands from the backup.",
     "backupMissingFolder": "Folder unavailable on this computer",
     "chooseBackupFolder": "Choose folder…",
     "skipBackupProject": "Skip",
@@ -64,10 +64,14 @@
     "unsupportedBackup": "This backup format or version is unsupported.",
     "invalidBackup": "The selected file is not a valid Tray Link backup.",
     "backupTooLarge": "The backup exceeds 32 MB.",
-    "backupIsLiveProfile": "Choose a file other than the active Tray Link configuration.",
     "backupWriteFailed": "Could not save the backup at that location.",
     "invalidBackupMapping": "Choose an available folder or skip the project.",
-    "invalidBackupProfile": "The current library has invalid preferences."
+    "invalidBackupProfile": "The current library has invalid preferences.",
+    "restoreCustomTools": "Import custom tools and commands",
+    "backupDuplicate": "Already registered",
+    "chooseExportFolder": "Choose a folder for the backup",
+    "backupExported": "Backup saved to {path}.",
+    "invalidExportProfile": "The library contains invalid project records and could not be exported."
   },
   "pt": {
     "addCustomEditor": "Adicionar editor personalizado",
@@ -126,7 +130,7 @@
     "chooseBackup": "Selecionar arquivo de backup…",
     "backupProjects": "Projetos neste backup",
     "restorePreferences": "Restaurar também as preferências",
-    "backupTrustHint": "As preferências podem incluir comandos de ferramentas personalizadas. Importe apenas arquivos de fontes confiáveis.",
+    "backupTrustHint": "Importe ferramentas personalizadas apenas se confiar nos comandos do backup.",
     "backupMissingFolder": "Pasta indisponível neste computador",
     "chooseBackupFolder": "Selecionar pasta…",
     "skipBackupProject": "Pular",
@@ -134,10 +138,14 @@
     "unsupportedBackup": "O formato ou a versão deste backup não é compatível.",
     "invalidBackup": "O arquivo selecionado não é um backup válido do Tray Link.",
     "backupTooLarge": "O backup ultrapassa 32 MB.",
-    "backupIsLiveProfile": "Escolha um arquivo diferente da configuração ativa do Tray Link.",
     "backupWriteFailed": "Não foi possível salvar o backup nesse local.",
     "invalidBackupMapping": "Selecione uma pasta disponível ou pule o projeto.",
-    "invalidBackupProfile": "A biblioteca atual tem preferências inválidas."
+    "invalidBackupProfile": "A biblioteca atual tem preferências inválidas.",
+    "restoreCustomTools": "Importar ferramentas e comandos personalizados",
+    "backupDuplicate": "Projeto já cadastrado",
+    "chooseExportFolder": "Selecionar pasta para o backup",
+    "backupExported": "Backup salvo em {path}.",
+    "invalidExportProfile": "A biblioteca contém projetos com dados inválidos e não pôde ser exportada."
   },
   "es": {
     "addCustomEditor": "Agregar editor personalizado",
@@ -196,7 +204,7 @@
     "chooseBackup": "Elegir archivo de copia…",
     "backupProjects": "Proyectos en esta copia",
     "restorePreferences": "Restaurar también las preferencias",
-    "backupTrustHint": "Las preferencias pueden incluir comandos de herramientas personalizadas. Importa archivos de fuentes de confianza.",
+    "backupTrustHint": "Importa herramientas personalizadas solo si confías en los comandos de la copia.",
     "backupMissingFolder": "Carpeta no disponible en este equipo",
     "chooseBackupFolder": "Elegir carpeta…",
     "skipBackupProject": "Omitir",
@@ -204,9 +212,13 @@
     "unsupportedBackup": "El formato o la versión de esta copia no es compatible.",
     "invalidBackup": "El archivo seleccionado no es una copia válida de Tray Link.",
     "backupTooLarge": "La copia supera los 32 MB.",
-    "backupIsLiveProfile": "Elige un archivo distinto de la configuración activa de Tray Link.",
     "backupWriteFailed": "No se pudo guardar la copia en esa ubicación.",
     "invalidBackupMapping": "Elige una carpeta disponible u omite el proyecto.",
-    "invalidBackupProfile": "La biblioteca actual tiene preferencias no válidas."
+    "invalidBackupProfile": "La biblioteca actual tiene preferencias no válidas.",
+    "restoreCustomTools": "Importar herramientas y comandos personalizados",
+    "backupDuplicate": "Proyecto ya registrado",
+    "chooseExportFolder": "Elegir una carpeta para la copia",
+    "backupExported": "Copia guardada en {path}.",
+    "invalidExportProfile": "La biblioteca contiene proyectos con datos no válidos y no se pudo exportar."
   }
 }

@@ -311,6 +311,40 @@ mod tests {
     }
 
     #[test]
+    fn remote_registration_cannot_remove_a_local_directory() {
+        let directory = tempfile::tempdir().unwrap();
+        let location = directory.path().join("local");
+        fs::create_dir(&location).unwrap();
+        let store = Store::new(directory.path().join("config.json"));
+        let target = project(location.clone());
+        store
+            .update(|data| {
+                data.insert(
+                    "projects".into(),
+                    serde_json::json!([{
+                        "id": target.id,
+                        "path": location,
+                        "remote": {"transport": "ssh", "target": "host", "path": "/local"}
+                    }]),
+                );
+            })
+            .unwrap();
+        assert!(remove(&store, &target, true).is_err());
+        assert!(location.is_dir());
+        assert_eq!(
+            store.read().unwrap()["projects"].as_array().unwrap().len(),
+            1
+        );
+        assert!(
+            !render("en", "Remote", false, true)
+                .into_string()
+                .contains("delete-from-disk")
+        );
+        remove(&store, &target, false).unwrap();
+        assert!(location.is_dir());
+    }
+
+    #[test]
     fn removing_a_registration_preserves_files_and_other_config() {
         let directory = tempfile::tempdir().unwrap();
         let folder = directory.path().join("project");

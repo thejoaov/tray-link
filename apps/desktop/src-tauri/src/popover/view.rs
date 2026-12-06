@@ -123,7 +123,7 @@ pub fn render(config: &Map<String, Value>, state: Navigation) -> Result<Fragment
                 (heading(RECENTS, text(language, "recent"), closed(&input, RECENTS)))
                 @if !closed(&input, RECENTS) {
                     div class="recent-items" {
-                        @for &index in &view.recent { (recent(&projects[index], prefs, &tools)) }
+        @for &index in &view.recent { (recent(&projects[index], prefs, &tools, language)) }
                     }
                 }
             }
@@ -230,13 +230,13 @@ fn heading(id: &str, title: &str, is_closed: bool) -> Markup {
     }
 }
 
-fn recent(project: &Value, prefs: &Value, tools: &Tools) -> Markup {
+fn recent(project: &Value, prefs: &Value, tools: &Tools, language: &str) -> Markup {
     let kind = Kind::from_saved(
         project["lastOpenedTool"]["type"]
             .as_str()
             .unwrap_or_default(),
     );
-    let option = project["lastOpenedTool"]["command"]
+    let mut option = project["lastOpenedTool"]["command"]
         .as_str()
         .and_then(|command| tools.option(kind, command))
         .or_else(|| {
@@ -244,9 +244,14 @@ fn recent(project: &Value, prefs: &Value, tools: &Tools) -> Markup {
                 .selected(prefs, project, kind)
                 .and_then(|command| tools.option(kind, command))
         });
+    if !project["remote"].is_null() {
+        option = None;
+    }
+    let disabled = wsl_unavailable(project);
     let (_, color) = tag_parts(project["tag"].as_str().unwrap_or_default());
     html! {
-        button class="recent-item" type="button" data-action="recent" data-id=(project["id"].as_str().unwrap_or_default()) {
+        button class="recent-item" type="button" data-action="recent" data-id=(project["id"].as_str().unwrap_or_default())
+            disabled[disabled] title=[disabled.then(|| text(language, "wslRequiresWindows"))] {
             span class="recent-circle" style=(accent(color)) { (tool_icon(option, kind)) }
             span class="recent-name" { (project["name"].as_str().unwrap_or_default()) }
         }
@@ -267,6 +272,7 @@ fn project_row(
     let (tag, color) = tag_parts(project["tag"].as_str().unwrap_or_default());
     let favorite = project["isFavorite"].as_bool() == Some(true);
     let remote = !project["remote"].is_null();
+    let disabled = wsl_unavailable(project);
     html! {
         div class="project-info" {
             div class="project-name-row" {
@@ -282,9 +288,9 @@ fn project_row(
         div class="project-actions" {
             @if remote {
                 @for (kind, key) in [(Kind::Editor, "openRemoteEditor"), (Kind::Terminal, "openRemoteTerminal")] {
-                    @let label = text(language, key);
+                    @let label = text(language, if disabled { "wslRequiresWindows" } else { key });
                     button class="control" type="button" data-action="launch" data-id=(id) data-kind=(kind.value()) aria-label=(label) title=(label)
-                        disabled[project["remote"]["transport"] == "wsl" && !cfg!(windows)] {
+                        disabled[disabled] {
                         (tool_icon(None, kind))
                     }
                 }
@@ -308,6 +314,10 @@ fn project_row(
             @if !edit_mode { (action_icon("menu", id, text(language, "moreActions"), "ellipsis-horizontal")) }
         }
     }
+}
+
+fn wsl_unavailable(project: &Value) -> bool {
+    !cfg!(windows) && project["remote"]["transport"] == "wsl"
 }
 
 fn project_menu(

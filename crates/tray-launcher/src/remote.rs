@@ -70,8 +70,11 @@ impl<'a> Destination<'a> {
                 "--".into(),
                 self.target.into(),
                 format!(
-                    "cd {} && exec \"${{SHELL:-/bin/sh}}\" -l",
-                    shell_quote(self.path)
+                    "sh -c {}",
+                    shell_quote(&format!(
+                        "cd {} && exec \"${{SHELL:-/bin/sh}}\" -l",
+                        shell_quote(self.path)
+                    ))
                 ),
             ],
             Transport::Wsl => vec![
@@ -115,7 +118,7 @@ impl<'a> Destination<'a> {
         {
             use std::os::windows::process::CommandExt;
             let _ = preference;
-            spawn(Command::new(program).args(args).creation_flags(0x00000010))
+            spawn(Command::new(program).args(args).creation_flags(0x00000010)) // CREATE_NEW_CONSOLE
                 .map_err(|_| "remoteTerminalUnavailable")
         }
         #[cfg(not(windows))]
@@ -187,8 +190,19 @@ impl<'a> Destination<'a> {
     }
 }
 
-fn shell_quote(argument: &str) -> String {
-    format!("'{}'", argument.replace('\'', "'\\''"))
+pub(super) fn shell_quote(argument: &str) -> String {
+    // Keep the escape sequences outside single quotes so both sh and fish
+    // interpret apostrophes and backslashes as literal characters.
+    let mut quoted = String::from("'");
+    for character in argument.chars() {
+        match character {
+            '\'' => quoted.push_str("'\"'\"'"),
+            '\\' => quoted.push_str("'\\\\'"),
+            other => quoted.push(other),
+        }
+    }
+    quoted.push('\'');
+    quoted
 }
 
 fn uri_part(value: &str, path: bool) -> String {
@@ -209,9 +223,22 @@ fn vscode_binary() -> Option<PathBuf> {
         if let Some(program) = super::find_binary("Code.exe") {
             return Some(program);
         }
-        let cli = super::find_binary("code.cmd")?;
-        let program = cli.parent()?.parent()?.join("Code.exe");
-        return program.is_file().then_some(program);
+        if let Some(program) = super::find_binary("code.cmd")
+            .and_then(|cli| Some(cli.parent()?.parent()?.join("Code.exe")))
+            .filter(|path| path.is_file())
+        {
+            return Some(program);
+        }
+        return [
+            ("LOCALAPPDATA", r"Programs\Microsoft VS Code\Code.exe"),
+            ("ProgramFiles", r"Microsoft VS Code\Code.exe"),
+            ("ProgramFiles(x86)", r"Microsoft VS Code\Code.exe"),
+        ]
+        .into_iter()
+        .filter_map(|(variable, relative)| {
+            Some(PathBuf::from(std::env::var_os(variable)?).join(relative))
+        })
+        .find(|program| program.is_file());
     }
     super::find_binary("code").or_else(|| {
         let program =
@@ -236,15 +263,8 @@ mod tests {
     fn remote_arguments_preserve_paths_and_reject_option_like_targets() {
         let path = "/projects/José's app #1";
         let ssh = Destination::new("ssh", "user@work", path).unwrap();
-        assert_eq!(
-            ssh.terminal_args(),
-            [
-                "-t",
-                "--",
-                "user@work",
-                "cd '/projects/José'\\''s app #1' && exec \"${SHELL:-/bin/sh}\" -l"
-            ]
-        );
+        assert_eq!(&ssh.terminal_args()[..3], ["-t", "--", "user@work"]);
+        assert!(ssh.terminal_args()[3].starts_with("sh -c "));
         assert_eq!(
             ssh.folder_uri(),
             "vscode-remote://ssh-remote+user%40work/projects/Jos%C3%A9%27s%20app%20%231"
@@ -263,5 +283,34 @@ mod tests {
         }
         assert!(Destination::new("wsl", "Ubuntu", "relative/path").is_err());
         assert!(Destination::new("wsl", "Ubuntu", "/has\nnewline").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn positional_arguments_round_trip_through_unix_shells() {
+        let path = r#"/projects/José's \ app #1 $(example)"#;
+        let ssh = Destination::new("ssh", "host", path).unwrap();
+        let input = ssh.terminal_args().pop().unwrap();
+        for shell in ["/bin/sh", "fish"] {
+            let Some(shell) = PathBuf::from(shell)
+                .is_absolute()
+                .then(|| PathBuf::from(shell))
+                .or_else(|| super::super::find_binary(shell))
+            else {
+                continue;
+            };
+            for value in [path, input.as_str()] {
+                let output = Command::new(&shell)
+                    .args(["-c", &format!("printf '%s' {}", shell_quote(value))])
+                    .output()
+                    .unwrap();
+                assert!(
+                    output.status.success(),
+                    "{}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                assert_eq!(output.stdout, value.as_bytes());
+            }
+        }
     }
 }

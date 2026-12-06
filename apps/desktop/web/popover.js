@@ -25,9 +25,9 @@
   const gitObserver = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        const id = entry.target.dataset.projectId
-        if (entry.isIntersecting && gitRows.has(id)) gitVisible.add(id)
-        else gitVisible.delete(id)
+        if (!entry.target.isConnected) continue
+        if (entry.isIntersecting) gitVisible.add(entry.target)
+        else gitVisible.delete(entry.target)
       }
       loadGit()
     },
@@ -35,10 +35,8 @@
   )
 
   function drawGit(id, status) {
-    const row = gitRows.get(id)
-    if (!row) return
-    row.hidden = !status
-    if (!status) return
+    const rows = gitRows.get(id)
+    if (!rows) return
     const [branch, detached, changed, ahead, behind] = gitLabels
     const marker = (className, text, label) => {
       const element = document.createElement('span')
@@ -48,16 +46,21 @@
       element.setAttribute('aria-label', label)
       return element
     }
-    const branchLabel = `${status.detached ? detached : branch}: ${status.branch}`
-    row.replaceChildren(marker('git-branch', status.branch, branchLabel))
-    if (status.changed) row.append(marker('git-changed', '●', changed))
-    if (status.ahead > 0) row.append(marker('git-count', `↑${status.ahead}`, `${ahead}: ${status.ahead}`))
-    if (status.behind > 0) row.append(marker('git-count', `↓${status.behind}`, `${behind}: ${status.behind}`))
+    for (const row of rows) {
+      row.hidden = !status
+      if (!status) continue
+      const branchLabel = `${status.detached ? detached : branch}: ${status.branch}`
+      row.replaceChildren(marker('git-branch', status.branch, branchLabel))
+      if (status.changed) row.append(marker('git-changed', '●', changed))
+      if (status.ahead > 0) row.append(marker('git-count', `↑${status.ahead}`, `${ahead}: ${status.ahead}`))
+      if (status.behind > 0) row.append(marker('git-count', `↓${status.behind}`, `${behind}: ${status.behind}`))
+    }
   }
 
   function loadGit() {
-    for (const id of gitVisible) {
+    for (const project of gitVisible) {
       if (gitLoading.size >= 4) break
+      const id = project.dataset.projectId
       if (gitLoading.has(id) || Date.now() - (gitCache.get(id)?.at ?? 0) < 10000) continue
       gitLoading.add(id)
       core
@@ -78,10 +81,11 @@
     gitVisible.clear()
     for (const row of list.querySelectorAll('[data-git-id]')) {
       const id = row.dataset.gitId
-      gitRows.set(id, row)
-      drawGit(id, gitCache.get(id)?.status)
+      if (!gitRows.has(id)) gitRows.set(id, [])
+      gitRows.get(id).push(row)
       gitObserver.observe(row.closest('.project'))
     }
+    for (const id of gitRows.keys()) drawGit(id, gitCache.get(id)?.status)
   }
 
   const report = (failure) => {
@@ -363,6 +367,7 @@
       event.listen('popoverDataChanged', () => void refresh()),
       event.listen('preferencesChanged', () => void refresh()),
       event.listen('popoverFocused', ({ payload }) => {
+        gitCache.clear()
         search.value = ''
         searchChanged()
         if (popover.dataset.platform !== 'linux') {
