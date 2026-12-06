@@ -16,6 +16,7 @@
 
   const showError = (error) => {
     status.textContent = String(error)
+    delete status.dataset.success
     status.hidden = false
   }
 
@@ -76,6 +77,16 @@
     status.hidden = true
     ++version
     try {
+      if (action.type === 'exportLibrary') {
+        const exported = await core.invoke('export_library_backup')
+        if (exported) {
+          status.textContent = exported
+          status.dataset.success = ''
+          status.hidden = false
+          status.scrollIntoView({ block: 'nearest' })
+        }
+        return
+      }
       if (action.type === 'reloadTools') {
         action.catalog = await fetchJson(
           'https://raw.githubusercontent.com/thejoaov/tray-link/main/crates/tray-core/assets/supported-tool-catalog.json',
@@ -160,6 +171,8 @@
       case 'reloadTools':
       case 'migrate':
       case 'openConfig':
+      case 'exportLibrary':
+      case 'restoreLibrary':
         run({ type })
         break
       case 'saveFavorites':

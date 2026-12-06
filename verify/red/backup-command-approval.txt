@@ -1,0 +1,3 @@
+Seeded defect in a scratch copy: restore project fields without checking the command allowlist.
+FAIL backup::tests::backups_cannot_activate_unapproved_commands
+Expected the imported editor to be absent with preference restoration disabled. It was present.

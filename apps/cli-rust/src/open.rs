@@ -5,6 +5,7 @@ use clap::Args;
 use serde_json::{Value, json};
 use tray_core::storage::Store;
 use tray_core::tools::{ToolKind, catalog_entries, generate_slug};
+use tray_launcher::remote::{Destination, Transport};
 
 use crate::TOOL_CATALOG;
 
@@ -46,6 +47,16 @@ pub fn open_project(store: &Store, args: OpenArgs) -> Result<(), String> {
             _ => "gnome-terminal",
         },
     );
+    if !project["remote"].is_null() {
+        return open_remote(
+            store,
+            project,
+            preferences,
+            project_name,
+            default_terminal,
+            args,
+        );
+    }
     let open_both = args.editor.is_none() && args.terminal.is_none() && args.ai.is_none();
     let mut last_used = None;
     let mut errors = Vec::new();
@@ -107,20 +118,95 @@ pub fn open_project(store: &Store, args: OpenArgs) -> Result<(), String> {
         return Err(errors.join("\n"));
     }
     if let Some((kind, command)) = last_used {
-        let now = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
-        store.update(|data| {
-            let projects = crate::projects(data);
-            if let Some(saved) = projects
-                .iter_mut()
-                .find(|saved| saved["id"] == project["id"])
-            {
-                saved["lastOpenedAt"] = json!(now);
-                saved["lastOpenedTool"] = json!({"type": kind, "command": command});
-                saved["updatedAt"] = json!(now);
-            }
-        })?;
+        record_launch(store, project, kind, &command)?;
     }
     Ok(())
+}
+
+fn open_remote(
+    store: &Store,
+    project: &Value,
+    preferences: &Value,
+    name: &str,
+    default_terminal: &str,
+    args: OpenArgs,
+) -> Result<(), String> {
+    if args.ai.is_some() {
+        return Err("Remote projects support editor and terminal launches.".into());
+    }
+    if let Some(Some(editor)) = &args.editor
+        && !matches!(editor.as_str(), "code" | "visual-studio-code")
+    {
+        return Err("Remote projects use Visual Studio Code as the editor.".into());
+    }
+    let remote = &project["remote"];
+    let destination = Destination::new(
+        remote["transport"].as_str().unwrap_or_default(),
+        remote["target"].as_str().unwrap_or_default(),
+        remote["path"].as_str().unwrap_or_default(),
+    )
+    .map_err(|_| "Invalid remote project destination.")?;
+    if destination.transport == Transport::Wsl && !cfg!(windows) {
+        return Err("WSL projects require Windows.".into());
+    }
+    let open_both = args.editor.is_none() && args.terminal.is_none();
+    let mut last = None;
+    let mut errors = Vec::new();
+    if open_both || args.editor.is_some() {
+        match destination.open_editor() {
+            Ok(()) => {
+                println!("Opened \"{name}\" in VS Code");
+                last = Some(("editor", "code"));
+            }
+            Err(_) => {
+                errors.push("Could not open VS Code. Check the installation and remote extension.")
+            }
+        }
+    }
+    if open_both || args.terminal.is_some() {
+        let preference = resolve_command(
+            ToolKind::Terminal,
+            "terminal",
+            args.terminal.flatten().as_deref(),
+            &preferences["customTerminals"],
+            default_terminal,
+        )?;
+        match destination.open_terminal(&preference) {
+            Ok(()) => {
+                println!("Opened remote terminal for \"{name}\"");
+                let command = match destination.transport {
+                    Transport::Ssh => "ssh",
+                    Transport::Wsl => "wsl",
+                };
+                last = Some(("terminal", command));
+            }
+            Err("remoteClientUnavailable") => errors.push("The SSH or WSL client was not found."),
+            Err(_) => errors.push("Could not open a terminal for this connection."),
+        }
+    }
+    if let Some((kind, command)) = last {
+        record_launch(store, project, kind, command)?;
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("\n"))
+    }
+}
+
+fn record_launch(store: &Store, project: &Value, kind: &str, command: &str) -> Result<(), String> {
+    let now = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
+    store.update(|data| {
+        let projects = crate::projects(data);
+        if let Some(saved) = projects
+            .iter_mut()
+            .find(|saved| saved["id"] == project["id"] && saved["path"] == project["path"])
+        {
+            saved["lastOpenedAt"] = json!(now);
+            saved["lastOpenedTool"] = json!({"type": kind, "command": command});
+            saved["updatedAt"] = json!(now);
+        }
+    })
 }
 
 fn project_command<'a>(project: &'a Value, preferences: &'a Value, field: &str) -> Option<&'a str> {

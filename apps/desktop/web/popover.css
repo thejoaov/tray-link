@@ -116,7 +116,7 @@ p {
   border-radius: 4px;
   background: var(--control);
 }
-.control:hover,
+.control:not(:disabled):hover,
 .section-heading:hover {
   background: var(--hover);
 }
@@ -474,4 +474,28 @@ p {
   background: var(--window-background-color);
   color: var(--system-red-color);
   font-size: 12px;
+}
+
+.project-git {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  margin-top: 3px;
+  color: var(--text-color);
+  opacity: .65;
+  font-size: 10px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-git[hidden] { display: none; }
+.git-branch { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git-changed { color: #965707; font-size: 8px; }
+.git-count { flex: none; font-weight: 600; }
+.header-actions .remote-add { gap: 2px; }
+.control:disabled, .recent-item:disabled { opacity: .4; }
+
+@media (prefers-color-scheme: dark) {
+  .git-changed { color: #efac51; }
 }

@@ -17,6 +17,76 @@
   }
   const regions = new WeakMap()
   let generation = 0
+  let gitLabels = []
+  const gitRows = new Map()
+  const gitVisible = new Set()
+  const gitCache = new Map()
+  const gitLoading = new Set()
+  const gitObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.target.isConnected) continue
+        if (entry.isIntersecting) gitVisible.add(entry.target)
+        else gitVisible.delete(entry.target)
+      }
+      loadGit()
+    },
+    { root: list, rootMargin: '36px' },
+  )
+
+  function drawGit(id, status) {
+    const rows = gitRows.get(id)
+    if (!rows) return
+    const [branch, detached, changed, ahead, behind] = gitLabels
+    const marker = (className, text, label) => {
+      const element = document.createElement('span')
+      element.className = className
+      element.textContent = text
+      element.title = label
+      element.setAttribute('aria-label', label)
+      return element
+    }
+    for (const row of rows) {
+      row.hidden = !status
+      if (!status) continue
+      const branchLabel = `${status.detached ? detached : branch}: ${status.branch}`
+      row.replaceChildren(marker('git-branch', status.branch, branchLabel))
+      if (status.changed) row.append(marker('git-changed', '●', changed))
+      if (status.ahead > 0) row.append(marker('git-count', `↑${status.ahead}`, `${ahead}: ${status.ahead}`))
+      if (status.behind > 0) row.append(marker('git-count', `↓${status.behind}`, `${behind}: ${status.behind}`))
+    }
+  }
+
+  function loadGit() {
+    for (const project of gitVisible) {
+      if (gitLoading.size >= 4) break
+      const id = project.dataset.projectId
+      if (gitLoading.has(id) || Date.now() - (gitCache.get(id)?.at ?? 0) < 10000) continue
+      gitLoading.add(id)
+      core
+        .invoke('project_git_status', { id })
+        .catch(() => null)
+        .then((status) => {
+          gitLoading.delete(id)
+          gitCache.set(id, { status, at: Date.now() })
+          drawGit(id, status)
+          loadGit()
+        })
+    }
+  }
+
+  function syncGitRows() {
+    gitObserver.disconnect()
+    gitRows.clear()
+    gitVisible.clear()
+    for (const row of list.querySelectorAll('[data-git-id]')) {
+      const id = row.dataset.gitId
+      if (!gitRows.has(id)) gitRows.set(id, [])
+      gitRows.get(id).push(row)
+      gitObserver.observe(row.closest('.project'))
+    }
+    for (const id of gitRows.keys()) drawGit(id, gitCache.get(id)?.status)
+  }
 
   const report = (failure) => {
     error.textContent = String(failure)
@@ -69,7 +139,10 @@
     }
     region.innerHTML = html
     regions.set(region, html)
-    if (region === list && popover.dataset.platform === 'macos') truncateMacPaths()
+    if (region === list) {
+      if (popover.dataset.platform === 'macos') truncateMacPaths()
+      syncGitRows()
+    }
     if (action) region.querySelector(`[data-action="${action}"]`)?.focus({ preventScroll: true })
     if (draft) {
       const nextForm = region.querySelector('.tag-form')
@@ -97,14 +170,20 @@
     try {
       const view = await core.invoke('popover_view', { state: { ...state } })
       if (request !== generation) return
+      const previousLocale = document.documentElement.lang
       document.documentElement.lang = view.locale
       document.title = 'Tray Link'
       search.placeholder = view.placeholder
       search.setAttribute('aria-label', view.placeholder)
       clear.setAttribute('aria-label', view.clearLabel)
+      gitLabels = view.gitLabels
       replace(toolbar, view.toolbar)
       replace(list, view.list)
       replace(footer, view.footer)
+      if (previousLocale !== view.locale) {
+        for (const id of gitRows.keys()) drawGit(id, gitCache.get(id)?.status)
+      }
+      loadGit()
     } catch (failure) {
       if (request === generation) report(failure)
     }
@@ -288,6 +367,7 @@
       event.listen('popoverDataChanged', () => void refresh()),
       event.listen('preferencesChanged', () => void refresh()),
       event.listen('popoverFocused', ({ payload }) => {
+        gitCache.clear()
         search.value = ''
         searchChanged()
         if (popover.dataset.platform !== 'linux') {

@@ -23,6 +23,8 @@ struct Project {
     id: String,
     name: String,
     path: PathBuf,
+    #[serde(default)]
+    remote: Option<Value>,
 }
 
 pub fn request(app: &AppHandle, id: &str) -> Result<(), String> {
@@ -45,7 +47,8 @@ pub fn request(app: &AppHandle, id: &str) -> Result<(), String> {
     let require_confirmation = prefs["requireProjectDeletionConfirmation"]
         .as_bool()
         .unwrap_or(true);
-    let delete_files = prefs["removeFromDiskByDefault"].as_bool().unwrap_or(false);
+    let delete_files =
+        project.remote.is_none() && prefs["removeFromDiskByDefault"].as_bool().unwrap_or(false);
 
     if !require_confirmation && !delete_files {
         remove(&store, &project, false).map_err(|error| error.to_string())?;
@@ -64,7 +67,12 @@ pub fn request(app: &AppHandle, id: &str) -> Result<(), String> {
     }
     let locale = local_views::locale(Some(prefs));
     let title = text(locale, "removeProjectTitle");
-    let document = render(locale, &project.name, delete_files);
+    let document = render(
+        locale,
+        &project.name,
+        project.remote.is_none(),
+        delete_files,
+    );
     *pending = Some(project);
     drop(pending);
     let window = match local_views::open(app, WINDOW, title, (420., 260.), document) {
@@ -89,15 +97,17 @@ fn clear_pending(app: &AppHandle) {
     }
 }
 
-fn render(locale: &str, name: &str, delete_files: bool) -> Markup {
+fn render(locale: &str, name: &str, local: bool, delete_files: bool) -> Markup {
     let title = text(locale, "removeProjectTitle");
     let content = html! {
         form id="project-removal" {
             h1 { (title) }
             p class="project-name" { (name) }
-            label class="delete-files" {
-                input id="delete-from-disk" type="checkbox" role="switch" checked[delete_files];
-                span { (text(locale, "deleteFilesFromDisk")) }
+            @if local {
+                label class="delete-files" {
+                    input id="delete-from-disk" type="checkbox" role="switch" checked[delete_files];
+                    span { (text(locale, "deleteFilesFromDisk")) }
+                }
             }
             p id="project-removal-error" role="alert" hidden {}
             div class="actions" {
@@ -198,6 +208,9 @@ fn remove(store: &Store, target: &Project, delete_from_disk: bool) -> Result<(),
         if project["path"].as_str().map(Path::new) != Some(target.path.as_path()) {
             return Err("The project folder changed. Open the confirmation again.".into());
         }
+        if delete_from_disk && (target.remote.is_some() || !project["remote"].is_null()) {
+            return Err("Remote projects cannot be deleted from disk".into());
+        }
         if delete_from_disk && let Err(error) = remove_files(&target.path, store.path()) {
             let message = error.to_string();
             disk_error = Some(error);
@@ -290,10 +303,45 @@ mod tests {
 
     fn project(path: PathBuf) -> Project {
         Project {
+            remote: None,
             id: "example".into(),
             name: "Example".into(),
             path,
         }
+    }
+
+    #[test]
+    fn remote_registration_cannot_remove_a_local_directory() {
+        let directory = tempfile::tempdir().unwrap();
+        let location = directory.path().join("local");
+        fs::create_dir(&location).unwrap();
+        let store = Store::new(directory.path().join("config.json"));
+        let target = project(location.clone());
+        store
+            .update(|data| {
+                data.insert(
+                    "projects".into(),
+                    serde_json::json!([{
+                        "id": target.id,
+                        "path": location,
+                        "remote": {"transport": "ssh", "target": "host", "path": "/local"}
+                    }]),
+                );
+            })
+            .unwrap();
+        assert!(remove(&store, &target, true).is_err());
+        assert!(location.is_dir());
+        assert_eq!(
+            store.read().unwrap()["projects"].as_array().unwrap().len(),
+            1
+        );
+        assert!(
+            !render("en", "Remote", false, true)
+                .into_string()
+                .contains("delete-from-disk")
+        );
+        remove(&store, &target, false).unwrap();
+        assert!(location.is_dir());
     }
 
     #[test]
@@ -380,12 +428,12 @@ mod tests {
 
     #[test]
     fn confirmation_escapes_project_names_and_reflects_the_saved_default() {
-        let page = render("pt", "<Example & project>", true).into_string();
+        let page = render("pt", "<Example & project>", true, true).into_string();
         assert!(page.contains("Remover projeto?"));
         assert!(page.contains("&lt;Example &amp; project&gt;"));
         assert!(page.contains("role=\"switch\" checked"));
         assert!(
-            !render("en", "Example", false)
+            !render("en", "Example", true, false)
                 .into_string()
                 .contains(" checked")
         );

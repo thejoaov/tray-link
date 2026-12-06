@@ -234,14 +234,7 @@ pub fn project_list_view(input: &ListInput) -> Result<ListView, String> {
         let project = &projects[index];
         let label = match input.grouping_mode {
             GroupingMode::Tag => trim(project.tag.as_deref().unwrap_or("")).to_owned(),
-            GroupingMode::ParentFolder => project
-                .path
-                .rsplit('/')
-                .map(trim)
-                .filter(|part| !part.is_empty())
-                .nth(1)
-                .unwrap_or("/")
-                .to_owned(),
+            GroupingMode::ParentFolder => parent_group(&project.path).to_owned(),
             GroupingMode::Alphabetical => alphabetical_group(&project.name),
             GroupingMode::None => unreachable!(),
         };
@@ -335,6 +328,20 @@ fn alphabetical_group(name: &str) -> String {
     } else {
         "#".into()
     }
+}
+
+fn parent_group(path: &str) -> &str {
+    if let Some((scheme, remainder)) = path.split_once("://")
+        && matches!(scheme, "ssh" | "wsl")
+        && let Some((target, _)) = remainder.split_once('/')
+    {
+        return &path[..scheme.len() + 3 + target.len()];
+    }
+    path.rsplit('/')
+        .map(trim)
+        .filter(|part| !part.is_empty())
+        .nth(1)
+        .unwrap_or("/")
 }
 
 fn javascript_index(label: &str) -> u32 {

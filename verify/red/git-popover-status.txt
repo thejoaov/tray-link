@@ -1,0 +1,3 @@
+Seeded defect in a scratch copy: discard the dirty flag after reading a changed file.
+FAIL git_status::tests::reports_divergence_and_local_changes_from_a_real_repository
+assertion failed: query(dir.path()).unwrap().changed

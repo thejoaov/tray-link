@@ -39,6 +39,7 @@ pub struct Fragment {
     locale: &'static str,
     placeholder: &'static str,
     clear_label: &'static str,
+    git_labels: [&'static str; 5],
 }
 
 pub fn text(language: &str, key: &str) -> &'static str {
@@ -122,7 +123,7 @@ pub fn render(config: &Map<String, Value>, state: Navigation) -> Result<Fragment
                 (heading(RECENTS, text(language, "recent"), closed(&input, RECENTS)))
                 @if !closed(&input, RECENTS) {
                     div class="recent-items" {
-                        @for &index in &view.recent { (recent(&projects[index], prefs, &tools)) }
+        @for &index in &view.recent { (recent(&projects[index], prefs, &tools, language)) }
                     }
                 }
             }
@@ -162,6 +163,14 @@ pub fn render(config: &Map<String, Value>, state: Navigation) -> Result<Fragment
         locale: language,
         placeholder: text(language, "searchProjects"),
         clear_label: text(language, "clearSearch"),
+        git_labels: [
+            "gitBranch",
+            "gitDetached",
+            "gitChanged",
+            "gitAhead",
+            "gitBehind",
+        ]
+        .map(|key| text(language, key)),
     })
 }
 
@@ -203,6 +212,9 @@ fn toolbar(language: &str, grouping: GroupingMode, sort: SortMode) -> Markup {
                 (icon(sort_icon)) @if let Some(arrow) = arrow { span class="sort-direction" { (icon(arrow)) } }
             }
             button class="control" type="button" data-action="add" aria-label=(text(language, "addProject")) { (icon("add")) }
+            button class="control remote-add" type="button" data-action="addRemote" aria-label=(text(language, "addRemoteProject")) title=(text(language, "addRemoteProject")) {
+                (icon("terminal-outline")) span class="sort-direction" { (icon("add")) }
+            }
         }
     }
 }
@@ -218,13 +230,13 @@ fn heading(id: &str, title: &str, is_closed: bool) -> Markup {
     }
 }
 
-fn recent(project: &Value, prefs: &Value, tools: &Tools) -> Markup {
+fn recent(project: &Value, prefs: &Value, tools: &Tools, language: &str) -> Markup {
     let kind = Kind::from_saved(
         project["lastOpenedTool"]["type"]
             .as_str()
             .unwrap_or_default(),
     );
-    let option = project["lastOpenedTool"]["command"]
+    let mut option = project["lastOpenedTool"]["command"]
         .as_str()
         .and_then(|command| tools.option(kind, command))
         .or_else(|| {
@@ -232,9 +244,14 @@ fn recent(project: &Value, prefs: &Value, tools: &Tools) -> Markup {
                 .selected(prefs, project, kind)
                 .and_then(|command| tools.option(kind, command))
         });
+    if !project["remote"].is_null() {
+        option = None;
+    }
+    let disabled = wsl_unavailable(project);
     let (_, color) = tag_parts(project["tag"].as_str().unwrap_or_default());
     html! {
-        button class="recent-item" type="button" data-action="recent" data-id=(project["id"].as_str().unwrap_or_default()) {
+        button class="recent-item" type="button" data-action="recent" data-id=(project["id"].as_str().unwrap_or_default())
+            disabled[disabled] title=[disabled.then(|| text(language, "wslRequiresWindows"))] {
             span class="recent-circle" style=(accent(color)) { (tool_icon(option, kind)) }
             span class="recent-name" { (project["name"].as_str().unwrap_or_default()) }
         }
@@ -254,25 +271,39 @@ fn project_row(
     let id = project["id"].as_str().unwrap_or_default();
     let (tag, color) = tag_parts(project["tag"].as_str().unwrap_or_default());
     let favorite = project["isFavorite"].as_bool() == Some(true);
+    let remote = !project["remote"].is_null();
+    let disabled = wsl_unavailable(project);
     html! {
         div class="project-info" {
             div class="project-name-row" {
                 h2 { @if prefs["showProjectPositions"].as_bool() != Some(false) { (index + 1) ". " } (name) }
                 @if project["migrated"].as_bool() == Some(true) { span class="project-chip" { "migrated" } }
                 @if project["source"].as_str() == Some("cli") { span class="project-chip" { "cli" } }
+                @if remote { span class="project-chip" { (if project["remote"]["transport"] == "wsl" { "WSL" } else { "SSH" }) } }
                 @if !tag.is_empty() { span class="tag-chip" style=(accent(color)) { (icon("pricetag")) (tag) } }
             }
             div class="project-path" title=(path) { (path) }
+            @if !remote { div class="project-git" data-git-id=(id) hidden {} }
         }
         div class="project-actions" {
-            @for (kind, label) in [(Kind::Editor, "Open in editor"), (Kind::Terminal, "Open in terminal"), (Kind::AiTool, "Open in AI tool")] {
-                @if !matches!(kind, Kind::AiTool) || !tools.list(kind).is_empty() {
-                    button class="control" type="button" data-action="launch" data-id=(id) data-kind=(kind.value()) aria-label=(label) {
-                        (tool_icon(tools.selected(prefs, project, kind).and_then(|command| tools.option(kind, command)), kind))
+            @if remote {
+                @for (kind, key) in [(Kind::Editor, "openRemoteEditor"), (Kind::Terminal, "openRemoteTerminal")] {
+                    @let label = text(language, if disabled { "wslRequiresWindows" } else { key });
+                    button class="control" type="button" data-action="launch" data-id=(id) data-kind=(kind.value()) aria-label=(label) title=(label)
+                        disabled[disabled] {
+                        (tool_icon(None, kind))
                     }
                 }
+            } @else {
+                @for (kind, label) in [(Kind::Editor, "Open in editor"), (Kind::Terminal, "Open in terminal"), (Kind::AiTool, "Open in AI tool")] {
+                    @if !matches!(kind, Kind::AiTool) || !tools.list(kind).is_empty() {
+                        button class="control" type="button" data-action="launch" data-id=(id) data-kind=(kind.value()) aria-label=(label) {
+                            (tool_icon(tools.selected(prefs, project, kind).and_then(|command| tools.option(kind, command)), kind))
+                        }
+                    }
+                }
+                (action_icon("folder", id, "Open in finder", "folder-open-outline"))
             }
-            (action_icon("folder", id, "Open in finder", "folder-open-outline"))
             button class=(if favorite { "control favorite" } else { "control" }) type="button" data-action="favorite" data-id=(id) data-favorite=(if favorite { "false" } else { "true" }) aria-label=(text("en", if favorite { "unmarkAsFavorite" } else { "markAsFavorite" })) {
                 (icon(if favorite { "star" } else { "star-outline" }))
             }
@@ -285,6 +316,10 @@ fn project_row(
     }
 }
 
+fn wsl_unavailable(project: &Value) -> bool {
+    !cfg!(windows) && project["remote"]["transport"] == "wsl"
+}
+
 fn project_menu(
     project: &Value,
     prefs: &Value,
@@ -294,6 +329,7 @@ fn project_menu(
     tags: &[String],
 ) -> Markup {
     let id = project["id"].as_str().unwrap_or_default();
+    let remote = !project["remote"].is_null();
     let (tag, chosen) = tag_parts(project["tag"].as_str().unwrap_or_default());
     let mut colors = PRESET_COLORS.to_vec();
     for value in tags {
@@ -308,12 +344,14 @@ fn project_menu(
             header class="context-heading" {
                 (text(language, "moreActions"))
                 div {
-                    button class="control" type="button" data-action="defaults" { (text(language, if defaults { "done" } else { "selectProjectDefaults" })) }
+                    @if !remote {
+                        button class="control" type="button" data-action="defaults" { (text(language, if defaults { "done" } else { "selectProjectDefaults" })) }
+                    }
                     (action_icon("menu", id, text(language, "close"), "close"))
                 }
             }
             @for kind in Kind::ALL {
-                @if !tools.list(kind).is_empty() {
+                @if !remote && !tools.list(kind).is_empty() {
                     h3 { (text(language, kind.title())) }
                     div class="context-actions" {
                         @for option in tools.list(kind) {

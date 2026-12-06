@@ -4805,6 +4805,7 @@ version = "2.3.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
+ "dunce",
  "file_icon_provider",
  "freedesktop-icons",
  "gdkx11",

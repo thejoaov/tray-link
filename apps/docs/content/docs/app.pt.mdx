@@ -21,6 +21,18 @@ O Tray Link fica na barra de menus do sistema (macOS) ou na bandeja do sistema (
   <Card title="Deep Linking" href="./features/deep-linking" description="Integre com ferramentas externas via esquemas de URL." />
 </Cards>
 
+## Status Git
+
+Projetos Git locais mostram a branch atual, um ponto para alterações locais e as contagens de commits para enviar (↑) e receber (↓). As contagens refletem o último estado conhecido da branch de acompanhamento no repositório local.
+
+## Projetos remotos
+
+Na bandeja, selecione **Adicionar projeto remoto**, ao lado de **Adicionar projeto**. Informe um host SSH ou alias da configuração do OpenSSH e o caminho absoluto no servidor. Para WSL no Windows, informe o nome da distribuição exibido em `wsl --list` e o caminho Linux do projeto. Use o botão de terminal ou de VS Code do projeto para abrir a pasta remota. Instale a extensão Remote - SSH ou WSL correspondente no VS Code.
+
+## Backup da biblioteca
+
+Em **Configurações → Backup da biblioteca**, exporte projetos, tags, favoritos e preferências portáveis em JSON. Para restaurar em outra máquina, selecione o arquivo e escolha uma nova pasta para cada caminho local indisponível ou pule o projeto. A importação preserva projetos já cadastrados com o mesmo caminho. Escolha uma pasta de destino e o Tray Link cria um JSON com a data da exportação. Você pode restaurar as preferências sem importar comandos personalizados. A importação desses comandos exige uma opção separada. Abrir ao iniciar a sessão e instalar a CLI continuam sendo ajustes de cada máquina. Os arquivos dos projetos e as credenciais SSH ficam separados.
+
 ## Configurações
 
 Clique no **ícone de engrenagem** no rodapé para abrir a janela de Configurações.

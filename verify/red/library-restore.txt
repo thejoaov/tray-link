@@ -1,0 +1,3 @@
+Seeded defect in a scratch copy: let restore proceed when a remapped directory is unavailable.
+FAIL backup::tests::invalid_remap_leaves_the_profile_byte_for_byte_intact
+assertion failed: backup.merge(&store, Vec::new(), true).is_err()
