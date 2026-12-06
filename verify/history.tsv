@@ -428,3 +428,5 @@ ts	id	event	commit	hash	note	result
 2026-12-06T05:12:19Z	desktop-release-version	sync	2dd249b	dee20d89d6ae334a	Rechecked after 2dd249b. Editing is available with global defaults unset and modal errors are localized; existing settings and updater checks pass.	holds
 2026-12-06T05:19:42Z	desktop-tool-forms	run	ce7df73	4f3298e71fda32bb	exit 0, 3.4 s	holds
 2026-12-06T05:19:45Z	desktop-tool-forms	sync	ce7df73	4f3298e71fda32bb	Rechecked validation, locale rendering and save behavior after the final dialog spacing and copy adjustments.	holds
+2026-12-06T05:22:17Z	desktop-settings	run	b266965	49e45dba2170b496	exit 0, 13.1 s	holds
+2026-12-06T05:22:30Z	desktop-settings	sync	b266965	49e45dba2170b496	Rechecked ce7df73; the only settings CSS change removes the pointer cursor from a disabled picker. All settings tests and native per-tool edit flows passed.	holds
