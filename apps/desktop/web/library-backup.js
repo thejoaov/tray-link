@@ -1,0 +1,114 @@
+;(() => {
+  const { core } = window.__TAURI__
+  const dialog = document.querySelector('#backup-restore')
+  const choose = dialog.querySelector('#choose-backup')
+  const form = dialog.querySelector('form')
+  const list = dialog.querySelector('#backup-projects')
+  const status = dialog.querySelector('.dialog-status')
+  const preferences = dialog.querySelector('#restore-preferences')
+  const restore = form.querySelector('[type=submit]')
+  const cancel = dialog.querySelector('#cancel-restore')
+  const template = dialog.querySelector('template')
+  let draft
+  let pending = false
+
+  const message = (text, success = false) => {
+    status.textContent = String(text)
+    status.toggleAttribute('data-success', success)
+    status.hidden = false
+  }
+
+  const updateButtons = () => {
+    choose.disabled = pending
+    cancel.disabled = pending
+    restore.disabled = pending || !draft || draft.projects.some((project) => !project.available && !project.skip)
+  }
+
+  const run = async (callback) => {
+    if (pending) return
+    pending = true
+    status.hidden = true
+    updateButtons()
+    try {
+      await callback()
+    } catch (error) {
+      message(error)
+    } finally {
+      pending = false
+      updateButtons()
+    }
+  }
+
+  const previewRow = (project) => {
+    const row = template.content.firstElementChild.cloneNode(true)
+    const name = row.querySelector('.preview-name')
+    const path = row.querySelector('.preview-path')
+    const missing = row.querySelector('.missing-folder')
+    const remap = row.querySelector('.remap')
+    const skip = row.querySelector('.skip')
+    const render = () => {
+      path.textContent = project.replacement || project.path
+      path.title = project.replacement ? project.path : ''
+      missing.hidden = project.available || project.skip
+      row.classList.toggle('skipped', Boolean(project.skip))
+      remap.disabled = Boolean(project.skip)
+      updateButtons()
+    }
+    name.textContent = project.name
+    remap.hidden = project.remote
+    remap.setAttribute('aria-label', `${remap.textContent} · ${project.name}`)
+    skip.addEventListener('change', () => {
+      project.skip = skip.checked
+      render()
+    })
+    remap.addEventListener('click', () =>
+      run(async () => {
+        const folder = await core.invoke('choose_library_folder')
+        if (folder === null) return
+        project.replacement = folder
+        project.available = true
+        render()
+      }),
+    )
+    render()
+    return row
+  }
+
+  choose.addEventListener('click', () =>
+    run(async () => {
+      const preview = await core.invoke('preview_library_backup')
+      if (!preview) return
+      draft = preview
+      list.replaceChildren(...draft.projects.map(previewRow))
+      list.hidden = !draft.projects.length
+      form.hidden = false
+    }),
+  )
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    if (restore.disabled) return
+    void run(async () => {
+      const mappings = draft.projects
+        .filter(({ replacement, skip }) => replacement || skip)
+        .map(({ id, replacement, skip }) => ({ id, path: replacement ?? null, skip: Boolean(skip) }))
+      const result = await core.invoke('restore_library_backup', {
+        token: draft.token,
+        mappings,
+        preferences: preferences.checked,
+      })
+      message(
+        dialog.dataset.summary
+          .replace('{added}', result.added)
+          .replace('{duplicates}', result.duplicates)
+          .replace('{skipped}', result.skipped),
+        true,
+      )
+      draft = undefined
+      form.hidden = true
+      list.replaceChildren()
+    })
+  })
+
+  cancel.addEventListener('click', () => core.invoke('close_library_backup').catch((error) => message(error)))
+})()

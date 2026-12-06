@@ -173,6 +173,16 @@ pub fn render(
         (cli_section(language, prefs, cli_status))
         (updates_section(language, config, current_version, signed_updates))
         section {
+            h2 { (t("libraryBackup")) }
+            div class="card" {
+                p class="row muted" { (t("backupSettingsHint")) }
+                div class="row" {
+                    button type="button" data-action="exportLibrary" { (icon("save-outline")) (t("exportLibrary")) }
+                    button type="button" data-action="restoreLibrary" { (icon("download-outline")) (t("restoreLibrary")) }
+                }
+            }
+        }
+        section {
             h2 { (t("advanced")) }
             div class="card" {
                 div class="row" {

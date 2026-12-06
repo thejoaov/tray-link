@@ -21,6 +21,18 @@ Tray Link reside en la barra de menús del sistema (macOS) o la bandeja del sist
   <Card title="Deep Linking" href="./features/deep-linking" description="Integra con herramientas externas mediante esquemas de URL." />
 </Cards>
 
+## Estado de Git
+
+Los proyectos Git locales muestran su rama actual, un punto para los cambios locales y el total de commits por enviar (↑) o recibir (↓). Los totales reflejan el último estado conocido de la rama de seguimiento en el repositorio local.
+
+## Proyectos remotos
+
+Desde la bandeja, selecciona **Agregar proyecto remoto**, junto a **Agregar proyecto**. Indica un host o alias configurado en OpenSSH y la ruta absoluta en el servidor. Para WSL en Windows, indica el nombre de la distribución que muestra `wsl --list` y la ruta Linux del proyecto. Abre la carpeta remota con el botón de terminal o de VS Code del proyecto. VS Code necesita la extensión Remote - SSH o WSL para la conexión.
+
+## Copia de seguridad de la biblioteca
+
+En **Configuración → Copia de seguridad de la biblioteca**, exporta proyectos, etiquetas, favoritos y preferencias portátiles en JSON. Para restaurar en otro equipo, elige el archivo y selecciona una nueva carpeta para cada ruta local que falte u omite el proyecto. Se conservan las entradas existentes con la misma ruta. Restaurar preferencias es opcional. El inicio de sesión automático de la aplicación y la instalación de la CLI son ajustes de cada equipo. El archivo incluye rutas y puede incluir comandos de herramientas personalizadas. Los archivos de los proyectos y las credenciales SSH se guardan por separado.
+
 ## Configuración
 
 Haz clic en el **ícono de engranaje** en el pie de página para abrir la ventana de Configuración.

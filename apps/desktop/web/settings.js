@@ -160,6 +160,8 @@
       case 'reloadTools':
       case 'migrate':
       case 'openConfig':
+      case 'exportLibrary':
+      case 'restoreLibrary':
         run({ type })
         break
       case 'saveFavorites':

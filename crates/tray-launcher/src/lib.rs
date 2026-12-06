@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+pub mod remote;
+
 #[cfg(not(target_os = "windows"))]
 use std::env;
 use std::path::{Path, PathBuf};

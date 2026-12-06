@@ -1,5 +1,14 @@
 {
   "identifier": "local",
-  "windows": ["popover", "settings", "custom-editor", "custom-terminal", "custom-ai-tool", "remove-project"],
+  "windows": [
+    "popover",
+    "settings",
+    "custom-editor",
+    "custom-terminal",
+    "custom-ai-tool",
+    "remove-project",
+    "remote-project",
+    "library-restore"
+  ],
   "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
 }

@@ -27,6 +27,7 @@ pub use view::document;
 pub enum Action {
     Show,
     Add,
+    AddRemote,
     Group,
     Settings,
     Quit,
@@ -123,6 +124,7 @@ pub async fn popover_action(
                 .collect();
             data::add_folders(&store, paths)
         }
+        Action::AddRemote => crate::remote_projects::open(app),
         Action::Group => {
             data::cycle_group(&store)?;
             if let Err(error) = app.emit("preferencesChanged", ()) {
@@ -260,6 +262,9 @@ fn require_popover(webview: &WebviewWindow) -> Result<(), String> {
 }
 
 fn project_path(project: &Value) -> Result<&Path, String> {
+    if !project["remote"].is_null() {
+        return Err("Project is remote".into());
+    }
     project["path"]
         .as_str()
         .map(Path::new)
@@ -277,6 +282,40 @@ fn launch(
     let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
     let language = locale(Some(prefs));
     let project = data::select_project(&config, id)?;
+    if !project["remote"].is_null() {
+        let t = |key| crate::local_views::text(language, key);
+        let destination = crate::remote_projects::destination(project).map_err(t)?;
+        let kind =
+            choice
+                .map(|(kind, _)| kind)
+                .unwrap_or_else(|| match project["lastOpenedTool"]["type"].as_str() {
+                    Some("editor") => Kind::Editor,
+                    _ => Kind::Terminal,
+                });
+        let (opened, command) = match kind {
+            Kind::Editor => (destination.open_editor(), "code"),
+            Kind::Terminal => {
+                let tools = Tools::read(&config, prefs, false);
+                let terminal = tools
+                    .selected(prefs, project, Kind::Terminal)
+                    .unwrap_or_default();
+                (
+                    destination.open_terminal(terminal),
+                    match destination.transport {
+                        tray_launcher::remote::Transport::Ssh => "ssh",
+                        tray_launcher::remote::Transport::Wsl => "wsl",
+                    },
+                )
+            }
+            Kind::AiTool => return Ok(false),
+        };
+        opened.map_err(t)?;
+        let path = project["path"]
+            .as_str()
+            .ok_or_else(|| t("invalidRemotePath"))?;
+        return data::record_launch(store, id, Path::new(path), kind.value(), command)
+            .map(|()| true);
+    }
     let tools = Tools::read(&config, prefs, false);
     let (kind, command) = match &choice {
         Some((kind, command)) => {

@@ -67,6 +67,8 @@ pub enum Action {
         kind: Kind,
     },
     OpenConfig,
+    ExportLibrary,
+    RestoreLibrary,
     OpenLink {
         target: view::Link,
     },
@@ -180,6 +182,8 @@ pub async fn settings_action(
             };
             return crate::tool_forms::open(app, kind);
         }
+        Action::ExportLibrary => return crate::backup::export(&window, &store),
+        Action::RestoreLibrary => return crate::backup::open(app, &store),
         Action::OpenConfig => {
             let config = store.read()?;
             let prefs = config.get(local_views::PREFERENCES).unwrap_or(&Value::Null);

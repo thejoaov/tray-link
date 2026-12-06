@@ -23,6 +23,6 @@ async function act(command, args) {
 
 form.addEventListener('submit', (event) => {
   event.preventDefault()
-  void act('confirm_project_removal', { deleteFromDisk: deleteFromDisk.checked })
+  void act('confirm_project_removal', { deleteFromDisk: deleteFromDisk?.checked ?? false })
 })
 cancel.addEventListener('click', () => void act('cancel_project_removal'))

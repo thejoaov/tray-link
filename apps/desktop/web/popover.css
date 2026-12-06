@@ -475,3 +475,20 @@ p {
   color: var(--system-red-color);
   font-size: 12px;
 }
+
+.project-git {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  margin-top: 3px;
+  color: var(--project-path-color, var(--secondary-label-color));
+  font-size: 10px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-git[hidden] { display: none; }
+.git-branch { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git-changed { color: light-dark(#965707, #efac51); font-size: 8px; }
+.git-count { flex: none; }

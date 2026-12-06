@@ -5,6 +5,8 @@ use tauri::WindowEvent;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 use tray_core::storage::{INSTALLED_PROFILE, Store};
 
+mod backup;
+mod git_status;
 mod icons;
 mod links;
 mod local_views;
@@ -14,6 +16,7 @@ mod macos_inputs;
 mod macos_popover;
 mod popover;
 mod project_removal;
+mod remote_projects;
 mod settings;
 mod tool_forms;
 mod tray;
@@ -44,6 +47,7 @@ fn main() -> tauri::Result<()> {
         .plugin(tauri_plugin_dialog::init())
         .manage(local_views::Documents::default())
         .manage(project_removal::PendingRemoval::default())
+        .manage(backup::PendingBackup::default())
         .invoke_handler(tauri::generate_handler![
             popover::popover_view,
             popover::popover_action,
@@ -54,6 +58,13 @@ fn main() -> tauri::Result<()> {
             tool_forms::save_custom_tool,
             project_removal::confirm_project_removal,
             project_removal::cancel_project_removal,
+            git_status::project_git_status,
+            remote_projects::save_remote_project,
+            remote_projects::cancel_remote_project,
+            backup::preview_library_backup,
+            backup::choose_library_folder,
+            backup::restore_library_backup,
+            backup::close_library_backup,
         ])
         .setup(|app| {
             app.manage(Store::open_preview(
