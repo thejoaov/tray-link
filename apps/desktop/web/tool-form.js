@@ -7,6 +7,7 @@ const errorMessage = document.getElementById('tool-form-error')
 function showError(error) {
   errorMessage.textContent = String(error)
   errorMessage.hidden = false
+  errorMessage.scrollIntoView({ block: 'nearest' })
 }
 
 choose.addEventListener('click', async () => {

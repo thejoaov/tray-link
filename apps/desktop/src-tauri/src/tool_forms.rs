@@ -49,7 +49,6 @@ impl ToolKind {
                 title: "addCustomEditor",
                 heading: "customEditor",
                 save: "saveCustomEditor",
-                invalid: "invalidEditor",
                 examples: ["Cursor", "cursor", "cursor", "/Applications/Cursor.app"],
             },
             Self::Terminal => FormFields {
@@ -57,7 +56,6 @@ impl ToolKind {
                 title: "addCustomTerminal",
                 heading: "customTerminal",
                 save: "saveCustomTerminal",
-                invalid: "invalidTerminal",
                 examples: ["Warp", "warp", "open -a Warp", "/Applications/Warp.app"],
             },
             Self::Ai => FormFields {
@@ -65,7 +63,6 @@ impl ToolKind {
                 title: "addCustomAiTool",
                 heading: "customAiTool",
                 save: "saveCustomAiTool",
-                invalid: "invalidAiTool",
                 examples: [
                     "Claude Code",
                     "claude",
@@ -98,7 +95,6 @@ struct FormFields {
     title: &'static str,
     heading: &'static str,
     save: &'static str,
-    invalid: &'static str,
     examples: [&'static str; 4],
 }
 
@@ -129,18 +125,11 @@ pub fn open(app: &AppHandle, kind: ToolKind, command: Option<&str>) -> Result<()
                 .ok_or_else(|| text(locale, "customToolUnavailable").to_owned())
         })
         .transpose()?;
-    let title = text(
-        locale,
-        if existing.is_some() {
-            "editCustomTool"
-        } else {
-            kind.fields().title
-        },
-    );
+    let title = tool_form_title(kind, locale, existing);
     local_views::open(
         app,
         &label,
-        title,
+        &title,
         (480.0, 548.0),
         render(kind, locale, existing),
     )?
@@ -153,12 +142,25 @@ fn current_locale(store: &Store) -> &'static str {
     local_views::locale(preferences.as_ref().and_then(|data| data.get(PREFERENCES)))
 }
 
+fn tool_form_title(kind: ToolKind, locale: &str, existing: Option<&Value>) -> String {
+    if let Some(name) = existing.and_then(|entry| entry["name"].as_str()) {
+        format!("{} · {name}", text(locale, "editCustomTool"))
+    } else {
+        text(locale, kind.fields().title).into()
+    }
+}
+
 fn render(kind: ToolKind, locale: &str, existing: Option<&Value>) -> Markup {
     let fields = kind.fields();
     let value = |name: &str| {
         existing
             .and_then(|entry| entry[name].as_str())
             .unwrap_or_default()
+    };
+    let icon_placeholder = if value("iconPath").is_empty() {
+        fields.examples[3]
+    } else {
+        text(locale, "keepCustomToolIcon")
     };
     let content = html! {
     form id="custom-tool" novalidate {
@@ -179,22 +181,17 @@ fn render(kind: ToolKind, locale: &str, existing: Option<&Value>) -> Markup {
             placeholder="--mode=desktop --log-level all" aria-describedby="tool-flags-hint" autocomplete="off" spellcheck="false";
         p id="tool-flags-hint" { (text(locale, "toolFlagsHint")) }
         label for="iconSource" { (text(locale, "appIconSource")) }
-        input id="iconSource" name="iconSource" type="text" placeholder=(fields.examples[3]) autocomplete="off" spellcheck="false";
-        button id="choose-icon" type="button" { (text(locale, "chooseAppIcon")) }
-        button id="save-tool" type="submit" { (text(locale, fields.save)) }
+        input id="iconSource" name="iconSource" type="text" placeholder=(icon_placeholder) autocomplete="off" spellcheck="false";
         p id="tool-form-error" role="alert" hidden {}
+        div class="tool-form-actions" {
+            button id="choose-icon" type="button" { (text(locale, "chooseAppIcon")) }
+            button id="save-tool" type="submit" { (text(locale, fields.save)) }
+        }
     }
     };
     local_views::document(
         locale,
-        text(
-            locale,
-            if existing.is_some() {
-                "editCustomTool"
-            } else {
-                fields.title
-            },
-        ),
+        &tool_form_title(kind, locale, existing),
         "./tool-form.css",
         "./tool-form.js",
         content,
@@ -223,9 +220,9 @@ enum SaveError {
 
 fn save(store: &Store, kind: ToolKind, draft: ToolDraft, id: &str) -> Result<(), SaveError> {
     for (value, error) in [
-        (&draft.name, "Name is required"),
-        (&draft.binary, "Binary is required"),
-        (&draft.command, "Command is required"),
+        (&draft.name, "customToolNameRequired"),
+        (&draft.binary, "customToolBinaryRequired"),
+        (&draft.command, "customToolCommandRequired"),
     ] {
         if value.trim().is_empty() {
             return Err(SaveError::Missing(error));
@@ -331,8 +328,8 @@ pub async fn save_custom_tool(webview: WebviewWindow, draft: ToolDraft) -> Resul
         .map_err(|error| error.to_string())?;
     if let Err(error) = save(&store, kind, draft, &now.as_millis().to_string()) {
         let locale = current_locale(&store);
-        let message = match error {
-            SaveError::Missing(field) => field.to_owned(),
+        return Err(match error {
+            SaveError::Missing(field) => text(locale, field).to_owned(),
             SaveError::InvalidIcon => text(locale, "invalidAppIcon").to_owned(),
             SaveError::InvalidFlags => text(locale, "invalidToolFlags").to_owned(),
             SaveError::Storage(error) => match error.as_str() {
@@ -341,14 +338,7 @@ pub async fn save_custom_tool(webview: WebviewWindow, draft: ToolDraft) -> Resul
                 }
                 _ => error,
             },
-        };
-        webview
-            .dialog()
-            .message(message)
-            .title(text(locale, kind.fields().invalid))
-            .parent(&webview)
-            .blocking_show();
-        return Ok(());
+        });
     }
 
     if let Err(error) = app.emit("preferencesChanged", ()) {
@@ -423,7 +413,7 @@ mod tests {
         let missing = save(&store, ToolKind::Editor, draft("", ""), "1");
         assert!(matches!(
             missing,
-            Err(SaveError::Missing("Name is required"))
+            Err(SaveError::Missing("customToolNameRequired"))
         ));
         let icon = save(
             &store,

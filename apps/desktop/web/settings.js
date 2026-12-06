@@ -136,6 +136,10 @@
     else if (type === 'locale') run({ type, locale: value })
     else if (type === 'grouping') run({ type, mode: value })
     else if (type === 'defaultTool') run({ type, kind, command: value })
+    else if (type === 'editTool' && value) {
+      target.value = ''
+      run({ type: 'addTool', kind, command: value })
+    }
   })
 
   settings.addEventListener('click', ({ target }) => {
@@ -160,9 +164,6 @@
         break
       case 'addTool':
         run({ type, kind })
-        break
-      case 'editTool':
-        run({ type: 'addTool', kind, command: button.dataset.command })
         break
       case 'openLink':
         run({ type, target: link })

@@ -309,11 +309,17 @@ fn updates_section(
 fn tool_row(language: &str, kind: Kind, prefs: &Value, tools: &Tools) -> Markup {
     let key = kind.preference();
     let current = prefs[key].as_str().unwrap_or_default();
-    let add = match kind {
-        Kind::Editor => "addCustomEditor",
-        Kind::Terminal => "addCustomTerminal",
-        Kind::AiTool => "addCustomAiTool",
+    let (add, edit) = match kind {
+        Kind::Editor => ("addCustomEditor", "editCustomEditor"),
+        Kind::Terminal => ("addCustomTerminal", "editCustomTerminal"),
+        Kind::AiTool => ("addCustomAiTool", "editCustomAiTool"),
     };
+    let custom = &prefs[kind.custom_key()];
+    let editable: Vec<_> = tools
+        .list(kind)
+        .iter()
+        .filter(|tool| tray_core::tools::custom_tool(custom, &tool.command).is_some())
+        .collect();
     html! {
         div class="row" {
             label for=(key) { (text(language, key)) }
@@ -326,13 +332,20 @@ fn tool_row(language: &str, kind: Kind, prefs: &Value, tools: &Tools) -> Markup 
                         option value=(tool.command) selected[current == tool.command] { (tool.name) }
                     }
                 }
-                button type="button" class="icon-button" data-action="addTool" data-kind=(kind.value()) aria-label=(text(language, add)) {
+                button type="button" class="icon-button" data-action="addTool" data-kind=(kind.value())
+                    aria-label=(text(language, add)) title=(text(language, add)) {
                     (icon("add"))
                 }
-                @if tray_core::tools::custom_tool(&prefs[kind.custom_key()], current).is_some() {
-                    button type="button" class="icon-button" data-action="editTool" data-kind=(kind.value()) data-command=(current)
-                        aria-label=(text(language, "editCustomTool")) title=(text(language, "editCustomTool")) {
+                div class="icon-button tool-edit-picker" {
+                    span aria-hidden="true" {
                         (icon("pencil-outline"))
+                    }
+                    select data-select="editTool" data-kind=(kind.value())
+                        aria-label=(text(language, edit)) title=(text(language, edit)) disabled[editable.is_empty()] {
+                        option value="" { (text(language, edit)) }
+                        @for tool in editable {
+                            option value=(tool.command) { (tool.name) }
+                        }
                     }
                 }
             }
@@ -434,5 +447,36 @@ mod tests {
         let release = updates_section("en", config, "2.2.9", true).into_string();
         assert!(!release.contains("data-action=\"installUpdate\" disabled"));
         assert!(release.contains("Version 2.4.0 is available"));
+    }
+
+    #[test]
+    fn editing_lists_custom_tools_with_no_global_default_selected() {
+        let config = json!({
+            "user-preferences": {
+                "locale": "pt",
+                "customEditors": [{"name": "Editor alternativo", "command": "fixture-editor"}],
+                "customTerminals": [{"name": "Terminal alternativo", "command": "fixture-terminal"}],
+                "customAiTools": [{"name": "Agente alternativo", "command": "fixture-ai"}],
+            },
+        });
+        let fragment = render(
+            config.as_object().unwrap(),
+            0,
+            cli::Status::default(),
+            "3.0.1",
+            false,
+        )
+        .unwrap();
+        for (kind, command) in [
+            ("editor", "fixture-editor"),
+            ("terminal", "fixture-terminal"),
+            ("aiTool", "fixture-ai"),
+        ] {
+            let selector = format!("data-select=\"editTool\" data-kind=\"{kind}\"");
+            let (_, rest) = fragment.content.split_once(&selector).unwrap();
+            let (options, _) = rest.split_once("</select>").unwrap();
+            assert!(options.contains(&format!("value=\"{command}\"")));
+            assert!(!options.contains("disabled"));
+        }
     }
 }
