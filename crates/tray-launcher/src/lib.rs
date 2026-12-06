@@ -105,11 +105,19 @@ fn open_target(path: &Path, directory: &Path, tool: &str, flags: &str, append_pa
     // Custom tools use shell commands. Pass the target path separately from that source.
     #[cfg(not(target_os = "windows"))]
     let mut command = {
-        let tool = tool_flags::shell_command(tool, &arguments);
-        let script = if append_path {
-            format!("{tool} \"$1\"")
+        #[cfg(target_os = "macos")]
+        let app_arguments = tool_flags::macos_app_arguments(tool, &arguments);
+        #[cfg(not(target_os = "macos"))]
+        let app_arguments = false;
+        let script = if app_arguments {
+            let target = if append_path { " \"$1\"" } else { "" };
+            tool_flags::shell_command(&format!("{tool}{target} --args"), &arguments)
         } else {
-            tool.to_owned()
+            let mut script = tool_flags::shell_command(tool, &arguments);
+            if append_path {
+                script.push_str(" \"$1\"");
+            }
+            script
         };
         let mut command = Command::new("/bin/sh");
         if let Ok(search_path) = env::join_paths(binary_directories()) {
@@ -121,16 +129,30 @@ fn open_target(path: &Path, directory: &Path, tool: &str, flags: &str, append_pa
 
     #[cfg(target_os = "windows")]
     let mut command = {
-        let script = if !arguments.is_empty() {
-            tool_flags::windows_command(tool, arguments, append_path.then_some(path))
-        } else if append_path {
-            format!("{tool} \"%TRAY_LINK_PROJECT%\"")
-        } else {
-            tool.to_owned()
-        };
+        use std::os::windows::process::CommandExt as _;
+
         let mut command = Command::new("cmd.exe");
-        command.env("TRAY_LINK_PROJECT", path);
-        command.args(["/D", "/V:OFF", "/C", &script]);
+        if arguments.is_empty() {
+            let script = if append_path {
+                format!("{tool} \"%TRAY_LINK_PROJECT%\"")
+            } else {
+                tool.to_owned()
+            };
+            command.env("TRAY_LINK_PROJECT", path);
+            command.args(["/D", "/V:OFF", "/C", &script]);
+        } else {
+            let mut arguments = arguments;
+            if append_path {
+                arguments.push(path.to_string_lossy().into_owned());
+            }
+            command.env(
+                "TRAY_LINK_TOOL_ARGUMENTS",
+                tool_flags::windows_arguments(&arguments),
+            );
+            command
+                .args(["/D", "/V:ON", "/S", "/C"])
+                .raw_arg(tool_flags::windows_script(tool));
+        }
         command
     };
 
@@ -152,12 +174,19 @@ pub fn open_terminal_with_command(path: &Path, terminal: &str, tool: &str, flags
         return false;
     };
     #[cfg(not(windows))]
-    let tool = tool_flags::shell_command(tool, &arguments);
+    let tool = {
+        #[cfg(target_os = "macos")]
+        let template =
+            tool_flags::macos_app_arguments(tool, &arguments).then(|| format!("{tool} --args"));
+        #[cfg(target_os = "macos")]
+        let tool = template.as_deref().unwrap_or(tool);
+        tool_flags::shell_command(tool, &arguments)
+    };
     #[cfg(windows)]
     let tool = if arguments.is_empty() {
         tool.to_owned()
     } else {
-        tool_flags::windows_command(tool, arguments, None)
+        tool_flags::windows_command(tool, arguments)
     };
     let tool = tool.as_str();
     let mut command = if cfg!(target_os = "macos") && normalized.contains("iterm") {

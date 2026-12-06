@@ -4800,7 +4800,6 @@ name = "tray-launcher"
 version = "2.3.0"
 dependencies = [
  "base64 0.22.1",
- "shlex",
 ]
 
 [[package]]

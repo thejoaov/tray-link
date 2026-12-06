@@ -4,8 +4,8 @@ version = "2.3.0"
 edition = "2024"
 publish = false
 
-[dependencies]
-shlex = "2.0.1"
-
 [target.'cfg(windows)'.dependencies]
+base64 = "0.22"
+
+[dev-dependencies]
 base64 = "0.22"

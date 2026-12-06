@@ -147,7 +147,10 @@ fn tool_list(kind: &Kind, preferences: &Value, detected: bool) -> Result<Vec<Too
 fn installed(tool: &Value) -> bool {
     let binary = tool["binary"].as_str();
     let binary_found = tool["enableBinaryCheck"].as_bool() == Some(true)
-        && binary.is_some_and(tray_launcher::binary_in_path);
+        && binary.is_some_and(|name| {
+            tray_launcher::binary_in_path(name)
+                || name == "t3" && tray_launcher::find_binary(name).is_some()
+        });
     let path_found = tool["enableCommonPathCheck"].as_bool() == Some(true)
         && tool["commonFilepaths"]
             .as_array()

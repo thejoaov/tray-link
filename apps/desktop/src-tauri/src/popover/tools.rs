@@ -160,6 +160,20 @@ impl Tools {
 }
 
 fn detect(kind: Kind, cached: Option<&str>) -> Vec<Value> {
+    catalog_definitions(kind, cached)
+        .into_iter()
+        .filter(|definition| {
+            definition["command"].is_string()
+                && (definition["alwaysAvailable"].as_bool() == Some(true)
+                    || definition["binary"]
+                        .as_str()
+                        .is_some_and(|name| tray_launcher::find_binary(name).is_some())
+                    || installation_paths(definition).any(|path| path.exists()))
+        })
+        .collect()
+}
+
+fn catalog_definitions(kind: Kind, cached: Option<&str>) -> Vec<Value> {
     let catalog_kind = match kind {
         Kind::Editor => ToolKind::Editor,
         Kind::Terminal => ToolKind::Terminal,
@@ -179,16 +193,29 @@ fn detect(kind: Kind, cached: Option<&str>) -> Vec<Value> {
         );
     }
     entries
-        .into_iter()
-        .filter(|definition| {
-            definition["command"].is_string()
-                && (definition["alwaysAvailable"].as_bool() == Some(true)
-                    || definition["binary"]
-                        .as_str()
-                        .is_some_and(|name| tray_launcher::find_binary(name).is_some())
-                    || installation_paths(definition).any(|path| path.exists()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retains_t3_with_an_older_cached_catalog() {
+        assert!(valid_catalog(&serde_json::from_str(BUNDLED).unwrap()));
+        let cache = serde_json::json!({
+            "aiTools": {
+                "darwin": [{"command": "cached"}],
+                "linux": [{"command": "cached"}],
+                "win32": [{"command": "cached"}],
+            }
         })
-        .collect()
+        .to_string();
+        let entries = catalog_definitions(Kind::AiTool, Some(&cache));
+        assert_eq!(entries[0]["command"], "cached");
+        assert_eq!(entries[1]["command"], "t3");
+        assert_eq!(entries[1]["name"], "T3 Code");
+        assert_eq!(entries.len(), 2);
+    }
 }
 
 fn installation_paths(definition: &Value) -> impl Iterator<Item = PathBuf> {
