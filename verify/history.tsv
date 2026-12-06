@@ -418,3 +418,11 @@ ts	id	event	commit	hash	note	result
 2026-12-06T05:01:27Z	linux-installed-profile	sync	e87a981	b972af3667aef815	Ran the unchanged regression script against the distribution-mode desktop and CLI on Debian 12 ARM64 with a real GTK WebView in an isolated Lima VM.	holds
 2026-12-06T05:01:27Z	project-menu-recovery	run	e87a981	909ff3450be5962c	exit 0, 6.9 s	holds
 2026-12-06T05:01:34Z	project-menu-recovery	sync	e87a981	909ff3450be5962c	Ran the unchanged regression script against the distribution-mode desktop and CLI on Debian 12 ARM64 with a real GTK WebView in an isolated Lima VM.	holds
+2026-12-06T05:12:02Z	desktop-tool-forms	run	2dd249b	420c8cb666dc2b87	exit 0, 15.5 s	holds
+2026-12-06T05:12:18Z	desktop-tool-forms	sync	2dd249b	420c8cb666dc2b87	Rechecked after 2dd249b. Editing is available with global defaults unset and modal errors are localized; existing settings and updater checks pass.	holds
+2026-12-06T05:12:18Z	desktop-settings	run	2dd249b	e0263b76783a22c8	exit 0, 0.6 s	holds
+2026-12-06T05:12:19Z	desktop-settings	sync	2dd249b	e0263b76783a22c8	Rechecked after 2dd249b. Editing is available with global defaults unset and modal errors are localized; existing settings and updater checks pass.	holds
+2026-12-06T05:12:19Z	signed-updates	run	2dd249b	cc62679888669558	exit 0, 0.3 s	holds
+2026-12-06T05:12:19Z	signed-updates	sync	2dd249b	cc62679888669558	Rechecked after 2dd249b. Editing is available with global defaults unset and modal errors are localized; existing settings and updater checks pass.	holds
+2026-12-06T05:12:19Z	desktop-release-version	run	2dd249b	dee20d89d6ae334a	exit 0, 0.2 s	holds
+2026-12-06T05:12:19Z	desktop-release-version	sync	2dd249b	dee20d89d6ae334a	Rechecked after 2dd249b. Editing is available with global defaults unset and modal errors are localized; existing settings and updater checks pass.	holds
