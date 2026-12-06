@@ -329,6 +329,12 @@ fn tool_row(language: &str, kind: Kind, prefs: &Value, tools: &Tools) -> Markup 
                 button type="button" class="icon-button" data-action="addTool" data-kind=(kind.value()) aria-label=(text(language, add)) {
                     (icon("add"))
                 }
+                @if tray_core::tools::custom_tool(&prefs[kind.custom_key()], current).is_some() {
+                    button type="button" class="icon-button" data-action="editTool" data-kind=(kind.value()) data-command=(current)
+                        aria-label=(text(language, "editCustomTool")) title=(text(language, "editCustomTool")) {
+                        (icon("pencil-outline"))
+                    }
+                }
             }
         }
     }

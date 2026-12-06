@@ -48,6 +48,14 @@ impl Kind {
         }
     }
 
+    pub fn custom_key(self) -> &'static str {
+        match self {
+            Self::Editor => "customEditors",
+            Self::Terminal => "customTerminals",
+            Self::AiTool => "customAiTools",
+        }
+    }
+
     pub fn title(self) -> &'static str {
         match self {
             Self::Editor => "openWithEditor",
@@ -157,10 +165,20 @@ fn detect(kind: Kind, cached: Option<&str>) -> Vec<Value> {
         Kind::Terminal => ToolKind::Terminal,
         Kind::AiTool => ToolKind::Ai,
     };
-    cached
+    let cached = cached
         .and_then(|cache| catalog_entries(cache, catalog_kind).ok())
-        .filter(|entries| !entries.is_empty())
-        .unwrap_or_else(|| catalog_entries(BUNDLED, catalog_kind).unwrap_or_default())
+        .filter(|entries| !entries.is_empty());
+    let mut entries =
+        cached.unwrap_or_else(|| catalog_entries(BUNDLED, catalog_kind).unwrap_or_default());
+    if matches!(kind, Kind::AiTool) && !entries.iter().any(|tool| tool["binary"] == "t3") {
+        entries.extend(
+            catalog_entries(BUNDLED, catalog_kind)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|tool| tool["binary"] == "t3"),
+        );
+    }
+    entries
         .into_iter()
         .filter(|definition| {
             definition["command"].is_string()
@@ -213,11 +231,6 @@ fn builtin_artwork(definition: &Value) -> Option<String> {
 }
 
 fn build_options(prefs: &Value, kind: Kind, built_in: &[Value], artwork: bool) -> Vec<Tool> {
-    let custom_key = match kind {
-        Kind::Editor => "customEditors",
-        Kind::Terminal => "customTerminals",
-        Kind::AiTool => "customAiTools",
-    };
     let mut tools = Vec::new();
     for definition in built_in {
         let (Some(name), Some(command)) =
@@ -235,7 +248,7 @@ fn build_options(prefs: &Value, kind: Kind, built_in: &[Value], artwork: bool) -
             },
         );
     }
-    for entry in prefs[custom_key].as_array().into_iter().flatten() {
+    for entry in prefs[kind.custom_key()].as_array().into_iter().flatten() {
         let (Some(name), Some(command)) = (entry["name"].as_str(), entry["command"].as_str())
         else {
             continue;

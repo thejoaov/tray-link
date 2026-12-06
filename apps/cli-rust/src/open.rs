@@ -4,7 +4,7 @@ use chrono::{SecondsFormat, Utc};
 use clap::Args;
 use serde_json::{Value, json};
 use tray_core::storage::Store;
-use tray_core::tools::{ToolKind, catalog_entries, generate_slug};
+use tray_core::tools::{ToolKind, catalog_entries, custom_flags, generate_slug};
 use tray_launcher::remote::{Destination, Transport};
 
 use crate::TOOL_CATALOG;
@@ -70,7 +70,8 @@ pub fn open_project(store: &Store, args: OpenArgs) -> Result<(), String> {
             &preferences["customEditors"],
             default,
         )?;
-        if tray_launcher::open_project(path, &command, true) {
+        let flags = custom_flags(&preferences["customEditors"], &command);
+        if tray_launcher::open_project(path, &command, flags, true) {
             println!("Opened \"{project_name}\" in editor ({command})");
             last_used = Some(("editor", command));
         } else {
@@ -86,7 +87,8 @@ pub fn open_project(store: &Store, args: OpenArgs) -> Result<(), String> {
             &preferences["customTerminals"],
             default_terminal,
         )?;
-        if tray_launcher::open_project(path, &command, false) {
+        let flags = custom_flags(&preferences["customTerminals"], &command);
+        if tray_launcher::open_project(path, &command, flags, false) {
             println!("Opened \"{project_name}\" in terminal ({command})");
             last_used = Some(("terminal", command));
         } else {
@@ -106,7 +108,8 @@ pub fn open_project(store: &Store, args: OpenArgs) -> Result<(), String> {
             &preferences["customAiTools"],
             default.unwrap_or_default(),
         )?;
-        if tray_launcher::open_terminal_with_command(path, default_terminal, &command) {
+        let flags = custom_flags(&preferences["customAiTools"], &command);
+        if tray_launcher::open_terminal_with_command(path, default_terminal, &command, flags) {
             println!("Opened \"{project_name}\" in AI tool ({command}) via {default_terminal}");
             last_used = Some(("aiTool", command));
         } else {

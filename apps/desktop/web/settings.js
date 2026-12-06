@@ -161,6 +161,9 @@
       case 'addTool':
         run({ type, kind })
         break
+      case 'editTool':
+        run({ type: 'addTool', kind, command: button.dataset.command })
+        break
       case 'openLink':
         run({ type, target: link })
         break

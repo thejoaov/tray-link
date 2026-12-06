@@ -141,9 +141,14 @@ impl<'a> Destination<'a> {
                 } else {
                     "open -a Terminal"
                 };
-                if super::open_terminal_with_command(&home, terminal, &script)
+                if super::open_terminal_with_command(&home, terminal, &script, "")
                     || (terminal != "open -a Terminal"
-                        && super::open_terminal_with_command(&home, "open -a Terminal", &script))
+                        && super::open_terminal_with_command(
+                            &home,
+                            "open -a Terminal",
+                            &script,
+                            "",
+                        ))
                 {
                     return Ok(());
                 }

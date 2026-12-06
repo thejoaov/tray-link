@@ -9,9 +9,7 @@ form {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  inline-size: max-content;
-  min-inline-size: min(100%, 247.5px);
-  max-inline-size: 100%;
+  inline-size: 100%;
   padding: 16px;
 }
 
@@ -44,7 +42,18 @@ input {
 
 input::placeholder {
   color: var(--text-color);
-  opacity: 1;
+  opacity: 0.55;
+}
+
+#flags {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+
+#tool-flags-hint {
+  margin: -2px 0 2px;
+  font-size: 12px;
+  opacity: 0.75;
 }
 
 button {

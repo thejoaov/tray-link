@@ -62,7 +62,10 @@ You can add custom editors, terminals, and AI tools that are not automatically d
    - **Name** — display name for the tool
    - **Binary** — the executable binary name (e.g., `my-editor`)
    - **Open Command** — the command template used to open a project (e.g., `my-editor {{path}}`)
+   - **Command-line flags (optional)** — extra arguments such as `--mode=desktop --log-level all --completions="fish"`. Use quotes around values with spaces.
 3. Click **Save**
+
+To edit a custom tool, select it in its Settings dropdown and click the pencil beside it.
 
 {/* // TODO: Inserir print da janela de editor/terminal customizado */}
 
@@ -113,6 +116,7 @@ You can add custom editors, terminals, and AI tools that are not automatically d
 | Hermes | `hermes` | macOS, Windows, Linux |
 | OpenCode | `opencode` | macOS, Windows, Linux |
 | Claude Code | `claude-code` | macOS, Windows, Linux |
+| T3 Code | `t3-code` | macOS, Windows, Linux |
 | Cursor CLI | `cursor-cli` | macOS, Windows, Linux |
 | Devin | `devin` | macOS, Windows, Linux |
 | GitHub Copilot CLI | `github-copilot-cli` | macOS, Windows, Linux |

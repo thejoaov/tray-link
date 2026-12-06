@@ -48,6 +48,16 @@ fi
 if [[ "$build" == "original" ]]; then
   exec node "$base/reference.cjs" "$@"
 fi
+
+# Verify the new row, then compare the catalog with the published CLI
+# that predates T3 Code.
+if [[ "${1:-} ${2:-} ${3:-}" == "config list ai" ]]; then
+  output=$("$build" "$@")
+  grep -Eq "'  T3 Code'.*'t3-code'.*'t3'" <<< "$output"
+  grep -Fv "'  T3 Code'" <<< "$output"
+  exit
+fi
+
 exec "$build" "$@"
 BASH
 

@@ -9,6 +9,20 @@ pub enum ToolKind {
     Ai,
 }
 
+pub fn custom_tool<'a>(tools: &'a Value, command: &str) -> Option<&'a Value> {
+    tools
+        .as_array()?
+        .iter()
+        .rev()
+        .find(|tool| tool["command"].as_str() == Some(command))
+}
+
+pub fn custom_flags<'a>(tools: &'a Value, command: &str) -> &'a str {
+    custom_tool(tools, command)
+        .and_then(|tool| tool["flags"].as_str())
+        .unwrap_or_default()
+}
+
 pub fn catalog_entries(source: &str, kind: ToolKind) -> Result<Vec<Value>, String> {
     let key = match kind {
         ToolKind::Editor => "editors",

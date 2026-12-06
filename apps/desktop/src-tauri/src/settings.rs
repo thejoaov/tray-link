@@ -65,6 +65,7 @@ pub enum Action {
     },
     AddTool {
         kind: Kind,
+        command: Option<String>,
     },
     OpenConfig,
     RestoreLibrary,
@@ -172,14 +173,14 @@ pub async fn settings_action(
             };
             data::set_preference(&store, kind.preference(), command)?;
         }
-        Action::AddTool { kind } => {
+        Action::AddTool { kind, command } => {
             use crate::tool_forms::ToolKind;
             let kind = match kind {
                 Kind::Editor => ToolKind::Editor,
                 Kind::Terminal => ToolKind::Terminal,
                 Kind::AiTool => ToolKind::Ai,
             };
-            return crate::tool_forms::open(app, kind);
+            return crate::tool_forms::open(app, kind, command.as_deref());
         }
         Action::RestoreLibrary => return crate::backup::open(app, &store),
         Action::OpenConfig => {
@@ -191,7 +192,10 @@ pub async fn settings_action(
             }
             if prefs[Kind::Editor.preference()]
                 .as_str()
-                .is_some_and(|editor| tray_launcher::open_editor_file(store.path(), editor))
+                .is_some_and(|editor| {
+                    let flags = tray_core::tools::custom_flags(&prefs["customEditors"], editor);
+                    tray_launcher::open_editor_file(store.path(), editor, flags)
+                })
                 || open::that_detached(store.path()).is_ok()
             {
                 return Ok(());
