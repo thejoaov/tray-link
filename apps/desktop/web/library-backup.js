@@ -4,6 +4,8 @@
   const choose = dialog.querySelector('#choose-backup')
   const form = dialog.querySelector('form')
   const list = dialog.querySelector('#backup-projects')
+  const filename = dialog.querySelector('#backup-file')
+  const counts = dialog.querySelector('#backup-counts')
   const status = dialog.querySelector('.dialog-status')
   const preferences = dialog.querySelector('#restore-preferences')
   const customTools = dialog.querySelector('#restore-custom-tools')
@@ -23,7 +25,13 @@
     choose.disabled = pending
     cancel.disabled = pending
     customTools.disabled = pending || !preferences.checked
-    restore.disabled = pending || !draft || draft.projects.some((project) => !project.available && !project.skip)
+    const unavailable = draft?.projects.filter((project) => !project.available && !project.skip).length ?? 0
+    restore.disabled = pending || !draft || unavailable > 0
+    if (draft) {
+      counts.textContent = dialog.dataset.previewCount
+        .replace('{total}', draft.projects.length)
+        .replace('{missing}', unavailable)
+    }
   }
 
   const run = async (callback) => {
@@ -86,6 +94,9 @@
       draft = preview
       preferences.checked = true
       customTools.checked = false
+      filename.textContent = preview.filename
+      filename.title = preview.filename
+      filename.hidden = !preview.filename
       const rows = document.createDocumentFragment()
       for (const project of draft.projects) rows.append(previewRow(project))
       list.replaceChildren(rows)
@@ -116,6 +127,7 @@
       )
       draft = undefined
       form.hidden = true
+      filename.hidden = true
       list.replaceChildren()
     })
   })

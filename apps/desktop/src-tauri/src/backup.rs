@@ -44,6 +44,7 @@ pub struct PendingBackup(Mutex<Option<(String, Backup)>>);
 #[serde(rename_all = "camelCase")]
 pub struct Preview {
     token: String,
+    filename: String,
     projects: Vec<PreviewProject>,
 }
 
@@ -476,14 +477,15 @@ pub fn open(app: &AppHandle, store: &Store) -> Result<(), String> {
     let t = |key: &str| text(language, key);
     let title = t("restoreLibrary");
     let content = html! {
-        main class="library-dialog" id="backup-restore" data-summary=(t("backupSummary")) {
-            h1 { (title) }
+        main class="library-dialog" id="backup-restore" data-summary=(t("backupSummary")) data-preview-count=(t("backupPreviewCount")) {
             p class="hint" { (t("backupRestoreHint")) }
             div class="dialog-actions source-actions" {
                 button type="button" id="choose-backup" { (t("chooseBackup")) }
+                small id="backup-file" class="hint" hidden {}
             }
             form hidden {
-                ul id="backup-projects" aria-label=(t("backupProjects")) {}
+                p id="backup-counts" class="hint" role="status" {}
+                ul id="backup-projects" tabindex="0" aria-label=(t("backupProjects")) {}
                 label class="check" {
                     input type="checkbox" id="restore-preferences" checked;
                     (t("restorePreferences"))
@@ -551,6 +553,10 @@ pub async fn preview_library_backup(
         return Ok(None);
     };
     let path = path.into_path().map_err(|error| error.to_string())?;
+    let filename = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let mut contents = Vec::new();
     File::open(path)
         .and_then(|file| file.take(MAX_SIZE + 1).read_to_end(&mut contents))
@@ -584,7 +590,11 @@ pub async fn preview_library_backup(
         .collect();
     let token = uuid::Uuid::new_v4().to_string();
     *pending.0.lock().map_err(|error| error.to_string())? = Some((token.clone(), backup));
-    Ok(Some(Preview { token, projects }))
+    Ok(Some(Preview {
+        token,
+        filename,
+        projects,
+    }))
 }
 
 #[tauri::command]

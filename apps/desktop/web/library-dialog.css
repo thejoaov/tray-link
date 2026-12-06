@@ -57,6 +57,13 @@ body {
 
 .library-dialog [hidden] { display: none !important; }
 .library-dialog .source-actions { justify-content: flex-start; }
+.source-actions button { flex-shrink: 0; }
+#backup-file {
+  align-self: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 #backup-projects {
   flex: 1 1 auto;
   min-height: 0;
@@ -64,6 +71,8 @@ body {
   padding: 0 8px 0 0;
   overflow: auto;
   list-style: none;
+  border-bottom: 1px solid var(--field-border);
+  padding-bottom: 6px;
 }
 
 #backup-restore {
@@ -90,3 +99,4 @@ body {
 
 .preview-project.skipped .preview-name, .preview-project.skipped .preview-path { opacity: .65; }
 .preview-project .project-controls { display: flex; gap: 12px; margin-top: 4px; }
+.preview-project .duplicate-project { font-weight: 600; }

@@ -71,7 +71,8 @@
     "backupDuplicate": "Already registered",
     "chooseExportFolder": "Choose a folder for the backup",
     "backupExported": "Backup saved to {path}.",
-    "invalidExportProfile": "The library contains invalid project records and could not be exported."
+    "invalidExportProfile": "The library contains invalid project records and could not be exported.",
+    "backupPreviewCount": "{total} projects · {missing} need a folder"
   },
   "pt": {
     "addCustomEditor": "Adicionar editor personalizado",
@@ -145,7 +146,8 @@
     "backupDuplicate": "Projeto já cadastrado",
     "chooseExportFolder": "Selecionar pasta para o backup",
     "backupExported": "Backup salvo em {path}.",
-    "invalidExportProfile": "A biblioteca contém projetos com dados inválidos e não pôde ser exportada."
+    "invalidExportProfile": "A biblioteca contém projetos com dados inválidos e não pôde ser exportada.",
+    "backupPreviewCount": "{total} projetos · {missing} sem pasta"
   },
   "es": {
     "addCustomEditor": "Agregar editor personalizado",
@@ -219,6 +221,7 @@
     "backupDuplicate": "Proyecto ya registrado",
     "chooseExportFolder": "Elegir una carpeta para la copia",
     "backupExported": "Copia guardada en {path}.",
-    "invalidExportProfile": "La biblioteca contiene proyectos con datos no válidos y no se pudo exportar."
+    "invalidExportProfile": "La biblioteca contiene proyectos con datos no válidos y no se pudo exportar.",
+    "backupPreviewCount": "{total} proyectos · {missing} sin carpeta"
   }
 }
