@@ -492,7 +492,7 @@ p {
 .project-git[hidden] { display: none; }
 .git-branch { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .git-changed { color: #965707; font-size: 8px; }
-.git-count { flex: none; }
+.git-count { flex: none; font-weight: 600; }
 .control:disabled, .recent-item:disabled { opacity: .4; }
 
 @media (prefers-color-scheme: dark) {

@@ -27,7 +27,6 @@ pub fn open(app: &AppHandle) -> Result<(), String> {
     let title = t("addRemoteProject");
     let content = html! {
         main class="library-dialog" {
-            h1 { (title) }
             form id="remote-project" {
                 label { (t("remoteProjectName"))
                     input name="name" autocomplete="off" maxlength="120" required autofocus;
@@ -41,10 +40,10 @@ pub fn open(app: &AppHandle) -> Result<(), String> {
                 label { span data-ssh=(t("sshTarget")) data-wsl=(t("wslTarget")) { (t("sshTarget")) }
                     input name="target" autocomplete="off" spellcheck="false" maxlength="255" placeholder="dev-server" required;
                 }
+                p class="hint" data-ssh=(t("sshHint")) data-wsl=(t("wslHint")) { (t("sshHint")) }
                 label { (t("remoteFolder"))
                     input name="path" autocomplete="off" spellcheck="false" maxlength="4096" placeholder="/home/dev/project" required;
                 }
-                p class="hint" data-ssh=(t("sshHint")) data-wsl=(t("wslHint")) { (t("sshHint")) }
                 p class="dialog-status" role="alert" hidden {}
                 div class="dialog-actions" {
                     button type="button" id="cancel" { (t("cancel")) }
@@ -60,7 +59,7 @@ pub fn open(app: &AppHandle) -> Result<(), String> {
         "./remote-project.js",
         content,
     );
-    local_views::open(app, WINDOW, title, (420., 465.), document)?
+    local_views::open(app, WINDOW, title, (420., 430.), document)?
         .set_focus()
         .map_err(|error| error.to_string())
 }

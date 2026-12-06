@@ -32,7 +32,8 @@ body {
   font-weight: 400;
 }
 
-.library-dialog .hint { color: var(--label-color); font-size: 12px; line-height: 1.4; }
+.library-dialog select { height: 32px; }
+.library-dialog .hint { color: var(--label-color); opacity: .84; font-size: 12px; line-height: 1.4; }
 .library-dialog button {
   border: 1px solid var(--field-border);
   border-radius: 6px;
