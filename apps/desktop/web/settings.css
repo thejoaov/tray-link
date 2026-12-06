@@ -177,6 +177,10 @@ button:focus-visible {
   cursor: pointer;
 }
 
+.tool-edit-picker select:disabled {
+  cursor: default;
+}
+
 .switch {
   appearance: none;
   position: relative;

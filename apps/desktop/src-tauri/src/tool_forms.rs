@@ -130,7 +130,7 @@ pub fn open(app: &AppHandle, kind: ToolKind, command: Option<&str>) -> Result<()
         app,
         &label,
         &title,
-        (480.0, 548.0),
+        (480.0, 516.0),
         render(kind, locale, existing),
     )?
     .set_focus()

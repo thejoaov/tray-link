@@ -192,7 +192,7 @@
     "invalidToolFlags": "Comprueba que todos los valores entre comillas tengan comillas de cierre.",
     "editCustomTool": "Editar herramienta personalizada",
     "editCustomEditor": "Editar editor personalizado",
-    "editCustomTerminal": "Editar terminal personalizada",
+    "editCustomTerminal": "Editar terminal personalizado",
     "editCustomAiTool": "Editar herramienta de IA personalizada",
     "keepCustomToolIcon": "Deja en blanco para mantener el icono actual",
     "customToolNameRequired": "Introduce el nombre de la herramienta.",

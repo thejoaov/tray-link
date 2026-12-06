@@ -65,7 +65,6 @@ button {
   color: var(--text-color);
   font-family: "Inter-SemiBold", system-ui, sans-serif;
   font-size: 12px;
-  font-weight: 600;
   cursor: pointer;
 }
 
@@ -73,6 +72,14 @@ button {
   background: var(--control-accent-color);
   border-color: transparent;
   color: white;
+}
+
+#choose-icon:not(:disabled):hover {
+  background: var(--selected-control-color);
+}
+
+#save-tool:not(:disabled):hover {
+  filter: brightness(1.12);
 }
 
 .tool-form-actions {
