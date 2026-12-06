@@ -374,3 +374,10 @@ ts	id	event	commit	hash	note	result
 2026-12-06T03:14:00Z	linux-popover-appearance	sync	809a02f	aad2e28cda574dd4	Ran the appearance tests on the last packaged Linux controls.	holds
 2026-12-06T03:14:00Z	project-menu-recovery	run	809a02f	1cc1fe236a0f1671	exit 0, 7 s	holds
 2026-12-06T03:14:07Z	project-menu-recovery	sync	809a02f	1cc1fe236a0f1671	The last Linux build retained settings, project actions and editor retry behavior.	holds
+2026-12-06T03:21:34Z	git-popover-status	run	366884b	59fbce4e18d83be3	exit 0, 15.1 s	holds
+2026-12-06T03:22:12Z	git-popover-status	sync	366884b	59fbce4e18d83be3	Rechecked 366884b: the toolbar only changes the add-remote button icon. Git status parsing and rendering were rechecked by the real-repository tests.	holds
+2026-12-06T03:23:40Z	linux-popover-appearance	run	366884b	c45c47630740c0e2	exit 127, 0.4 s	broken
+2026-12-06T03:23:58Z	linux-popover-appearance	run	366884b	c45c47630740c0e2	exit 0, 3.6 s	holds
+2026-12-06T03:24:02Z	linux-popover-appearance	sync	366884b	c45c47630740c0e2	Rechecked 366884b: two nonoverlapping glyphs replace the masked overlay. Native WebKit confirmed light and dark palette, focus and keyboard search.	holds
+2026-12-06T03:24:02Z	project-menu-recovery	run	366884b	4f678294cfcca67d	exit 0, 8.1 s	holds
+2026-12-06T03:24:10Z	project-menu-recovery	sync	366884b	4f678294cfcca67d	Rechecked 366884b: the toolbar icon change leaves project row actions intact. Native WebKit confirmed project action recovery and the installed CLI profile.	holds
