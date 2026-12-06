@@ -408,3 +408,13 @@ ts	id	event	commit	hash	note	result
 2026-12-06T04:49:55Z	remote-project-launch	sync	c7ae1d4	14a7ab5a5bcaafe1	Rechecked c7ae1d4: Windows transport shape, literal flag parsing, tool edit identity and CLI discovery.	holds
 2026-12-06T04:49:55Z	custom-tool-flags	run	c7ae1d4	3b7e30668e2bcdf8	exit 0, 0.1 s	holds
 2026-12-06T04:49:55Z	custom-tool-flags	sync	c7ae1d4	3b7e30668e2bcdf8	Rechecked c7ae1d4: Windows transport shape, literal flag parsing, tool edit identity and CLI discovery.	holds
+2026-12-06T04:59:39Z	cli-projects	run	e87a981	e97a20f7d1e0d7b4	exit 0, 5.1 s	holds
+2026-12-06T04:59:44Z	cli-projects	sync	e87a981	e97a20f7d1e0d7b4	Revalidated on e87a981 with custom slug precedence and Windows-style quote/backslash edge cases.	holds
+2026-12-06T04:59:44Z	custom-tool-flags	run	e87a981	09ab4fb22e3df2a5	exit 0, 0.2 s	holds
+2026-12-06T04:59:44Z	custom-tool-flags	sync	e87a981	09ab4fb22e3df2a5	Revalidated on e87a981 with custom slug precedence and Windows-style quote/backslash edge cases.	holds
+2026-12-06T04:59:45Z	remote-project-launch	run	e87a981	14a7ab5a5bcaafe1	exit 0, 0.3 s	holds
+2026-12-06T04:59:45Z	remote-project-launch	sync	e87a981	14a7ab5a5bcaafe1	Revalidated on e87a981 with custom slug precedence and Windows-style quote/backslash edge cases.	holds
+2026-12-06T05:01:19Z	linux-installed-profile	run	e87a981	b972af3667aef815	exit 0, 7.5 s	holds
+2026-12-06T05:01:27Z	linux-installed-profile	sync	e87a981	b972af3667aef815	Ran the unchanged regression script against the distribution-mode desktop and CLI on Debian 12 ARM64 with a real GTK WebView in an isolated Lima VM.	holds
+2026-12-06T05:01:27Z	project-menu-recovery	run	e87a981	909ff3450be5962c	exit 0, 6.9 s	holds
+2026-12-06T05:01:34Z	project-menu-recovery	sync	e87a981	909ff3450be5962c	Ran the unchanged regression script against the distribution-mode desktop and CLI on Debian 12 ARM64 with a real GTK WebView in an isolated Lima VM.	holds
