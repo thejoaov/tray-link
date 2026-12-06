@@ -493,17 +493,7 @@ p {
 .git-branch { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .git-changed { color: #965707; font-size: 8px; }
 .git-count { flex: none; font-weight: 600; }
-.remote-add { position: relative; }
-.remote-add-plus {
-  position: absolute;
-  right: 3px;
-  bottom: 1px;
-  padding-inline: 1px;
-  border-radius: 2px;
-  background: var(--popover-background);
-  color: var(--text-color);
-  font: 600 10px/1 system-ui, sans-serif;
-}
+.header-actions .remote-add { gap: 2px; }
 .control:disabled, .recent-item:disabled { opacity: .4; }
 
 @media (prefers-color-scheme: dark) {

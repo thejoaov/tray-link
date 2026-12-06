@@ -213,7 +213,7 @@ fn toolbar(language: &str, grouping: GroupingMode, sort: SortMode) -> Markup {
             }
             button class="control" type="button" data-action="add" aria-label=(text(language, "addProject")) { (icon("add")) }
             button class="control remote-add" type="button" data-action="addRemote" aria-label=(text(language, "addRemoteProject")) title=(text(language, "addRemoteProject")) {
-                (icon("terminal-outline")) span class="remote-add-plus" aria-hidden="true" { "+" }
+                (icon("terminal-outline")) span class="sort-direction" { (icon("add")) }
             }
         }
     }

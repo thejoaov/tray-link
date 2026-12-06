@@ -3,7 +3,7 @@
 <div align="center">
   <img src="assets/icon@3x.png" alt="Tray Link icon" width="90" />
 
-  <p>System tray app to quickly open and manage your local projects.</p>
+  <p>System tray app to quickly open and manage your local and remote projects.</p>
 
   <p>
     <a href="https://github.com/thejoaov/tray-link/graphs/contributors">
@@ -27,6 +27,9 @@ With it, you can:
 - Open projects directly in your preferred editor
 - Open projects in your preferred terminal
 - Open repositories in GitHub Desktop
+- See the current Git branch, local changes, and commits ahead of or behind its upstream
+- Open projects over SSH or in WSL using a terminal or VS Code Remote
+- Back up projects, tags, favorites, and preferences to JSON, and remap folders when restoring on another machine
 - Use the app in Portuguese (Brazil), English, or Spanish
 
 ## Repository structure
@@ -41,8 +44,8 @@ With it, you can:
 Use Rust 1.99.1 and install the platform dependencies in the [Rust desktop guide](apps/desktop/README.md).
 
 ```sh
-cargo run --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
-cargo run --locked --manifest-path apps/cli-rust/Cargo.toml -- --help
+cargo +1.99.1 run --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+cargo +1.99.1 run --locked --manifest-path apps/cli-rust/Cargo.toml -- --help
 ```
 
 For the documentation site, use Node.js 22 and Bun. Run `bun install --frozen-lockfile`, then `bun run docs:dev`.
@@ -71,15 +74,9 @@ brew upgrade --cask tray-link
 - Cask file: [`thejoaov/homebrew-tap`](https://github.com/thejoaov/homebrew-tap)
 - Release sync workflow: `.github/workflows/homebrew-cask-sync.yml`
 
-## Signing disclaimer
+## macOS signing
 
-This application is not signed yet. If you prefer, clone the repository and run/build it locally.
-
-To force the signing on macOS, you can use the following command:
-
-```bash
-xattr -d com.apple.quarantine /Applications/Tray\ Link.app
-```
+The release workflow signs and notarizes official macOS builds. Candidate builds use ad hoc signing. See the [Rust desktop guide](apps/desktop/README.md) for the release workflow details.
 
 ## License and attribution
 
