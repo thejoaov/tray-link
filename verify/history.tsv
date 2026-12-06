@@ -360,3 +360,17 @@ ts	id	event	commit	hash	note	result
 2026-12-06T03:06:08Z	linux-installed-profile	sync	e62efac	781122fa93ad24b4	Replayed registration, local tools and installed profile compatibility in the final X11 build.	holds
 2026-12-06T03:06:15Z	desktop-tool-forms	run	e62efac	6fa3a49607a6c972	exit 0, 12.7 s	holds
 2026-12-06T03:06:28Z	desktop-tool-forms	sync	e62efac	6fa3a49607a6c972	Translation-table changes were replayed against the existing native custom-tool form tests.	holds
+2026-12-06T03:10:14Z	desktop-tool-forms	run	809a02f	79bb8e24a8a36668	exit 0, 0.2 s	holds
+2026-12-06T03:10:14Z	desktop-tool-forms	sync	809a02f	79bb8e24a8a36668	Retested after polishing the add and restore controls.	holds
+2026-12-06T03:10:15Z	library-restore	run	809a02f	924582e47d93ac73	exit 0, 0.2 s	holds
+2026-12-06T03:10:15Z	library-restore	sync	809a02f	924582e47d93ac73	Retested after polishing the add and restore controls.	holds
+2026-12-06T03:10:15Z	backup-command-approval	run	809a02f	9626ae515b7d3fc9	exit 0, 0.2 s	holds
+2026-12-06T03:10:15Z	backup-command-approval	sync	809a02f	9626ae515b7d3fc9	Retested after polishing the add and restore controls.	holds
+2026-12-06T03:10:15Z	git-popover-status	run	809a02f	5e04048bbf4abcdf	exit 0, 0.4 s	holds
+2026-12-06T03:10:16Z	git-popover-status	sync	809a02f	5e04048bbf4abcdf	Retested after polishing the add and restore controls.	holds
+2026-12-06T03:10:16Z	remote-project-launch	run	809a02f	bdbcd9fa65f32a92	exit 0, 0.6 s	holds
+2026-12-06T03:10:16Z	remote-project-launch	sync	809a02f	bdbcd9fa65f32a92	Retested after polishing the add and restore controls.	holds
+2026-12-06T03:13:58Z	linux-popover-appearance	run	809a02f	aad2e28cda574dd4	exit 0, 2.1 s	holds
+2026-12-06T03:14:00Z	linux-popover-appearance	sync	809a02f	aad2e28cda574dd4	Ran the appearance tests on the last packaged Linux controls.	holds
+2026-12-06T03:14:00Z	project-menu-recovery	run	809a02f	1cc1fe236a0f1671	exit 0, 7 s	holds
+2026-12-06T03:14:07Z	project-menu-recovery	sync	809a02f	1cc1fe236a0f1671	The last Linux build retained settings, project actions and editor retry behavior.	holds
