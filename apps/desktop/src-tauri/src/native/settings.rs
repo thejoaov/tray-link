@@ -11,7 +11,7 @@ use objc2_app_kit::{
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize, NSString};
 use screen_logic::port::{draft_dirty, move_favorite, save_payload, visible_order};
 use serde_json::{Map, Value};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Listener, Manager};
 use tray_core::storage::Store;
 
 use super::ui;
@@ -28,6 +28,7 @@ const HEIGHT: f64 = 760.0;
 thread_local! {
     static PANEL: RefCell<Option<OpenPanel>> = const { RefCell::new(None) };
     static APP: RefCell<Option<AppHandle>> = const { RefCell::new(None) };
+    static LISTENING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 struct OpenPanel {
@@ -370,7 +371,11 @@ fn open_config(app: &AppHandle) -> Result<(), String> {
     {
         return Ok(());
     }
-    Err("Could not open the configuration file".into())
+    Err(view::text(
+        crate::local_views::locale(Some(prefs)),
+        "openConfigFileFailed",
+    )
+    .into())
 }
 
 fn check_updates(app: &AppHandle) -> Result<(), String> {
@@ -440,8 +445,21 @@ fn show(app: &AppHandle) -> Result<(), String> {
         });
     });
     activate();
+    listen(app);
     rebuild(app);
     Ok(())
+}
+
+fn listen(app: &AppHandle) {
+    if LISTENING.replace(true) {
+        return;
+    }
+    for event in ["preferencesChanged", "appUpdateChanged"] {
+        let handle = app.clone();
+        app.listen(event, move |_| {
+            let _ = refresh(&handle);
+        });
+    }
 }
 
 fn activate() {

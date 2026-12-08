@@ -575,14 +575,11 @@ pub(crate) fn remote_project(app: &AppHandle) {
     let name = ui::text_field(mtm, "", "");
     let target = ui::text_field(mtm, "", "dev-server");
     let path = ui::text_field(mtm, "", "/home/dev/project");
-    let transport = ui::popup(
-        mtm,
-        &[
-            ("SSH".into(), "ssh".into()),
-            ("WSL".into(), "wsl".into()),
-        ],
-        0,
-    );
+    let mut transports = vec![("SSH".to_string(), "ssh".to_string())];
+    if cfg!(windows) {
+        transports.push(("WSL".into(), "wsl".into()));
+    }
+    let transport = ui::popup(mtm, &transports, 0);
     transport.setFrame(NSRect::new(
         NSPoint::new(22.0, 120.0),
         NSSize::new(396.0, 24.0),
