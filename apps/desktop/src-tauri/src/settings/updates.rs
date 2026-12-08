@@ -424,34 +424,39 @@ mod macos {
             assert!(coordinator.snapshot().can_restart());
             assert!(coordinator.begin_check());
         }
+    }
+}
 
-        #[tokio::test(start_paused = true)]
-        async fn periodic_checks_follow_the_switch_and_full_interval() {
-            let (enabled, receiver) = watch::channel(false);
-            let (request, mut requests) = tokio::sync::mpsc::unbounded_channel();
-            let task = tokio::spawn(run_periodically(receiver, INTERVAL, move || {
-                request.send(()).unwrap();
-            }));
-            tokio::task::yield_now().await;
-            tokio::time::advance(INTERVAL * 2).await;
-            assert!(requests.try_recv().is_err());
+#[cfg(all(test, any(target_os = "macos", windows)))]
+mod tests {
+    use super::*;
 
-            enabled.send(true).unwrap();
-            tokio::task::yield_now().await;
-            tokio::time::advance(INTERVAL - Duration::from_secs(1)).await;
-            assert!(requests.try_recv().is_err());
-            tokio::time::advance(Duration::from_secs(1)).await;
-            requests.recv().await.unwrap();
-            tokio::time::advance(INTERVAL).await;
-            requests.recv().await.unwrap();
+    #[tokio::test(start_paused = true)]
+    async fn periodic_checks_follow_the_switch_and_full_interval() {
+        let (enabled, receiver) = watch::channel(false);
+        let (request, mut requests) = tokio::sync::mpsc::unbounded_channel();
+        let task = tokio::spawn(run_periodically(receiver, INTERVAL, move || {
+            request.send(()).unwrap();
+        }));
+        tokio::task::yield_now().await;
+        tokio::time::advance(INTERVAL * 2).await;
+        assert!(requests.try_recv().is_err());
 
-            enabled.send(false).unwrap();
-            tokio::task::yield_now().await;
-            tokio::time::advance(INTERVAL * 2).await;
-            assert!(requests.try_recv().is_err());
-            drop(enabled);
-            task.await.unwrap();
-        }
+        enabled.send(true).unwrap();
+        tokio::task::yield_now().await;
+        tokio::time::advance(INTERVAL - Duration::from_secs(1)).await;
+        assert!(requests.try_recv().is_err());
+        tokio::time::advance(Duration::from_secs(1)).await;
+        requests.recv().await.unwrap();
+        tokio::time::advance(INTERVAL).await;
+        requests.recv().await.unwrap();
+
+        enabled.send(false).unwrap();
+        tokio::task::yield_now().await;
+        tokio::time::advance(INTERVAL * 2).await;
+        assert!(requests.try_recv().is_err());
+        drop(enabled);
+        task.await.unwrap();
     }
 }
 
