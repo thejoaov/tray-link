@@ -467,3 +467,20 @@ ts	id	event	commit	hash	note	result
 2026-12-08T08:55:27Z	desktop-release-version	sync	add63fe	0b211f289a90983f	Filtering preview releases leaves Settings bound to the version of the process and bundle.	holds
 2026-12-08T08:55:28Z	macos-release-assets	run	add63fe	fd5aa6d368fe7d06	exit 0, 0.3 s	holds
 2026-12-08T08:55:28Z	macos-release-assets	sync	add63fe	fd5aa6d368fe7d06	Production still requires both updater files, and prerelease tags do not become the latest stable release.	holds
+2026-12-08T09:06:19Z	macos-release-assets	amend	e7709f1	c6ca8389bc283cae	was {"property":"Release staging requires every platform installer and the signed macOS updater, preserves both ZIP names, and declares Homebrew self-updates only when both updater assets are published.","covers":".github/workflows/build-manual.yml,.github/workflows/build-macos-rust.yml,.github/workflows/pull-request-rust.yml,.github/workflows/release.yml,.github/workflows/homebrew-cask-sync.yml,apps/desktop/package-macos.sh,scripts/prepare-release-assets.sh,verify/macos-release-assets.sh","command":"bash verify/macos-release-assets.sh","level":"sampled"} evidence: e7709f1 verifies the artifact under the configured key and rejects a release URL or signed version mismatch.	unchecked
+2026-12-08T09:06:19Z	desktop-settings	run	e7709f1	3c7abc4448db2a6a	exit 0, 0.4 s	holds
+2026-12-08T09:06:19Z	desktop-settings	sync	e7709f1	3c7abc4448db2a6a	Live refresh reconciles the identifiers and keeps the order of surviving draft rows.	holds
+2026-12-08T09:06:19Z	signed-updates	run	e7709f1	949c8d6c302028fd	exit 0, 0.3 s	holds
+2026-12-08T09:06:19Z	signed-updates	sync	e7709f1	949c8d6c302028fd	Current settings rehydrate the coordinator and only a newer stable version is accepted.	holds
+2026-12-08T09:06:20Z	macos-native-inputs	run	e7709f1	27218c276366a9dd	exit 0, 8.5 s	holds
+2026-12-08T09:06:28Z	macos-native-inputs	sync	e7709f1	27218c276366a9dd	The app keeps its existing macOS integration and the added native package verifier is a separate Cargo example.	holds
+2026-12-08T09:06:28Z	linux-installed-profile	run	e7709f1	7dd7bbf090a68702	exit 0, 7.5 s	holds
+2026-12-08T09:06:36Z	linux-installed-profile	sync	e7709f1	7dd7bbf090a68702	The app and CLI built after review changes still read the same installed Linux profile.	holds
+2026-12-08T09:06:36Z	desktop-release-version	run	e7709f1	f59ac3762c9fc6d3	exit 0, 0.5 s	holds
+2026-12-08T09:06:36Z	desktop-release-version	sync	e7709f1	f59ac3762c9fc6d3	The updater compares signed candidates to installed and running versions while Settings reports the running bundle.	holds
+2026-12-08T09:06:36Z	macos-release-assets	run	e7709f1	c6ca8389bc283cae	exit 0, 0.5 s	holds
+2026-12-08T09:06:37Z	macos-release-assets	sync	e7709f1	c6ca8389bc283cae	Both platform URLs match the release and the package verifier validates bytes and signed version.	holds
+2026-12-08T09:06:37Z	library-restore	run	e7709f1	805642c2447c3897	exit 0, 0.2 s	holds
+2026-12-08T09:06:37Z	library-restore	sync	e7709f1	805642c2447c3897	The saved periodic setting and locale are preserved and the running coordinator reads them after restore.	holds
+2026-12-08T09:06:37Z	backup-command-approval	run	e7709f1	148fd58c2f723bc6	exit 0, 0.2 s	holds
+2026-12-08T09:06:38Z	backup-command-approval	sync	e7709f1	148fd58c2f723bc6	Shared preference notification runs after the unchanged backup merge and command approval rules.	holds
