@@ -1,7 +1,7 @@
 {
   "unit": "verify/reference/settings-draft.ts",
   "files": 1,
-  "fingerprint": "a93188cacceca0f2",
+  "fingerprint": "cae8452f3af1d5b0",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
@@ -10,13 +10,13 @@
   "cases": 824,
   "cases_hash": "ed964032325486ff",
   "coverage": {
-    "lines": 56,
-    "reached": 56,
+    "lines": 42,
+    "reached": 42,
     "files": [
       {
         "file": "verify/reference/settings-draft.ts",
-        "lines": 56,
-        "reached": 56,
+        "lines": 42,
+        "reached": 42,
         "missed": ""
       }
     ]
