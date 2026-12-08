@@ -614,3 +614,27 @@ ts	id	event	commit	hash	note	result
 2026-12-08T22:48:10Z	native-favorite-draft	amend	56190e3	3af9de4f160a6093	was {"property":"Saving favorites applies the visible draft order and the removed ids through the recorded port, and leaves every other project record untouched.","covers":"rust/screen-logic,verify/reference/settings-draft.ts,apps/desktop/src-tauri/src/native/settings.rs","command":"ASDF_RUST_VERSION=1.99.1 rust-anything gate rust/screen-logic","level":"sampled"} evidence: The rules moved into tray-core so the app links one implementation; the recorded gate still proves the same functions.	unchecked
 2026-12-08T22:48:10Z	native-favorite-draft	run	56190e3	947325b60a89e280	exit 0, 19.4 s	holds
 2026-12-08T22:48:29Z	native-favorite-draft	sync	56190e3	947325b60a89e280	Gate passes 1424 cases after the move into tray-core; the covered file list now names it.	holds
+2026-12-08T23:31:37Z	desktop-tool-forms	run	dd515ab	957d15f141181386	exit 0, 8.5 s	holds
+2026-12-08T23:31:45Z	project-removal	run	dd515ab	e65ac9c626772c55	exit 0, 0.8 s	holds
+2026-12-08T23:31:46Z	library-restore	run	dd515ab	109f0a74f8a373ed	exit 0, 0.9 s	holds
+2026-12-08T23:31:47Z	remote-project-launch	run	dd515ab	3947dd35354fbd4b	exit 0, 0.8 s	holds
+2026-12-08T23:31:48Z	backup-command-approval	run	dd515ab	04de19bdcb1d6ed4	exit 0, 0.7 s	holds
+2026-12-08T23:31:49Z	native-favorite-draft	run	dd515ab	d850df02477bb983	exit 1, 4.1 s	broken
+2026-12-08T23:31:53Z	native-localization	run	dd515ab	31d5a1def614ba3c	exit 0, 0.7 s	holds
+2026-12-08T23:31:54Z	native-system-colors	run	dd515ab	b79086f9a5e15281	exit 0, 0.8 s	holds
+2026-12-08T23:32:34Z	desktop-tool-forms	run	dd515ab	957d15f141181386	exit 0, 1.3 s	holds
+2026-12-08T23:32:36Z	desktop-tool-forms	sync	dd515ab	957d15f141181386	Re-ran on the round-two fixes at this commit; the covered check passes.	holds
+2026-12-08T23:32:36Z	project-removal	run	dd515ab	e65ac9c626772c55	exit 0, 1.3 s	holds
+2026-12-08T23:32:38Z	project-removal	sync	dd515ab	e65ac9c626772c55	Re-ran on the round-two fixes at this commit; the covered check passes.	holds
+2026-12-08T23:32:38Z	library-restore	run	dd515ab	109f0a74f8a373ed	exit 0, 1.7 s	holds
+2026-12-08T23:32:40Z	library-restore	sync	dd515ab	109f0a74f8a373ed	Re-ran on the round-two fixes at this commit; the covered check passes.	holds
+2026-12-08T23:32:40Z	remote-project-launch	run	dd515ab	3947dd35354fbd4b	exit 0, 1.2 s	holds
+2026-12-08T23:32:42Z	remote-project-launch	sync	dd515ab	3947dd35354fbd4b	Re-ran on the round-two fixes at this commit; the covered check passes.	holds
+2026-12-08T23:32:42Z	backup-command-approval	run	dd515ab	04de19bdcb1d6ed4	exit 0, 1 s	holds
+2026-12-08T23:32:43Z	backup-command-approval	sync	dd515ab	04de19bdcb1d6ed4	Re-ran on the round-two fixes at this commit; the covered check passes.	holds
+2026-12-08T23:32:44Z	native-favorite-draft	run	dd515ab	6be02eb93c89db03	exit 0, 4.1 s	holds
+2026-12-08T23:32:48Z	native-favorite-draft	sync	dd515ab	6be02eb93c89db03	Re-ran on the round-two fixes at this commit; the covered check passes.	holds
+2026-12-08T23:32:48Z	native-localization	run	dd515ab	31d5a1def614ba3c	exit 0, 0.9 s	holds
+2026-12-08T23:32:50Z	native-localization	sync	dd515ab	31d5a1def614ba3c	Re-ran on the round-two fixes at this commit; the covered check passes.	holds
+2026-12-08T23:32:50Z	native-system-colors	run	dd515ab	b79086f9a5e15281	exit 0, 0.7 s	holds
+2026-12-08T23:32:51Z	native-system-colors	sync	dd515ab	b79086f9a5e15281	Re-ran on the round-two fixes at this commit; the covered check passes.	holds
