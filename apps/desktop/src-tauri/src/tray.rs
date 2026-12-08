@@ -8,9 +8,9 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::MouseButtonState;
 #[cfg(not(target_os = "linux"))]
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Rect};
+use tauri::{AppHandle, Manager, Rect};
 #[cfg(not(target_os = "macos"))]
-use tauri::{Emitter, LogicalPosition, Manager, Position, Size};
+use tauri::{Emitter, LogicalPosition, Position, Size};
 #[cfg(not(target_os = "macos"))]
 use tray_core::tray_position::{Rectangle, Size as WindowSize, calculate_tray_position};
 
@@ -26,6 +26,8 @@ mod linux;
 
 #[cfg(target_os = "macos")]
 const TRAY_ICON: &[u8] = include_bytes!("../assets/tray-template.png");
+#[cfg(target_os = "macos")]
+const UPDATE_ICON: &[u8] = include_bytes!("../assets/tray-template-update.png");
 #[cfg(not(target_os = "macos"))]
 const TRAY_ICON: &[u8] = include_bytes!("../assets/tray-icon.png");
 
@@ -36,10 +38,6 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 
 #[cfg(not(target_os = "linux"))]
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
-    let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, Some("CmdOrCtrl+Q"))?;
-    let menu = Menu::with_items(app, &[&settings, &quit])?;
-
     let icon = Image::from_bytes(TRAY_ICON)?;
     let builder = TrayIconBuilder::with_id("tray-link");
     let builder = if cfg!(target_os = "macos") {
@@ -48,12 +46,25 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         builder.icon(icon)
     };
 
+    let language = {
+        use crate::local_views::{PREFERENCES, locale};
+        use tray_core::storage::Store;
+
+        let config = app.state::<Store>().read().ok();
+        locale(config.as_ref().and_then(|data| data.get(PREFERENCES)))
+    };
+
     builder
         .tooltip("Tray Link")
-        .menu(&menu)
+        .menu(&menu(app, language, None)?)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "settings" => open_settings(app),
+            "restart-to-update" => {
+                if let Err(error) = crate::settings::updates::restart(app) {
+                    eprintln!("Could not restart for update: {error}");
+                }
+            }
             "quit" => app.exit(0),
             _ => {}
         })
@@ -79,6 +90,85 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         })
         .build(app)?;
     Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn menu(app: &AppHandle, language: &str, restart: Option<bool>) -> tauri::Result<Menu<tauri::Wry>> {
+    let t = |key| crate::settings::text(language, key);
+    let settings = MenuItem::with_id(
+        app,
+        "settings",
+        format!("{}...", t("settings")),
+        true,
+        None::<&str>,
+    )?;
+    let quit = MenuItem::with_id(app, "quit", t("quit"), true, Some("CmdOrCtrl+Q"))?;
+    let menu = Menu::with_items(app, &[&settings])?;
+    if let Some(enabled) = restart {
+        let item = MenuItem::with_id(
+            app,
+            "restart-to-update",
+            t("restartToUpdate"),
+            enabled,
+            None::<&str>,
+        )?;
+        menu.append(&item)?;
+    }
+    menu.append(&quit)?;
+    Ok(menu)
+}
+
+#[cfg(any(target_os = "macos", windows))]
+pub fn refresh_menu(
+    app: &AppHandle,
+    language: &str,
+    update: &crate::settings::updates::Snapshot,
+) -> tauri::Result<()> {
+    if let Some(tray) = app.tray_by_id("tray-link") {
+        let restart = update.ready_version.as_ref().map(|_| update.can_restart());
+        tray.set_menu(Some(menu(app, language, restart)?))?;
+        if let Some(version) = &update.ready_version {
+            #[cfg(target_os = "macos")]
+            tray.set_icon_templated(Some(Image::from_bytes(UPDATE_ICON)?))?;
+            #[cfg(windows)]
+            tray.set_icon(Some(update_icon(Image::from_bytes(TRAY_ICON)?)))?;
+            let ready =
+                crate::settings::text(language, "updateReady").replace("{{version}}", version);
+            tray.set_tooltip(Some(format!("Tray Link · {ready}")))?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn update_icon(icon: Image<'static>) -> Image<'static> {
+    const MARK: [&[u8; 11]; 11] = [
+        b"  BBBBBBB  ",
+        b" BBBBBBBBB ",
+        b"BBBBWWWBBBB",
+        b"BBBBWWWBBBB",
+        b"BBBBWWWBBBB",
+        b"BBWWWWWWWBB",
+        b"BBBWWWWWBBB",
+        b"BBBBWWWBBBB",
+        b"BBBBBWBBBBB",
+        b" BBBBBBBBB ",
+        b"  BBBBBBB  ",
+    ];
+    let (width, height) = (icon.width() as usize, icon.height() as usize);
+    let mut rgba = icon.rgba().to_vec();
+    for (row, pixels) in MARK.iter().enumerate() {
+        for (column, pixel) in pixels.iter().enumerate() {
+            let color = match pixel {
+                b'W' => [255, 255, 255, 255],
+                b'B' => [32, 84, 167, 255],
+                _ => continue,
+            };
+            let index = ((height - MARK.len() + row) * width + width - pixels.len() + column) * 4;
+            rgba[index..index + 4].copy_from_slice(&color);
+        }
+    }
+    Image::new_owned(rgba, icon.width(), icon.height())
 }
 
 fn open_settings(app: &AppHandle) {

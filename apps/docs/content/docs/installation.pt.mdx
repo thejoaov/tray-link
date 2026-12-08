@@ -31,11 +31,13 @@ Baixe a versão mais recente para o seu sistema operacional e siga as instruçõ
       Se você instalou o Tray Link a partir de `thejoaov/tray-link`, siga o [guia de migração do Homebrew](./homebrew-migration) antes de atualizar.
     </Callout>
 
-    Para atualizar posteriormente:
+    Para migrar uma instalação antiga para uma versão que tenha o atualizador integrado, execute:
 
     ```bash
     brew upgrade --cask tray-link
     ```
+
+    As atualizações seguintes podem ser instaladas pelo próprio Tray Link. Você também pode continuar atualizando com o Homebrew.
 
     ### Download Manual
 
@@ -44,19 +46,7 @@ Baixe a versão mais recente para o seu sistema operacional e siga as instruçõ
     3. Extraia e mova `Tray Link.app` para a pasta **Aplicativos**
     4. Abra o app pela pasta de Aplicativos
 
-    ### Aviso sobre Assinatura do macOS
-
-    <Callout type="warn" title="Aplicativo Não Assinado">
-      O Tray Link ainda não possui assinatura de código. O macOS pode bloquear o app na primeira execução. Você pode contornar essa verificação usando o seguinte comando:
-    </Callout>
-
-    ```bash
-    xattr -d com.apple.quarantine /Applications/Tray\ Link.app
-    ```
-
-    Alternativamente, clique com o botão direito no app e selecione **Abrir** no menu de contexto, depois confirme o diálogo.
-
-    Se preferir, você também pode clonar o [repositório](https://github.com/thejoaov/tray-link) e compilar o Tray Link localmente.
+    Se a sua instalação atual ainda não tem o atualizador integrado, instale o ZIP mais recente uma vez seguindo esses passos.
   </Tab>
 
   <Tab value="Windows">
@@ -102,6 +92,14 @@ Isso cria um link simbólico para o binário `tlink` empacotado com o app para q
 Você também pode desinstalar a CLI pela mesma seção de configurações.
 
 Veja a [documentação da CLI](./cli) para detalhes de uso.
+
+## Atualizações no macOS
+
+O Tray Link checa ao abrir, baixa o pacote assinado e o instala em segundo plano. Em **Configurações → Atualizações**, você pode verificar manualmente ou ativar a checagem a cada 30 minutos.
+
+Quando a atualização estiver pronta, uma seta de download aparece no ícone da barra de menus. Clique com o botão direito no ícone ou abra a seção **Atualizações** e escolha **Reiniciar para atualizar** quando quiser.
+
+Se a atualização falhar, tente verificar novamente ou instale a versão mais recente pelo [GitHub](https://github.com/thejoaov/tray-link/releases) ou pelo Homebrew.
 
 ## Compilando a partir do Código Fonte
 

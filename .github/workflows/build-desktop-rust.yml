@@ -94,6 +94,11 @@ jobs:
         shell: bash
         run: bash apps/desktop/package-desktop.sh artifacts x86_64-pc-windows-msvc
 
+      - name: Validate the Windows installer
+        run: |
+          $version = node -p 'require("./package.json").version'
+          ./verify/windows-package.ps1 -Installer "artifacts/Tray Link-$version Setup.exe"
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows-rust-x64-artifact

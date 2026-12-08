@@ -4,6 +4,9 @@ mod legacy;
 pub(crate) mod updates;
 mod view;
 
+#[cfg(not(target_os = "linux"))]
+pub(crate) use view::text;
+
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
@@ -75,7 +78,7 @@ pub enum Action {
     CheckUpdates {
         release: Option<Value>,
     },
-    InstallUpdate,
+    RestartToUpdate,
     InstallCli,
     UninstallCli,
     Migrate,
@@ -84,6 +87,8 @@ pub enum Action {
     },
     SaveFavorites {
         order: Vec<String>,
+        #[serde(default)]
+        removed: Vec<String>,
     },
     SaveTag {
         old: String,
@@ -110,6 +115,7 @@ pub async fn settings_view(
         cli::status(app, &config),
         &app.package_info().version.to_string(),
         updates::configured(app),
+        &updates::snapshot(app),
     )?;
     window
         .set_title(view::text(rendered.language, "settings"))
@@ -203,20 +209,37 @@ pub async fn settings_action(
             return Err(view::text(language, "openConfigFileFailed").into());
         }
         Action::OpenLink { target } => {
-            return open::that_detached(target.url(&store.read()?))
+            return open::that_detached(target.url(&store.read()?, updates::configured(app)))
                 .map_err(|error| error.to_string());
         }
         Action::CheckUpdates { release } => {
             #[cfg(target_os = "macos")]
-            updates::check(app, &store, release.as_ref()).await?;
+            if updates::configured(app) {
+                updates::request_check(app);
+            } else {
+                updates::check_legacy(app, &store, release.as_ref())?;
+            }
             #[cfg(not(target_os = "macos"))]
             let _ = release;
+            #[cfg(windows)]
+            if updates::configured(app) {
+                updates::request_check(app);
+            }
         }
-        Action::InstallUpdate => {
-            #[cfg(target_os = "macos")]
-            return updates::install(app, &store).await;
-            #[cfg(not(target_os = "macos"))]
-            return Err("In-app updates are only available on macOS".into());
+        Action::RestartToUpdate => {
+            #[cfg(any(target_os = "macos", windows))]
+            return updates::restart(app).map_err(|error| {
+                eprintln!("Could not restart for update: {error}");
+                let config = store.read().ok();
+                let language = local_views::locale(
+                    config
+                        .as_ref()
+                        .and_then(|data| data.get(local_views::PREFERENCES)),
+                );
+                view::text(language, "updateRestartUnavailable").into()
+            });
+            #[cfg(not(any(target_os = "macos", windows)))]
+            return Err("In-app updates are unavailable in this build".into());
         }
         Action::InstallCli => cli::install(app, &store)?,
         Action::UninstallCli => cli::uninstall(app, &store)?,
@@ -229,8 +252,8 @@ pub async fn settings_action(
         Action::ReloadTools { catalog } => {
             crate::popover::tools::reload(&store, catalog)?;
         }
-        Action::SaveFavorites { order } => {
-            data::save_favorites(&store, &order)?;
+        Action::SaveFavorites { order, removed } => {
+            data::save_favorites(&store, &order, &removed)?;
             return changed_projects(app);
         }
         Action::SaveTag { old, name, color } => {
@@ -257,6 +280,12 @@ pub async fn settings_action(
             return Ok(());
         }
     }
+    preferences_changed(app)
+}
+
+pub(crate) fn preferences_changed(app: &AppHandle) -> Result<(), String> {
+    #[cfg(any(target_os = "macos", windows))]
+    updates::sync_preferences(app);
     app.emit("preferencesChanged", ())
         .map_err(|error| error.to_string())
 }

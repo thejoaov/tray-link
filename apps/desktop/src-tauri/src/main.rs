@@ -81,10 +81,14 @@ fn main() -> tauri::Result<()> {
                 },
                 true,
             )?);
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             if settings::updates::configured(app.handle()) {
                 app.handle()
                     .plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
+            #[cfg(windows)]
+            if let Err(error) = settings::cli::refresh_owned(app.handle(), &app.state::<Store>()) {
+                eprintln!("Could not refresh the installed tlink command: {error}");
             }
             app.handle().plugin(
                 tauri_plugin_autostart::Builder::new()
@@ -144,8 +148,10 @@ fn main() -> tauri::Result<()> {
             #[cfg(target_os = "macos")]
             macos_popover::install(popover)?;
             links::install(app.handle())?;
-            #[cfg(target_os = "macos")]
-            settings::updates::check_on_launch(app.handle());
+            #[cfg(any(target_os = "macos", windows))]
+            if settings::updates::configured(app.handle()) {
+                settings::updates::start(app.handle());
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

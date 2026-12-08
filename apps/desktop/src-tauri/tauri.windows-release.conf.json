@@ -1,0 +1,13 @@
+{
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/thejoaov/tray-link/releases/latest/download/latest-windows.json"],
+      "requireSignedVersion": true,
+      "windows": { "installMode": "passive" }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true
+  }
+}

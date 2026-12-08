@@ -3,3 +3,11 @@ test settings::data::tests::disk_deletion_requires_confirmation_and_preserves_ot
   left: Bool(false)
  right: true
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17 filtered out
+
+FAIL seeded regression: ignore explicit favorite removals during Save
+assertion `left == right` failed
+  left: ["c", "a", "b", "new"]
+ right: ["c", "b", "new"]
+
+FAIL seeded regression: enable Save before a favorite draft exists
+assertion failed: fragment.content.contains("data-action=\"saveFavorites\" disabled")

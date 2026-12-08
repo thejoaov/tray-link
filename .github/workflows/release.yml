@@ -79,7 +79,7 @@ jobs:
             echo 'The release tag must match the package version in the checked-out commit' >&2
             exit 1
           fi
-          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_P8; do
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_P8 TAURI_UPDATER_PUBLIC_KEY TAURI_SIGNING_PRIVATE_KEY; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Configure $name in the release environment."
               exit 1
@@ -90,13 +90,13 @@ jobs:
           export APPLE_API_KEY_PATH="$signing_dir/AuthKey.p8"
           (umask 077; printf '%s\n' "$APPLE_API_KEY_P8" > "$APPLE_API_KEY_PATH")
           unset APPLE_API_KEY_P8
-          if [[ -z "$TAURI_UPDATER_PUBLIC_KEY" && -z "$TAURI_SIGNING_PRIVATE_KEY" ]]; then
-            bash apps/desktop/package-macos.sh artifacts
-          else
-            bash apps/desktop/package-macos.sh artifacts "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
-          fi
+          bash apps/desktop/package-macos.sh artifacts "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
           ditto -x -k artifacts/Tray-Link-macOS-universal.zip "$signing_dir"
           xcrun stapler validate "$signing_dir/Tray Link.app"
+          mkdir "$signing_dir/update"
+          tar -xzf artifacts/Tray-Link-macOS-universal.app.tar.gz -C "$signing_dir/update"
+          codesign --verify --deep --strict "$signing_dir/update/Tray Link.app"
+          xcrun stapler validate "$signing_dir/update/Tray Link.app"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -110,7 +110,44 @@ jobs:
     with:
       ref: ${{ needs.resolve-release.outputs.commit }}
       linux: true
-      windows: true
+
+  build-windows-rust:
+    needs: resolve-release
+    runs-on: windows-2025
+    environment: release
+    permissions:
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-release.outputs.commit }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
+
+      - name: Build Windows release assets
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.resolve-release.outputs.tag }}
+          TAURI_UPDATER_PUBLIC_KEY: ${{ vars.TAURI_UPDATER_PUBLIC_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          bash apps/desktop/package-desktop.sh artifacts x86_64-pc-windows-msvc \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-rust-x64-release-artifact
+          path: artifacts/
+          if-no-files-found: error
 
   create-release:
     name: Create GitHub release
@@ -119,6 +156,7 @@ jobs:
       - resolve-release
       - build-macos-rust
       - build-desktop-rust
+      - build-windows-rust
     permissions:
       contents: write
     env:
@@ -234,16 +272,26 @@ jobs:
           fi
 
       - name: Prepare final release assets
+        id: release_assets
         env:
           RELEASE_TAG: ${{ needs.resolve-release.outputs.tag }}
         run: |
           version=${RELEASE_TAG#tray-link-}
-          bash scripts/prepare-release-assets.sh release-artifacts final-assets macos-rust-artifacts "${version#v}"
+          version=${version#v}
+          bash scripts/prepare-release-assets.sh release-artifacts final-assets macos-rust-artifacts "$version" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
+          version_without_build=${version%%+*}
+          if [[ "$version_without_build" == *-* ]]; then
+            echo 'prerelease=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'prerelease=false' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.git_range.outputs.current_tag }}
+          prerelease: ${{ steps.release_assets.outputs.prerelease == 'true' }}
           body_path: release_notes.md
           fail_on_unmatched_files: true
           files: |

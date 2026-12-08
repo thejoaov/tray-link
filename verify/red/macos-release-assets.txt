@@ -9,3 +9,7 @@ FAIL the release whitelist dropped the updater archive and latest.json.
 
 FAIL the v2.3.0 Electron release asset selector returned null when only the universal macOS ZIP and signed updater files were staged.
 FAIL the prior macOS packager returned success with a missing updater signing key
+FAIL release accepted an unsigned macOS build
+FAIL release accepted an updater URL for a different tag
+FAIL seeded regression: accept a minisign signature issued for a different version
+assertion failed: verify(&key, bytes, signature, "2.5.0").is_err()

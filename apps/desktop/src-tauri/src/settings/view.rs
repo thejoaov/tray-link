@@ -7,6 +7,7 @@ use serde_json::{Map, Value};
 use super::{
     cli,
     data::{self, Toggle},
+    updates::{Phase, Snapshot},
 };
 use crate::{
     local_views::{PREFERENCES, locale},
@@ -30,6 +31,7 @@ const GROUPS: [(&str, &str); 4] = [
 
 const REPOSITORY: &str = "https://github.com/thejoaov/tray-link";
 const RELEASES: &str = "https://github.com/thejoaov/tray-link/releases";
+const LATEST_RELEASE: &str = "https://github.com/thejoaov/tray-link/releases/latest";
 const CREATOR: &str = "https://github.com/thejoaov";
 
 #[derive(Deserialize)]
@@ -42,11 +44,12 @@ pub enum Link {
 }
 
 impl Link {
-    pub fn url<'a>(&self, config: &'a Map<String, Value>) -> &'a str {
+    pub fn url<'a>(&self, config: &'a Map<String, Value>, signed_updates: bool) -> &'a str {
         match self {
             Self::Repository => REPOSITORY,
             Self::Creator => CREATOR,
             Self::Releases => RELEASES,
+            Self::LatestRelease if signed_updates => LATEST_RELEASE,
             Self::LatestRelease => release_page(config).unwrap_or(RELEASES),
         }
     }
@@ -83,6 +86,7 @@ pub fn render(
     cli_status: cli::Status,
     current_version: &str,
     signed_updates: bool,
+    update: &Snapshot,
 ) -> Result<Fragment, String> {
     let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
     let language = locale(Some(prefs));
@@ -90,6 +94,7 @@ pub fn render(
     let tools = Tools::read(config, prefs, false);
     let projects = data::projects(config);
     let favorites = data::favorites(projects);
+    let can_reorder = favorites.len() > 1;
     let tags = data::tags(projects, language)?;
     let group = prefs["groupingMode"].as_str().unwrap_or("none");
     let migrated = config.get(super::legacy::MIGRATED).and_then(Value::as_bool) == Some(true);
@@ -145,18 +150,35 @@ pub fn render(
                 p class="description" { (t("favoritesDescription")) }
                 div class="card" id="favorites" {
                     @for (index, project) in favorites.into_iter().enumerate() {
+                        @let name = project["name"].as_str().unwrap_or_default();
                         div class="row favorite" data-id=(project["id"].as_str().unwrap_or_default()) {
                             div class="item-text" {
-                                strong { span class="rank" { (index + 1) } ". " (project["name"].as_str().unwrap_or_default()) }
+                                strong title=(name) { span class="rank" { (index + 1) } ". " (name) }
                                 small title=(project["path"].as_str().unwrap_or_default()) {
                                     (project["path"].as_str().unwrap_or_default())
                                 }
                             }
-                            button type="button" class="handle" aria-label=(t("favoritesDescription")) { (icon("reorder-three-outline")) }
+                            div class="controls" {
+                                button type="button" class="remove-favorite" data-action="removeFavorite"
+                                    aria-label=(t("removeFavoriteName").replace("{{name}}", name))
+                                    title=(t("removeFavorite")) { (icon("star")) }
+                                button type="button" class="handle"
+                                    aria-label=(t("moveFavoriteName").replace("{{name}}", name))
+                                    aria-keyshortcuts="ArrowUp ArrowDown"
+                                    title=(t("moveFavorite")) hidden[!can_reorder] { (icon("reorder-three-outline")) }
+                            }
                         }
                     }
                 }
-                button class="primary save-favorites" type="button" data-action="saveFavorites" { (icon("save-outline")) (t("save")) }
+                div class="card" data-favorites-empty hidden {
+                    p class="row muted" { (t("favoritesEmptyDraft")) }
+                }
+                div class="controls favorite-actions" {
+                    button class="primary save-favorites" type="button" data-action="saveFavorites" disabled {
+                        (icon("save-outline")) (t("save"))
+                    }
+                    button type="button" data-action="discardFavorites" disabled { (t("discardFavorites")) }
+                }
             }
         }
         section {
@@ -171,7 +193,7 @@ pub fn render(
             }
         }
         (cli_section(language, prefs, cli_status))
-        (updates_section(language, config, current_version, signed_updates))
+        (updates_section(language, config, current_version, signed_updates, update))
         section {
             h2 { (t("libraryBackup")) }
             div class="card" {
@@ -256,14 +278,25 @@ fn updates_section(
     config: &Map<String, Value>,
     current_version: &str,
     signed: bool,
+    update: &Snapshot,
 ) -> Markup {
     let t = |key| text(language, key);
     let updater = config.get("app-updater-state").unwrap_or(&Value::Null);
-    let available = super::updates::signed_version(updater, signed);
-    let latest = available.or_else(|| updater["latestVersion"].as_str());
-    let supported = cfg!(target_os = "macos");
+    let supported = cfg!(any(target_os = "macos", windows));
+    let ready = update.ready_version.as_deref().filter(|_| signed);
+    let latest = if signed {
+        update
+            .offered_version
+            .as_deref()
+            .or(ready)
+            .or(matches!(update.phase, Phase::UpToDate).then_some(current_version))
+    } else {
+        updater["latestVersion"].as_str()
+    };
+    let periodic = Toggle::CheckUpdatesInBackground;
+    let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
     html! {
-        section {
+        section id="updates" {
             h2 { (t("updates")) }
             div class="card" {
                 div class="row" {
@@ -275,30 +308,56 @@ fn updates_section(
                 div class="row" {
                     span class="item-text" {
                         (t("latestVersion"))
-                        small { (latest.unwrap_or("—")) }
+                        small data-update-version { (latest.unwrap_or("—")) }
                     }
-                    button type="button" data-action="openLink" data-target="latestRelease" disabled[release_page(config).is_none()] {
+                    button type="button" data-action="openLink" data-target="latestRelease" {
                         (icon("open-outline")) (t("viewReleaseNotes"))
                     }
                 }
+                @if signed {
+                    label class="row" {
+                        span { (t(periodic.label())) }
+                        input type="checkbox" role="switch" data-toggle=(periodic.key()) class="switch" checked[periodic.value(prefs)];
+                    }
+                }
                 div class="row update-actions" {
-                    div {
-                        (t("updates"))
-                        small {
-                            @if let Some(version) = available {
-                                (t("updaterAvailable").replace("{{version}}", version))
-                            } @else if supported {
-                                (t("checkForUpdates"))
-                            } @else {
-                                (t("updaterUnsupported"))
+                    div class="item-text" role="status" {
+                        @if let Some(version) = ready {
+                            strong { (t("updateReady").replace("{{version}}", version)) }
+                        }
+                        @if signed {
+                            @match &update.phase {
+                                Phase::Checking => { small { (t("updateChecking")) } }
+                                Phase::Downloading => { small { (t("updateDownloading")) } }
+                                Phase::Installing => { small { (t("updateInstalling")) } }
+                                Phase::Failed(reason) => {
+                                    p class="update-error" { (t(reason.message_key())) }
+                                }
+                                Phase::UpToDate => {
+                                    @if ready.is_none() {
+                                        small { (t("updateUpToDate")) }
+                                    }
+                                }
+                                Phase::Idle | Phase::Restarting => {}
                             }
+                        } @else if supported {
+                            small { (t("updaterUnconfigured")) }
+                        } @else {
+                            small { (t("updaterUnsupported")) }
                         }
                     }
                     div class="controls" {
-                        button type="button" data-action="checkUpdates" disabled[!supported] {
+                    @if ready.is_some() {
+                            button type="button" class="primary" data-action="restartToUpdate"
+                                aria-disabled=[(!update.can_restart()).then_some("true")] {
+                                (t("restartToUpdate"))
+                            }
+                        }
+                        button type="button" data-action="checkUpdates"
+                            data-release-metadata[supported && !signed] disabled[!supported && !signed]
+                            aria-disabled=[update.phase.busy().then_some("true")] {
                             (icon("refresh")) (t("checkForUpdates"))
                         }
-                        button type="button" data-action="installUpdate" disabled[available.is_none()] { (icon("download-outline")) (t("installUpdate")) }
                     }
                 }
             }
@@ -424,6 +483,7 @@ mod tests {
             cli::Status::default(),
             "2.2.9",
             false,
+            &Snapshot::default(),
         )
         .unwrap();
         assert_eq!(fragment.language, "pt");
@@ -436,17 +496,83 @@ mod tests {
         );
         assert!(fragment.content.contains("data-color=\"#fff\""));
         assert!(fragment.content.contains("<small>2.2.9</small>"));
+        assert!(
+            fragment
+                .content
+                .contains("data-action=\"saveFavorites\" disabled")
+        );
+        assert!(fragment.content.contains("data-favorites-empty hidden"));
+        assert!(
+            fragment
+                .content
+                .contains("data-action=\"discardFavorites\" disabled")
+        );
+        assert!(
+            fragment
+                .content
+                .contains("aria-keyshortcuts=\"ArrowUp ArrowDown\"")
+        );
+        assert!(
+            fragment
+                .content
+                .contains("aria-label=\"Reordenar &lt;script&gt;Favorite")
+        );
     }
 
     #[test]
     fn requires_a_signed_release_channel_before_enabling_update_installation() {
-        let config = json!({"app-updater-state":{"signedVersion":"2.4.0"}});
+        let config = json!({
+            "app-updater-state":{"signedVersion":"9.0.0"},
+            "user-preferences":{"checkUpdatesInBackground":true}
+        });
         let config = config.as_object().unwrap();
-        let preview = updates_section("en", config, "2.2.9", false).into_string();
-        assert!(preview.contains("data-action=\"installUpdate\" disabled"));
-        let release = updates_section("en", config, "2.2.9", true).into_string();
-        assert!(!release.contains("data-action=\"installUpdate\" disabled"));
-        assert!(release.contains("Version 2.4.0 is available"));
+        let installed = Snapshot {
+            ready_version: Some("2.4.0".into()),
+            ..Snapshot::default()
+        };
+        let preview = updates_section("en", config, "2.2.9", false, &installed).into_string();
+        assert!(!preview.contains("data-action=\"restartToUpdate\""));
+        let idle = updates_section("en", config, "2.2.9", true, &Snapshot::default()).into_string();
+        assert!(!idle.contains("data-action=\"restartToUpdate\""));
+        assert!(!idle.contains("9.0.0"));
+        let release = updates_section("en", config, "2.2.9", true, &installed).into_string();
+        assert!(release.contains("data-action=\"restartToUpdate\""));
+        assert!(!release.contains("data-action=\"restartToUpdate\" disabled"));
+        assert!(release.contains("Version 2.4.0 is ready."));
+        assert!(
+            release.contains("data-toggle=\"checkUpdatesInBackground\" class=\"switch\" checked")
+        );
+        let busy = Snapshot {
+            phase: Phase::Downloading,
+            ..installed
+        };
+        let downloading = updates_section("en", config, "2.2.9", true, &busy).into_string();
+        assert!(downloading.contains("data-action=\"restartToUpdate\" aria-disabled=\"true\""));
+    }
+
+    #[test]
+    fn renders_localized_update_failure_alongside_the_ready_version() {
+        use super::super::updates::UpdateFailure;
+
+        let update = Snapshot {
+            phase: Phase::Failed(UpdateFailure::Verify),
+            ready_version: Some("2.4.0".into()),
+            ..Snapshot::default()
+        };
+        let config = Map::new();
+        let release = updates_section("pt", &config, "2.2.9", true, &update).into_string();
+        assert!(release.contains("A versão 2.4.0 está pronta."));
+        assert!(release.contains("class=\"update-error\">Não foi possível validar a atualização."));
+        assert!(release.contains("data-action=\"restartToUpdate\">Reiniciar para atualizar"));
+    }
+
+    #[test]
+    fn signed_release_link_ignores_legacy_cached_urls() {
+        let cached = "https://github.com/thejoaov/tray-link/releases/tag/v2.3.0";
+        let config = json!({"app-updater-state":{"releasePageUrl":cached}});
+        let config = config.as_object().unwrap();
+        assert_eq!(Link::LatestRelease.url(config, false), cached);
+        assert_eq!(Link::LatestRelease.url(config, true), LATEST_RELEASE);
     }
 
     #[test]
@@ -465,6 +591,7 @@ mod tests {
             cli::Status::default(),
             "3.0.1",
             false,
+            &Snapshot::default(),
         )
         .unwrap();
         for (kind, command) in [

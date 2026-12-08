@@ -51,7 +51,7 @@ The **Build (Manual)** workflow option `build-macos` uploads this bundle as `Tra
 
 For a signed updater package, pass the HTTPS release asset directory as the second argument to `package-macos.sh`. Set `TAURI_UPDATER_PUBLIC_KEY`, `TAURI_SIGNING_PRIVATE_KEY` and the optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the build environment. The output contains the universal ZIP, `Tray-Link-macOS-universal.app.tar.gz` and `latest.json`, with the same version and archive for both architectures. Local builds use ad hoc signing by default. Set `APPLE_SIGNING_IDENTITY` to sign the bundle with a certificate in your macOS keychain. The updater archive uses a separate signing key.
 
-The **Build and Release** workflow requires a release tag matching the root package version. It publishes the notarized universal ZIP at the existing Homebrew URL and a second filename recognized by the previous macOS Electron updater. The release job verifies the notarization ticket on the packaged app before uploading it. PR and manual candidate builds use ad hoc signing.
+The **Build and Release** workflow requires a release tag matching the root package version. It publishes the notarized universal ZIP at the existing Homebrew URL, a second ZIP filename recognized by the previous macOS Electron updater, and the signed update archive and manifest. Before publication, the job verifies both notarization tickets, the updater signature with the configured public key, and the signed version and manifest URL against the release. PR and manual candidate builds use ad hoc signing.
 
 Configure the GitHub Actions environment `release` for the official build.
 
@@ -64,7 +64,7 @@ Configure the GitHub Actions environment `release` for the official build.
 | Variable | `APPLE_API_ISSUER` | App Store Connect team key Issuer ID |
 | Variable | `APPLE_API_KEY` | App Store Connect team key ID |
 
-For in-app updates from Rust builds, set `TAURI_UPDATER_PUBLIC_KEY` in the release environment's **Variables** section and the matching `TAURI_SIGNING_PRIVATE_KEY` and optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in its **Secrets** section. Without that pair, the Rust app offers the GitHub release page for manual downloads.
+For stable releases, set `TAURI_UPDATER_PUBLIC_KEY` in the release environment's **Variables** section and the matching `TAURI_SIGNING_PRIVATE_KEY` and optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in its **Secrets** section. Keep a copy of the signing key in the release team's secret store so future updates can be verified by existing installs. The release job requires the signing pair. Local builds without the pair offer the GitHub release page for manual downloads.
 
 ## Linux and Windows packages
 
@@ -89,6 +89,8 @@ Use the same target triple for the CLI and app when cross-building. Cross-buildi
 Build distribution packages from the repository root with `bash apps/desktop/package-desktop.sh artifacts` on Linux or in Git Bash on Windows. These packages read the existing `TrayLink/config.json`. The Debian and RPM packages use the `tray-link` package name, `/usr/bin/tray-link`, and `tray-link.desktop`. The desktop entry registers both `tlink:` and `tray-link:` and displays **Tray Link**. The Windows NSIS installer keeps the published `Tray Link-VERSION Setup.exe` filename and installs `tray-link.exe` and `tlink.exe`. It uses its own installer records. Upgrading an existing Squirrel installation still needs interactive validation.
 
 The options `build-linux` and `build-windows` in **Build (Manual)** produce the Linux and Windows packages. Pull requests that change the desktop source build the macOS universal bundle, the Linux DEB and RPM packages and the Windows x64 installer.
+
+For a signed Windows release, pass the HTTPS release asset directory as the third argument to `package-desktop.sh` and set the same Tauri updater key variables used by the macOS release. The Windows setup and `latest-windows.json` must both be published. Existing installations without updater support can move to a signed build using the setup once. The Windows app checks on launch, checks every 30 minutes when enabled in Settings, and downloads and verifies the next installer while the current version stays open. **Restart to Update** runs the passive NSIS update and reopens Tray Link.
 
 ## Verify behavior against previous versions
 
