@@ -9,6 +9,20 @@
   color: var(--text-color);
   --control: rgba(150, 150, 150, 0.1);
   --line: rgba(54, 59, 64, 0.1);
+  --switch-track: rgba(0, 0, 0, 0.18);
+  --switch-border: rgba(0, 0, 0, 0.12);
+  --error-color: #a31821;
+  --error-background: #ffeeee;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --line: rgba(255, 255, 255, 0.09);
+    --switch-track: rgba(255, 255, 255, 0.12);
+    --switch-border: rgba(255, 255, 255, 0.14);
+    --error-color: #ffb4b8;
+    --error-background: #3d1619;
+  }
 }
 
 * {
@@ -77,8 +91,8 @@ p {
 small {
   display: block;
   margin-top: 4px;
-  opacity: 0.6;
-  font-size: 11px;
+  opacity: 0.72;
+  font-size: 12px;
   line-height: 18px;
   font-weight: 400;
 }
@@ -124,8 +138,7 @@ button {
   font-weight: 600;
 }
 
-button:hover,
-button:focus-visible {
+button:enabled:not([aria-disabled="true"]):is(:hover, :focus-visible) {
   background: rgba(150, 150, 150, 0.22);
 }
 
@@ -188,9 +201,9 @@ button:focus-visible {
   width: 36px;
   height: 20px;
   margin: 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--switch-border);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--switch-track);
   cursor: pointer;
 }
 
@@ -229,7 +242,9 @@ button:focus-visible {
   opacity: 0.6;
 }
 
+.favorite strong,
 .favorite small {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -277,12 +292,11 @@ button:focus-visible {
   color: #fff;
 }
 
-.primary:hover,
-.primary:focus-visible {
+.primary:enabled:not([aria-disabled="true"]):is(:hover, :focus-visible) {
   background: #0068df;
 }
 
-.save-favorites {
+.favorite-actions {
   margin-top: 8px;
 }
 
@@ -348,13 +362,11 @@ button:focus-visible {
 }
 
 #status {
-  position: sticky;
-  bottom: 4px;
   margin-top: 12px;
   border-radius: 6px;
   padding: 8px;
-  color: #b0121c;
-  background: #ffeeee;
+  color: var(--error-color);
+  background: var(--error-background);
   overflow-wrap: anywhere;
 }
 
@@ -363,12 +375,10 @@ button:focus-visible {
   background: var(--control-background-color);
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   opacity: 0.5;
-}
-
-button:disabled:hover {
-  background: var(--control);
+  cursor: default;
 }
 
 .update-actions {
@@ -386,6 +396,10 @@ button:disabled:hover {
 
 .update-actions .controls {
   flex-wrap: wrap;
+}
+
+.update-error {
+  color: var(--error-color);
 }
 
 footer {

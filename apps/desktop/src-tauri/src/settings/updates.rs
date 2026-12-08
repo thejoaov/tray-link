@@ -18,8 +18,30 @@ pub enum Phase {
     Downloading,
     Installing,
     UpToDate,
-    Failed(String),
+    Failed(UpdateFailure),
     Restarting,
+}
+
+#[derive(Clone, Copy, Debug)]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub enum UpdateFailure {
+    Check,
+    Download,
+    Verify,
+    InstallLocation,
+    Install,
+}
+
+impl UpdateFailure {
+    pub fn message_key(self) -> &'static str {
+        match self {
+            Self::Check => "updateCheckFailed",
+            Self::Download => "updateDownloadFailed",
+            Self::Verify => "updateVerificationFailed",
+            Self::InstallLocation => "updateInstallLocationFailed",
+            Self::Install => "updateFailed",
+        }
+    }
 }
 
 impl Phase {
@@ -65,13 +87,13 @@ mod macos {
     use semver::Version;
     use serde_json::Value;
     use tauri::{AppHandle, Emitter, Manager};
-    use tauri_plugin_updater::UpdaterExt;
+    use tauri_plugin_updater::{Error, UpdaterExt};
     use tokio::sync::watch;
     use tray_core::storage::Store;
 
-    use super::{Phase, Snapshot, snapshot};
+    use super::{Phase, Snapshot, UpdateFailure, snapshot};
     use crate::local_views::{PREFERENCES, locale};
-    use crate::settings::{data::Toggle, view};
+    use crate::settings::data::Toggle;
 
     const INTERVAL: Duration = Duration::from_secs(30 * 60);
     const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
@@ -157,14 +179,14 @@ mod macos {
     }
 
     pub fn sync_preferences(app: &AppHandle) {
+        let Ok(config) = app.state::<Store>().read() else {
+            return;
+        };
+        let prefs = config.get(PREFERENCES);
         if let Some(updater) = app.try_state::<Coordinator>() {
-            let Ok(config) = app.state::<Store>().read() else {
-                return;
-            };
-            let prefs = config.get(PREFERENCES);
             updater.sync_periodic_preference(prefs);
-            refresh_tray(app, &updater.snapshot(), locale(prefs));
         }
+        refresh_tray(app, &snapshot(app), locale(prefs));
     }
 
     pub fn request_check(app: &AppHandle) {
@@ -174,15 +196,15 @@ mod macos {
         publish(app);
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
-            if let Err(error) = check_and_install(&app).await {
+            if let Err((failure, error)) = check_and_install(&app).await {
                 eprintln!("Tray Link update failed: {error}");
-                app.state::<Coordinator>().set_phase(Phase::Failed(error));
+                app.state::<Coordinator>().set_phase(Phase::Failed(failure));
                 publish(&app);
             }
         });
     }
 
-    async fn check_and_install(app: &AppHandle) -> Result<(), String> {
+    async fn check_and_install(app: &AppHandle) -> Result<(), (UpdateFailure, String)> {
         let coordinator = app.state::<Coordinator>();
         let installed = coordinator
             .snapshot()
@@ -195,10 +217,10 @@ mod macos {
                 should_install(&running, installed.as_ref(), &release.version)
             })
             .build()
-            .map_err(|error| error.to_string())?
+            .map_err(|error| (UpdateFailure::Check, error.to_string()))?
             .check()
             .await
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| (UpdateFailure::Check, error.to_string()))?;
         let Some(mut update) = update else {
             let mut state = coordinator.snapshot.lock().unwrap();
             state.offered_version = None;
@@ -214,22 +236,30 @@ mod macos {
             state.phase = Phase::Downloading;
         }
         publish(app);
-        let executable =
-            tauri::process::current_binary(&app.env()).map_err(|error| error.to_string())?;
-        check_install_location(&executable)?;
+        let executable = tauri::process::current_binary(&app.env())
+            .map_err(|error| (UpdateFailure::InstallLocation, error.to_string()))?;
+        check_install_location(&executable)
+            .map_err(|error| (UpdateFailure::InstallLocation, error))?;
         update.timeout = Some(DOWNLOAD_TIMEOUT);
-        let bytes = update
-            .download(|_, _| (), || ())
-            .await
-            .map_err(|error| error.to_string())?;
+        let bytes = update.download(|_, _| (), || ()).await.map_err(|error| {
+            let failure = match &error {
+                Error::Minisign(_)
+                | Error::Base64(_)
+                | Error::SignatureUtf8(_)
+                | Error::SignedVersionMismatch { .. }
+                | Error::MissingSignedVersion => UpdateFailure::Verify,
+                _ => UpdateFailure::Download,
+            };
+            (failure, error.to_string())
+        })?;
         coordinator.set_phase(Phase::Installing);
         publish(app);
 
         let version = update.version.clone();
         tauri::async_runtime::spawn_blocking(move || update.install(bytes))
             .await
-            .map_err(|error| error.to_string())?
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| (UpdateFailure::Install, error.to_string()))?
+            .map_err(|error| (UpdateFailure::Install, error.to_string()))?;
 
         {
             let mut state = coordinator.snapshot.lock().unwrap();
@@ -289,12 +319,7 @@ mod macos {
     }
 
     fn refresh_tray(app: &AppHandle, state: &Snapshot, language: &str) {
-        if state.installed_version.is_none() {
-            return;
-        }
-        let restart_label = view::text(language, "restartToUpdate");
-        if let Err(error) = crate::tray::show_update_ready(app, restart_label, state.can_restart())
-        {
+        if let Err(error) = crate::tray::refresh_menu(app, language, state) {
             eprintln!("Could not update tray menu: {error}");
         }
     }
@@ -364,7 +389,7 @@ mod macos {
                 state.phase = Phase::Installing;
                 assert!(!state.can_restart());
             }
-            coordinator.set_phase(Phase::Failed("offline".into()));
+            coordinator.set_phase(Phase::Failed(UpdateFailure::Check));
             assert!(coordinator.snapshot().can_restart());
             assert!(coordinator.begin_check());
         }

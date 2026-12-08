@@ -8,9 +8,9 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::MouseButtonState;
 #[cfg(not(target_os = "linux"))]
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Rect};
+use tauri::{AppHandle, Manager, Rect};
 #[cfg(not(target_os = "macos"))]
-use tauri::{Emitter, LogicalPosition, Manager, Position, Size};
+use tauri::{Emitter, LogicalPosition, Position, Size};
 #[cfg(not(target_os = "macos"))]
 use tray_core::tray_position::{Rectangle, Size as WindowSize, calculate_tray_position};
 
@@ -46,9 +46,20 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         builder.icon(icon)
     };
 
+    #[cfg(target_os = "macos")]
+    let language = {
+        use crate::local_views::{PREFERENCES, locale};
+        use tray_core::storage::Store;
+
+        let config = app.state::<Store>().read().ok();
+        locale(config.as_ref().and_then(|data| data.get(PREFERENCES)))
+    };
+    #[cfg(target_os = "windows")]
+    let language = "en";
+
     builder
         .tooltip("Tray Link")
-        .menu(&menu(app, None)?)
+        .menu(&menu(app, language, None)?)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "settings" => open_settings(app),
@@ -86,12 +97,25 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 }
 
 #[cfg(not(target_os = "linux"))]
-fn menu(app: &AppHandle, restart: Option<(&str, bool)>) -> tauri::Result<Menu<tauri::Wry>> {
-    let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, Some("CmdOrCtrl+Q"))?;
+fn menu(app: &AppHandle, language: &str, restart: Option<bool>) -> tauri::Result<Menu<tauri::Wry>> {
+    let t = |key| crate::settings::text(language, key);
+    let settings = MenuItem::with_id(
+        app,
+        "settings",
+        format!("{}...", t("settings")),
+        true,
+        None::<&str>,
+    )?;
+    let quit = MenuItem::with_id(app, "quit", t("quit"), true, Some("CmdOrCtrl+Q"))?;
     let menu = Menu::with_items(app, &[&settings])?;
-    if let Some((label, enabled)) = restart {
-        let item = MenuItem::with_id(app, "restart-to-update", label, enabled, None::<&str>)?;
+    if let Some(enabled) = restart {
+        let item = MenuItem::with_id(
+            app,
+            "restart-to-update",
+            t("restartToUpdate"),
+            enabled,
+            None::<&str>,
+        )?;
         menu.append(&item)?;
     }
     menu.append(&quit)?;
@@ -99,10 +123,23 @@ fn menu(app: &AppHandle, restart: Option<(&str, bool)>) -> tauri::Result<Menu<ta
 }
 
 #[cfg(target_os = "macos")]
-pub fn show_update_ready(app: &AppHandle, label: &str, enabled: bool) -> tauri::Result<()> {
+pub fn refresh_menu(
+    app: &AppHandle,
+    language: &str,
+    update: &crate::settings::updates::Snapshot,
+) -> tauri::Result<()> {
     if let Some(tray) = app.tray_by_id("tray-link") {
-        tray.set_icon_templated(Some(Image::from_bytes(UPDATE_ICON)?))?;
-        tray.set_menu(Some(menu(app, Some((label, enabled)))?))?;
+        let restart = update
+            .installed_version
+            .as_ref()
+            .map(|_| update.can_restart());
+        tray.set_menu(Some(menu(app, language, restart)?))?;
+        if let Some(version) = &update.installed_version {
+            tray.set_icon_templated(Some(Image::from_bytes(UPDATE_ICON)?))?;
+            let ready =
+                crate::settings::text(language, "updateReady").replace("{{version}}", version);
+            tray.set_tooltip(Some(format!("Tray Link · {ready}")))?;
+        }
     }
     Ok(())
 }

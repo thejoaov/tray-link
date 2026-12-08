@@ -94,6 +94,7 @@ pub fn render(
     let tools = Tools::read(config, prefs, false);
     let projects = data::projects(config);
     let favorites = data::favorites(projects);
+    let can_reorder = favorites.len() > 1;
     let tags = data::tags(projects, language)?;
     let group = prefs["groupingMode"].as_str().unwrap_or("none");
     let migrated = config.get(super::legacy::MIGRATED).and_then(Value::as_bool) == Some(true);
@@ -152,7 +153,7 @@ pub fn render(
                         @let name = project["name"].as_str().unwrap_or_default();
                         div class="row favorite" data-id=(project["id"].as_str().unwrap_or_default()) {
                             div class="item-text" {
-                                strong { span class="rank" { (index + 1) } ". " (name) }
+                                strong title=(name) { span class="rank" { (index + 1) } ". " (name) }
                                 small title=(project["path"].as_str().unwrap_or_default()) {
                                     (project["path"].as_str().unwrap_or_default())
                                 }
@@ -163,7 +164,8 @@ pub fn render(
                                     title=(t("removeFavorite")) { (icon("star")) }
                                 button type="button" class="handle"
                                     aria-label=(t("moveFavoriteName").replace("{{name}}", name))
-                                    title=(t("moveFavorite")) { (icon("reorder-three-outline")) }
+                                    aria-keyshortcuts="ArrowUp ArrowDown"
+                                    title=(t("moveFavorite")) hidden[!can_reorder] { (icon("reorder-three-outline")) }
                             }
                         }
                     }
@@ -171,8 +173,11 @@ pub fn render(
                 div class="card" data-favorites-empty hidden {
                     p class="row muted" { (t("favoritesEmptyDraft")) }
                 }
-                button class="primary save-favorites" type="button" data-action="saveFavorites" disabled {
-                    (icon("save-outline")) (t("save"))
+                div class="controls favorite-actions" {
+                    button class="primary save-favorites" type="button" data-action="saveFavorites" disabled {
+                        (icon("save-outline")) (t("save"))
+                    }
+                    button type="button" data-action="discardFavorites" disabled { (t("discardFavorites")) }
                 }
             }
         }
@@ -291,7 +296,7 @@ fn updates_section(
     let periodic = Toggle::CheckUpdatesInBackground;
     let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
     html! {
-        section {
+        section id="updates" {
             h2 { (t("updates")) }
             div class="card" {
                 div class="row" {
@@ -303,7 +308,7 @@ fn updates_section(
                 div class="row" {
                     span class="item-text" {
                         (t("latestVersion"))
-                        small { (latest.unwrap_or("—")) }
+                        small data-update-version { (latest.unwrap_or("—")) }
                     }
                     button type="button" data-action="openLink" data-target="latestRelease" {
                         (icon("open-outline")) (t("viewReleaseNotes"))
@@ -325,9 +330,8 @@ fn updates_section(
                                 Phase::Checking => { small { (t("updateChecking")) } }
                                 Phase::Downloading => { small { (t("updateDownloading")) } }
                                 Phase::Installing => { small { (t("updateInstalling")) } }
-                                Phase::Failed(error) => {
-                                    small { (t("updateFailed")) }
-                                    small { (error) }
+                                Phase::Failed(reason) => {
+                                    p class="update-error" { (t(reason.message_key())) }
                                 }
                                 Phase::UpToDate => {
                                     @if installed.is_none() {
@@ -343,14 +347,16 @@ fn updates_section(
                         }
                     }
                     div class="controls" {
-                        button type="button" data-action="checkUpdates"
-                            data-release-metadata[supported && !signed] disabled[(!supported && !signed) || update.phase.busy()] {
-                            (icon("refresh")) (t("checkForUpdates"))
-                        }
                         @if installed.is_some() {
-                            button type="button" class="primary" data-action="restartToUpdate" disabled[!update.can_restart()] {
+                            button type="button" class="primary" data-action="restartToUpdate"
+                                aria-disabled=[(!update.can_restart()).then_some("true")] {
                                 (t("restartToUpdate"))
                             }
+                        }
+                        button type="button" data-action="checkUpdates"
+                            data-release-metadata[supported && !signed] disabled[!supported && !signed]
+                            aria-disabled=[update.phase.busy().then_some("true")] {
+                            (icon("refresh")) (t("checkForUpdates"))
                         }
                     }
                 }
@@ -499,6 +505,16 @@ mod tests {
         assert!(
             fragment
                 .content
+                .contains("data-action=\"discardFavorites\" disabled")
+        );
+        assert!(
+            fragment
+                .content
+                .contains("aria-keyshortcuts=\"ArrowUp ArrowDown\"")
+        );
+        assert!(
+            fragment
+                .content
                 .contains("aria-label=\"Reordenar &lt;script&gt;Favorite")
         );
     }
@@ -526,6 +542,28 @@ mod tests {
         assert!(
             release.contains("data-toggle=\"checkUpdatesInBackground\" class=\"switch\" checked")
         );
+        let busy = Snapshot {
+            phase: Phase::Downloading,
+            ..installed
+        };
+        let downloading = updates_section("en", config, "2.2.9", true, &busy).into_string();
+        assert!(downloading.contains("data-action=\"restartToUpdate\" aria-disabled=\"true\""));
+    }
+
+    #[test]
+    fn renders_localized_update_failure_alongside_the_ready_version() {
+        use super::super::updates::UpdateFailure;
+
+        let update = Snapshot {
+            phase: Phase::Failed(UpdateFailure::Verify),
+            installed_version: Some("2.4.0".into()),
+            ..Snapshot::default()
+        };
+        let config = Map::new();
+        let release = updates_section("pt", &config, "2.2.9", true, &update).into_string();
+        assert!(release.contains("A versão 2.4.0 está pronta."));
+        assert!(release.contains("class=\"update-error\">Não foi possível validar a atualização."));
+        assert!(release.contains("data-action=\"restartToUpdate\">Reiniciar para atualizar"));
     }
 
     #[test]

@@ -6,10 +6,18 @@
   let pending = false
   let drag
   let refreshAfterDrag = false
-  let dirtyFavorites = false
+  let savedFavoriteOrder = []
+  let pageRefresh = Promise.resolve()
+  let updateRequest = 0
   const removedFavorites = new Set()
 
   const favoriteRows = () => [...settings.querySelectorAll('.favorite')]
+  const favoriteOrder = () => favoriteRows().map((row) => row.dataset.id)
+  const orderChanged = () => {
+    const visible = favoriteOrder()
+    return savedFavoriteOrder.filter((id) => !removedFavorites.has(id)).some((id, index) => visible[index] !== id)
+  }
+
   const ranks = () => {
     favoriteRows().forEach((row, index) => {
       row.querySelector('.rank').textContent = String(index + 1)
@@ -17,19 +25,22 @@
   }
 
   const updateFavoriteControls = () => {
-    const save = settings.querySelector('.save-favorites')
+    const dirty = removedFavorites.size > 0 || orderChanged()
+    const rows = favoriteRows()
+    for (const button of settings.querySelectorAll('.favorite-actions button')) button.disabled = !dirty
+    for (const row of rows) row.querySelector('.handle').hidden = rows.length < 2
     const empty = settings.querySelector('[data-favorites-empty]')
-    if (save) save.disabled = !dirtyFavorites && removedFavorites.size === 0
-    if (empty) empty.hidden = favoriteRows().length > 0
+    if (empty) empty.hidden = rows.length > 0
   }
 
-  const showError = (error) => {
+  const showError = (error, reveal = false) => {
     status.textContent = String(error)
     delete status.dataset.success
     status.hidden = false
+    if (reveal === true) status.scrollIntoView({ block: 'nearest' })
   }
 
-  const refresh = async () => {
+  const renderSettings = async (discard = false) => {
     if (drag) {
       refreshAfterDrag = true
       return
@@ -42,7 +53,9 @@
         refreshAfterDrag = true
         return
       }
-      const order = dirtyFavorites ? favoriteRows().map((row) => row.dataset.id) : []
+      const order = !discard && orderChanged() ? favoriteOrder() : []
+      if (discard) removedFavorites.clear()
+      const focusedUpdate = document.activeElement.closest('#updates button[data-action]')?.dataset.action
       const editor = settings.querySelector('.tag-editor:not([hidden])')
       const draft = editor && {
         tag: editor.closest('.tag-row').dataset.tag,
@@ -53,6 +66,7 @@
       document.documentElement.lang = fragment.language
       settings.innerHTML = fragment.content
       const rows = new Map(favoriteRows().map((row) => [row.dataset.id, row]))
+      savedFavoriteOrder = [...rows.keys()]
       for (const id of removedFavorites) {
         const row = rows.get(id)
         if (row) {
@@ -63,21 +77,19 @@
         }
       }
       const list = settings.querySelector('#favorites')
-      dirtyFavorites = false
       if (list) {
         let position = 0
         for (const id of order) {
           const row = rows.get(id)
           if (!row) continue
           const target = list.children[position++]
-          if (row !== target) {
-            list.insertBefore(row, target)
-            dirtyFavorites = true
-          }
+          if (row !== target) list.insertBefore(row, target)
         }
       }
       if (order.length || removedFavorites.size) ranks()
       updateFavoriteControls()
+      if (focusedUpdate)
+        settings.querySelector(`#updates button[data-action="${focusedUpdate}"]`)?.focus({ preventScroll: true })
       if (draft) {
         const tag = [...settings.querySelectorAll('.tag-row')].find((row) => row.dataset.tag === draft.tag)
         if (tag) {
@@ -87,6 +99,40 @@
           updateColor(form)
           if (draft.field) form.elements[draft.field]?.focus()
         }
+      }
+    } catch (error) {
+      showError(error)
+    }
+  }
+
+  const refresh = (discard) => (pageRefresh = renderSettings(discard))
+
+  const refreshUpdates = async () => {
+    const request = ++updateRequest
+    await pageRefresh
+    const updates = settings.querySelector('#updates')
+    if (!updates || pending || request !== updateRequest) return
+    const pageVersion = version
+    try {
+      const fragment = await core.invoke('settings_view')
+      if (pending || request !== updateRequest) return
+      if (pageVersion !== version) return refreshUpdates()
+      const template = document.createElement('template')
+      template.innerHTML = fragment.content
+      const next = template.content.querySelector('#updates')
+      if (!next) return
+      updates.querySelector('[data-update-version]').textContent =
+        next.querySelector('[data-update-version]').textContent
+      const currentStatus = updates.querySelector('[role="status"]')
+      const nextStatus = next.querySelector('[role="status"]')
+      if (currentStatus.innerHTML !== nextStatus.innerHTML) currentStatus.innerHTML = nextStatus.innerHTML
+      for (const action of ['restartToUpdate', 'checkUpdates']) {
+        const selector = `[data-action="${action}"]`
+        const current = updates.querySelector(selector)
+        const button = next.querySelector(selector)
+        if (current && button) current.setAttribute('aria-disabled', button.getAttribute('aria-disabled') ?? 'false')
+        else if (button) updates.querySelector('.update-actions .controls').prepend(button)
+        else current?.remove()
       }
     } catch (error) {
       showError(error)
@@ -130,7 +176,7 @@
       await core.invoke('settings_action', { action })
       done?.()
     } catch (error) {
-      showError(error)
+      showError(error, true)
     } finally {
       pending = false
       await refresh()
@@ -176,7 +222,7 @@
 
   settings.addEventListener('click', ({ target }) => {
     const button = target.closest('button[data-action]')
-    if (!button) return
+    if (!button || button.getAttribute('aria-disabled') === 'true') return
     const { action: type, kind, color, target: link } = button.dataset
     const row = button.closest('.tag-row')
     switch (type) {
@@ -225,9 +271,17 @@
         break
       }
       case 'saveFavorites':
-        run({ type, order: favoriteRows().map((item) => item.dataset.id), removed: [...removedFavorites] }, () => {
-          dirtyFavorites = false
+        run({ type, order: favoriteOrder(), removed: [...removedFavorites] }, () => {
+          savedFavoriteOrder = favoriteOrder()
           removedFavorites.clear()
+        })
+        break
+      case 'discardFavorites':
+        if (pending || drag) break
+        pending = true
+        refresh(true).finally(() => {
+          pending = false
+          settings.querySelector('.remove-favorite')?.focus()
         })
         break
     }
@@ -247,9 +301,21 @@
     )
   })
 
+  settings.addEventListener('keydown', (event) => {
+    const handle = event.target.closest('.handle')
+    if (!handle || pending || drag || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+    event.preventDefault()
+    const row = handle.closest('.favorite')
+    if (event.key === 'ArrowUp' && row.previousElementSibling) row.previousElementSibling.before(row)
+    if (event.key === 'ArrowDown' && row.nextElementSibling) row.nextElementSibling.after(row)
+    handle.focus()
+    ranks()
+    updateFavoriteControls()
+  })
+
   settings.addEventListener('pointerdown', (event) => {
     const handle = event.target.closest('.handle')
-    if (!handle || event.button !== 0 || pending) return
+    if (!handle || event.button !== 0 || pending || drag) return
     const row = handle.closest('.favorite')
     drag = { row, handle, pointer: event.pointerId, next: row.nextElementSibling }
     handle.setPointerCapture(event.pointerId)
@@ -280,7 +346,6 @@
     if (handle.hasPointerCapture(pointer)) handle.releasePointerCapture(pointer)
     row.classList.remove('dragging')
     if (event.type === 'pointercancel') row.parentElement.insertBefore(row, next)
-    else if (row.nextElementSibling !== next) dirtyFavorites = true
     ranks()
     updateFavoriteControls()
     if (refreshAfterDrag) {
@@ -296,6 +361,6 @@
   }
   window.addEventListener('focus', refreshWhenIdle)
   event.listen('preferencesChanged', refreshWhenIdle).catch(showError)
-  event.listen('appUpdateChanged', refreshWhenIdle).catch(showError)
+  event.listen('appUpdateChanged', refreshUpdates).catch(showError)
   refresh()
 })()

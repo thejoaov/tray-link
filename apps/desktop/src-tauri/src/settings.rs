@@ -4,6 +4,9 @@ mod legacy;
 pub(crate) mod updates;
 mod view;
 
+#[cfg(not(target_os = "linux"))]
+pub(crate) use view::text;
+
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
@@ -221,7 +224,16 @@ pub async fn settings_action(
         }
         Action::RestartToUpdate => {
             #[cfg(target_os = "macos")]
-            return updates::restart(app);
+            return updates::restart(app).map_err(|error| {
+                eprintln!("Could not restart for update: {error}");
+                let config = store.read().ok();
+                let language = local_views::locale(
+                    config
+                        .as_ref()
+                        .and_then(|data| data.get(local_views::PREFERENCES)),
+                );
+                view::text(language, "updateRestartUnavailable").into()
+            });
             #[cfg(not(target_os = "macos"))]
             return Err("In-app updates are only available on macOS".into());
         }
