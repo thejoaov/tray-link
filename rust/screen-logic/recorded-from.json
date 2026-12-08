@@ -1,0 +1,27 @@
+{
+  "unit": "verify/reference/settings-draft.ts",
+  "files": 1,
+  "fingerprint": "a93188cacceca0f2",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 824,
+  "cases_hash": "ed964032325486ff",
+  "coverage": {
+    "lines": 56,
+    "reached": 56,
+    "files": [
+      {
+        "file": "verify/reference/settings-draft.ts",
+        "lines": 56,
+        "reached": 56,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 824,
+  "dropped": 0,
+  "inapplicable": 0
+}

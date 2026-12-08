@@ -160,6 +160,15 @@ fn main() -> tauri::Result<()> {
             #[cfg(debug_assertions)]
             if std::env::var("TRAY_LINK_PREVIEW_OPEN").as_deref() == Ok("settings") {
                 settings::open(app.handle(), 640.0, 700.0)?;
+                if let Ok(id) = std::env::var("TRAY_LINK_PREVIEW_REMOVE") {
+                    project_removal::request(app.handle(), &id)?;
+                }
+                if std::env::var_os("TRAY_LINK_PREVIEW_REMOTE").is_some() {
+                    remote_projects::open(app.handle())?;
+                }
+                if std::env::var_os("TRAY_LINK_PREVIEW_BACKUP").is_some() {
+                    backup::open(app.handle(), &app.state::<Store>())?;
+                }
             }
             links::install(app.handle())?;
             #[cfg(any(target_os = "macos", windows))]

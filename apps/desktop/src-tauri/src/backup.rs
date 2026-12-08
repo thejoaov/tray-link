@@ -466,16 +466,25 @@ pub(crate) fn native_preview(app: &AppHandle) -> Result<Option<Preview>, String>
     let pending = app.state::<PendingBackup>();
     let language = local_views::locale(store.read()?.get(PREFERENCES));
     let t = |key: &str| text(language, key);
-    let Some(path) = app
-        .dialog()
-        .file()
-        .set_title(t("chooseBackup"))
-        .add_filter("JSON", &["json"])
-        .blocking_pick_file()
-    else {
-        return Ok(None);
+    #[cfg(debug_assertions)]
+    let chosen = std::env::var_os("TRAY_LINK_PREVIEW_BACKUP_FILE").map(std::path::PathBuf::from);
+    #[cfg(not(debug_assertions))]
+    let chosen: Option<std::path::PathBuf> = None;
+    let path = match chosen {
+        Some(path) => path,
+        None => {
+            let Some(path) = app
+                .dialog()
+                .file()
+                .set_title(t("chooseBackup"))
+                .add_filter("JSON", &["json"])
+                .blocking_pick_file()
+            else {
+                return Ok(None);
+            };
+            path.into_path().map_err(|error| error.to_string())?
+        }
     };
-    let path = path.into_path().map_err(|error| error.to_string())?;
     let filename = path
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())

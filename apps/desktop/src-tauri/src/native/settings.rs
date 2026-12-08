@@ -8,6 +8,7 @@ use objc2_app_kit::{
     NSScrollView, NSSwitch, NSView, NSWindow, NSWindowStyleMask,
 };
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize, NSString};
+use screen_logic::port::{draft_dirty, move_favorite, save_payload, visible_order};
 use serde_json::{Map, Value};
 use tauri::{AppHandle, Manager};
 use tray_core::storage::Store;
@@ -227,30 +228,13 @@ impl Controller {
         let app = self.ivars().app.clone();
         let mut model = self.ivars().model.borrow_mut();
         let draft = model.draft.get_or_insert_with(|| saved_draft(&app));
-        let visible = draft
-            .order
-            .iter()
-            .filter(|id| !draft.removed.contains(*id))
-            .cloned()
-            .collect::<Vec<_>>();
-        let Some(id) = visible.get(index).cloned() else {
-            return;
-        };
-        let target = if up {
-            match index.checked_sub(1) {
-                Some(target) => visible[target].clone(),
-                None => return,
+        match move_favorite(draft.order.clone(), removed_ids(draft), index as f64, up) {
+            Ok(order) => draft.order = order,
+            Err(error) => {
+                drop(model);
+                super::sheets::notice(&app, &error);
+                return;
             }
-        } else {
-            match visible.get(index + 1) {
-                Some(target) => target.clone(),
-                None => return,
-            }
-        };
-        let from = draft.order.iter().position(|value| *value == id);
-        let to = draft.order.iter().position(|value| *value == target);
-        if let (Some(from), Some(to)) = (from, to) {
-            draft.order.swap(from, to);
         }
         drop(model);
         rebuild(&app);
@@ -262,13 +246,34 @@ impl Controller {
         let Some(draft) = draft else {
             return;
         };
-        let order = draft
-            .order
-            .iter()
-            .filter(|id| !draft.removed.contains(*id))
-            .cloned()
-            .collect::<Vec<_>>();
-        let removed = draft.removed.iter().cloned().collect::<Vec<_>>();
+        let (order, removed) =
+            match save_payload(draft.order.clone(), removed_ids(&draft)) {
+                Ok(payload) => {
+                    let order = payload["order"]
+                        .as_array()
+                        .map(|values| {
+                            values
+                                .iter()
+                                .filter_map(|value| value.as_str().map(str::to_owned))
+                                .collect::<Vec<_>>()
+                        })
+                        .unwrap_or_default();
+                    let removed = payload["removed"]
+                        .as_array()
+                        .map(|values| {
+                            values
+                                .iter()
+                                .filter_map(|value| value.as_str().map(str::to_owned))
+                                .collect::<Vec<_>>()
+                        })
+                        .unwrap_or_default();
+                    (order, removed)
+                }
+                Err(error) => {
+                    super::sheets::notice(&app, &error);
+                    return;
+                }
+            };
         let store = app.state::<Store>();
         match data::save_favorites(&store, &order, &removed) {
             Ok(()) => {
@@ -289,6 +294,10 @@ fn tool_kind(kind: Kind) -> crate::tool_forms::ToolKind {
         Kind::Terminal => crate::tool_forms::ToolKind::Terminal,
         Kind::AiTool => crate::tool_forms::ToolKind::Ai,
     }
+}
+
+fn removed_ids(draft: &Draft) -> Vec<String> {
+    draft.removed.iter().cloned().collect()
 }
 
 fn saved_draft(app: &AppHandle) -> Draft {
@@ -425,6 +434,8 @@ fn show(app: &AppHandle) -> Result<(), String> {
     let controller = Controller::new(mtm, app.clone());
     let window = build_window(mtm)?;
     window.center();
+    #[cfg(debug_assertions)]
+    window.orderFrontRegardless();
     window.makeKeyAndOrderFront(None);
     PANEL.with_borrow_mut(|state| {
         *state = Some(OpenPanel {
@@ -462,6 +473,8 @@ fn build_window(mtm: MainThreadMarker) -> Result<Retained<NSWindow>, String> {
     window.setTitle(&NSString::from_str("Settings"));
     window.setMinSize(size);
     window.setMaxSize(size);
+    #[cfg(debug_assertions)]
+    window.setCollectionBehavior(objc2_app_kit::NSWindowCollectionBehavior::CanJoinAllSpaces);
     let content = FlippedView::new(mtm);
     ui::place(&content, 0.0, 0.0, size.width, size.height);
     window.setContentView(Some(&content));
@@ -533,17 +546,16 @@ impl Data {
             .collect();
         let saved_order = saved.iter().map(|fav| fav.id.clone()).collect::<Vec<_>>();
         let mut draft = model.draft.clone();
-        if let Some(active) = &draft {
-            let unchanged = active.removed.is_empty() && active.order == saved_order;
-            if unchanged {
-                draft = None;
-            }
+        if let Some(active) = &draft
+            && !draft_dirty(saved_order.clone(), active.order.clone(), removed_ids(active))
+                .unwrap_or(true)
+        {
+            draft = None;
         }
         let favorites = match &draft {
-            Some(active) => active
-                .order
+            Some(active) => visible_order(active.order.clone(), removed_ids(active))
+                .unwrap_or_default()
                 .iter()
-                .filter(|id| !active.removed.contains(*id))
                 .filter_map(|id| saved.iter().find(|fav| &fav.id == id).cloned())
                 .collect(),
             None => saved,

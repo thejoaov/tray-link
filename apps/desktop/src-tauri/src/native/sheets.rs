@@ -92,7 +92,7 @@ pub(crate) fn notice(app: &AppHandle, message: &str) {
     alert(app, message);
 }
 
-fn confirm(app: &AppHandle, message: &str, ok: &str, cancel: &str) -> bool {
+fn confirm(_app: &AppHandle, message: &str, ok: &str, cancel: &str) -> bool {
     let Some(mtm) = MainThreadMarker::new() else {
         return false;
     };
@@ -142,8 +142,8 @@ fn field_row(
 }
 
 fn hint(mtm: MainThreadMarker, parent: &NSView, text: &str, y: f64, width: f64) {
-    let label = ui::label(mtm, text, 11.0, false, true);
-    ui::place(&label, 22.0, y, width - 44.0, 15.0);
+    let label = ui::wrapping_label(mtm, text, 11.0, true);
+    ui::place(&label, 22.0, y, width - 44.0, 30.0);
     parent.addSubview(&label);
 }
 
@@ -402,9 +402,9 @@ pub(crate) fn tool_editor(
         (crate::tool_forms::ToolKind::Ai, true) => "editCustomAiTool",
     };
     let title = t(app, key);
-    let sheet = sheet_window(mtm, &title, 440.0, 470.0);
+    let sheet = sheet_window(mtm, &title, 440.0, 400.0);
     let content = FlippedView::new(mtm);
-    ui::place(&content, 0.0, 0.0, 440.0, 470.0);
+    ui::place(&content, 0.0, 0.0, 440.0, 400.0);
     sheet.setContentView(Some(&content));
 
     let name = ui::text_field(mtm, &value("name"), "Cursor");
@@ -417,13 +417,16 @@ pub(crate) fn tool_editor(
         (t(app, "name"), &name),
         (t(app, "binary"), &binary),
         (t(app, "openCommandTemplate"), &command_field),
-        (t(app, "toolFlags"), &flags),
-        (t(app, "appIconSource"), &icon),
     ] {
         field_row(mtm, &content, &label, field, y, 440.0);
         y += 58.0;
     }
-    hint(mtm, &content, &t(app, "toolFlagsHint"), y - 6.0, 440.0);
+    field_row(mtm, &content, &t(app, "toolFlags"), &flags, y, 440.0);
+    y += 44.0;
+    hint(mtm, &content, &t(app, "toolFlagsHint"), y, 440.0);
+    y += 22.0;
+    field_row(mtm, &content, &t(app, "appIconSource"), &icon, y, 440.0);
+    y += 52.0;
 
     let controller = {
         let this = ToolController::alloc(mtm).set_ivars(ToolIvars {
@@ -556,7 +559,7 @@ pub(crate) fn remote_project(app: &AppHandle) {
         0,
     );
     transport.setFrame(NSRect::new(
-        NSPoint::new(22.0, 76.0),
+        NSPoint::new(22.0, 94.0),
         NSSize::new(396.0, 24.0),
     ));
     content.addSubview(&transport);
@@ -564,8 +567,9 @@ pub(crate) fn remote_project(app: &AppHandle) {
     let caption = ui::label(mtm, &t(app, "remoteConnection"), 12.0, true, true);
     ui::place(&caption, 22.0, 76.0, 396.0, 16.0);
     content.addSubview(&caption);
-    field_row(mtm, &content, &t(app, "sshTarget"), &target, 106.0, 440.0);
-    field_row(mtm, &content, &t(app, "remoteFolder"), &path, 190.0, 440.0);
+    field_row(mtm, &content, &t(app, "sshTarget"), &target, 130.0, 440.0);
+    hint(mtm, &content, &t(app, "sshHint"), 174.0, 440.0);
+    field_row(mtm, &content, &t(app, "remoteFolder"), &path, 210.0, 440.0);
 
     let controller = {
         let this = RemoteController::alloc(mtm).set_ivars(RemoteIvars {
@@ -655,6 +659,7 @@ struct BackupState {
 
 struct BackupRow {
     id: String,
+    name: String,
     remote: bool,
     path: String,
     available: bool,
@@ -681,12 +686,15 @@ pub(crate) fn backup_restore(app: &AppHandle) {
         return;
     };
     let title = t(app, "restoreLibrary");
-    let sheet = sheet_window(mtm, &title, 560.0, 600.0);
+    let state = BACKUP.with_borrow(|state| state.token.clone());
+    let has_preview = !state.is_empty();
+    let height = if has_preview { 600.0 } else { 300.0 };
+    let sheet = sheet_window(mtm, &title, 560.0, height);
     let content = FlippedView::new(mtm);
-    ui::place(&content, 0.0, 0.0, 560.0, 600.0);
+    ui::place(&content, 0.0, 0.0, 560.0, height);
     sheet.setContentView(Some(&content));
 
-    let hint = ui::label(mtm, &t(app, "backupRestoreHint"), 12.0, false, true);
+    let hint = ui::wrapping_label(mtm, &t(app, "backupRestoreHint"), 12.0, true);
     ui::place(&hint, 22.0, 18.0, 516.0, 32.0);
     content.addSubview(&hint);
 
@@ -698,6 +706,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
             .iter()
             .map(|row| BackupRow {
                 id: row.id.clone(),
+                name: row.name.clone(),
                 remote: row.remote,
                 path: row.path.clone(),
                 available: row.available,
@@ -710,7 +719,6 @@ pub(crate) fn backup_restore(app: &AppHandle) {
         count_text: state.count_text.clone(),
         summary: state.summary.clone(),
     });
-    let has_preview = !state.token.is_empty();
     let filename_text = state.filename.as_str();
     let filename = ui::label(mtm, filename_text, 11.0, false, true);
     ui::place(&filename, 22.0, 56.0, 330.0, 16.0);
@@ -729,7 +737,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
 
     let choose = ui::button(mtm, &t(app, "chooseBackup"));
     let choose_width = choose.frame().size.width.max(110.0) + 20.0;
-    ui::place(&choose, 538.0 - choose_width, 52.0, choose_width, 30.0);
+    ui::place(&choose, 538.0 - choose_width, 56.0, choose_width, 30.0);
     unsafe {
         choose.setTag(0);
         choose.setTarget(Some(&controller));
@@ -750,7 +758,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
         scroll.setBorderType(objc2_app_kit::NSBorderType::BezelBorder);
         scroll.setDrawsBackground(true);
         let list = FlippedView::new(mtm);
-        let row_height = 52.0;
+        let row_height = 58.0;
         ui::place(
             &list,
             0.0,
@@ -761,11 +769,14 @@ pub(crate) fn backup_restore(app: &AppHandle) {
         let mut y = 0.0;
         let mut rows_ui = Vec::new();
         for (index, row) in state.rows.iter().enumerate() {
-            let name = ui::label(mtm, &format!("{}", index + 1), 11.0, false, true);
-            ui::place(&name, 8.0, y + 6.0, 20.0, 14.0);
+            let number = ui::label(mtm, &format!("{}", index + 1), 11.0, false, true);
+            ui::place(&number, 8.0, y + 10.0, 20.0, 14.0);
+            list.addSubview(&number);
+            let name = ui::label(mtm, &row.name, 12.0, true, false);
+            ui::place(&name, 30.0, y + 6.0, 260.0, 16.0);
             list.addSubview(&name);
-            let path = ui::label(mtm, &row.path, 12.0, false, false);
-            ui::place(&path, 30.0, y + 6.0, 330.0, 16.0);
+            let path = ui::label(mtm, &row.path, 10.0, false, true);
+            ui::place(&path, 30.0, y + 24.0, 260.0, 14.0);
             list.addSubview(&path);
             let missing_text = t(app, "backupMissingFolder");
             let missing_value = if row.remote || row.available || row.replacement.is_some() {
@@ -774,11 +785,10 @@ pub(crate) fn backup_restore(app: &AppHandle) {
                 missing_text.as_str()
             };
             let missing = ui::label(mtm, missing_value, 10.0, false, true);
-            ui::place(&missing, 30.0, y + 26.0, 200.0, 14.0);
+            ui::place(&missing, 30.0, y + 40.0, 230.0, 14.0);
             list.addSubview(&missing);
             let choose = ui::button(mtm, &t(app, "chooseBackupFolder"));
-            let width = choose.frame().size.width.max(90.0) + 16.0;
-            ui::place(&choose, 330.0, y + 10.0, width, 28.0);
+            ui::place(&choose, 296.0, y + 16.0, 150.0, 28.0);
             unsafe {
                 choose.setTag(index as isize + 10);
                 choose.setTarget(Some(&controller));
@@ -787,7 +797,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
             choose.setEnabled(!row.remote);
             list.addSubview(&choose);
             let skip = ui::switch(mtm, row.skip, true);
-            ui::place(&skip, 470.0, y + 12.0, 44.0, 24.0);
+            ui::place(&skip, 466.0, y + 18.0, 44.0, 24.0);
             unsafe {
                 skip.setTag(index as isize + 1000);
                 skip.setTarget(Some(&controller));
@@ -833,9 +843,10 @@ pub(crate) fn backup_restore(app: &AppHandle) {
 
     let restore = ui::button(mtm, &t(app, "restoreLibrary"));
     restore.setKeyEquivalent(&NSString::from_str("\r"));
-    ui::place(&restore, 538.0 - 120.0, 540.0, 120.0, 32.0);
+    let buttons_y = height - 52.0;
+    ui::place(&restore, 538.0 - 120.0, buttons_y, 120.0, 32.0);
     let cancel = ui::button(mtm, &t(app, "cancel"));
-    ui::place(&cancel, 538.0 - 120.0 - 8.0 - 90.0, 540.0, 90.0, 32.0);
+    ui::place(&cancel, 538.0 - 120.0 - 8.0 - 90.0, buttons_y, 90.0, 32.0);
     for (button, tag) in [(&restore, 1isize), (&cancel, 2)] {
         unsafe {
             button.setTag(tag);
@@ -844,7 +855,13 @@ pub(crate) fn backup_restore(app: &AppHandle) {
         }
         content.addSubview(button);
     }
-    restore.setEnabled(has_preview);
+    restore.setEnabled(
+        has_preview
+            && state
+                .rows
+                .iter()
+                .all(|row| row.available || row.skip || row.remote),
+    );
     *controller.ivars().restore.borrow_mut() = Some(restore.clone());
     *controller.ivars().preferences.borrow_mut() = Some(preferences.clone());
     *controller.ivars().custom.borrow_mut() = Some(custom.clone());
@@ -916,9 +933,14 @@ impl BackupController {
         }
         match crate::backup::native_preview(&app) {
             Ok(Some(preview)) => {
+                let missing = preview
+                    .projects
+                    .iter()
+                    .filter(|project| !project.available && !project.remote)
+                    .count();
                 let count = t(&app, "backupPreviewCount")
                     .replace("{total}", &preview.projects.len().to_string())
-                    .replace("{missing}", "0");
+                    .replace("{missing}", &missing.to_string());
                 BACKUP.with_borrow_mut(|state| {
                     state.token = preview.token.clone();
                     state.filename = preview.filename.clone();
@@ -927,6 +949,7 @@ impl BackupController {
                         .iter()
                         .map(|project| BackupRow {
                             id: project.id.clone(),
+                            name: project.name.clone(),
                             remote: project.remote,
                             path: project.path.clone(),
                             available: project.available || project.remote,

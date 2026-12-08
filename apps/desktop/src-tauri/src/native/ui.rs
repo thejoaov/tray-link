@@ -128,14 +128,12 @@ pub fn popup(mtm: MainThreadMarker, items: &[(String, String)], selected: usize)
 pub fn text_field(
     mtm: MainThreadMarker,
     value: &str,
-    placeholder: &str,
+    _placeholder: &str,
 ) -> Retained<NSTextField> {
     let field = NSTextField::new(mtm);
     field.setStringValue(&NSString::from_str(value));
-    if !placeholder.is_empty() {
-        field.setPlaceholderString(Some(&NSString::from_str(placeholder)));
-    }
     field.setFont(Some(&NSFont::systemFontOfSize(13.0)));
+    field.setTextColor(Some(&NSColor::labelColor()));
     field.setFrame(NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(240.0, 24.0)));
     field
 }

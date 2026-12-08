@@ -1,0 +1,51 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-08T20:48:00Z",
+  "port": "d64e85ee708798cd",
+  "crate_name": "screen-logic",
+  "unit": "verify/reference/settings-draft.ts",
+  "language": "TypeScript/JavaScript",
+  "language_id": "ts",
+  "functions": ["visibleOrder", "draftDirty", "moveFavorite", "savePayload"],
+  "cases": 824,
+  "matched": 824,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.09547858105495263,
+  "bench": [
+    {
+      "fn": "visibleOrder",
+      "cases": 202,
+      "original_ns": 40.9607902362108,
+      "rust_ns": 519.7952677944959,
+      "speedup": 0.07880177595692327
+    },
+    {
+      "fn": "draftDirty",
+      "cases": 206,
+      "original_ns": 84.29685953770966,
+      "rust_ns": 523.9711200414964,
+      "speedup": 0.1608807361959829
+    },
+    {
+      "fn": "moveFavorite",
+      "cases": 212,
+      "original_ns": 51.1158030751742,
+      "rust_ns": 468.6570499301711,
+      "speedup": 0.10906867416758233
+    },
+    {
+      "fn": "savePayload",
+      "cases": 204,
+      "original_ns": 49.791789153447056,
+      "rust_ns": 828.4646677927925,
+      "speedup": 0.060101282636594575
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "Apple M5 Pro, 15 cores, macOS",
+  "markdown": "/Users/thejoaov/Projects/Github/tray-link/rust/screen-logic/report/REPORT.md",
+  "svg": "/Users/thejoaov/Projects/Github/tray-link/rust/screen-logic/report/card.svg"
+}
