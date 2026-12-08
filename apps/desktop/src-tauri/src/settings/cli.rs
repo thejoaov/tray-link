@@ -35,12 +35,35 @@ pub fn status(app: &AppHandle, config: &Map<String, Value>) -> Status {
     }
 }
 
+#[cfg(windows)]
+pub fn refresh_owned(app: &AppHandle, store: &Store) -> Result<(), String> {
+    let Ok(source) = bundled_binary(app) else {
+        return Ok(());
+    };
+    let installed = install_path(app)?;
+    let config = store.read()?;
+    if ownership(&installed, &config)?
+        && fingerprint(&source).map_err(|error| error.to_string())?
+            != fingerprint(&installed).map_err(|error| error.to_string())?
+    {
+        install_binary(app, store, false)?;
+    }
+    Ok(())
+}
+
 pub fn install(app: &AppHandle, store: &Store) -> Result<(), String> {
+    install_binary(app, store, true)
+}
+
+fn install_binary(app: &AppHandle, store: &Store, configure_path: bool) -> Result<(), String> {
     let _guard = INSTALL_LOCK.lock().map_err(|error| error.to_string())?;
     let source = bundled_binary(app)?;
     let path = install_path(app)?;
     let config = store.read()?;
     let owned = ownership(&path, &config)?;
+    if !configure_path && !owned {
+        return Ok(());
+    }
     let replace = owned || legacy_install(&path);
     if !replace && fs::symlink_metadata(&path).is_ok() {
         return Err("Another installation manages the tlink command at this location.".into());
@@ -73,14 +96,18 @@ pub fn install(app: &AppHandle, store: &Store) -> Result<(), String> {
             "The tlink command did not match the bundled executable after installation".into(),
         );
     }
-    update_path(&path, true)?;
+    if configure_path {
+        update_path(&path, true)?;
+    }
     store.edit(|config| {
-        let preferences = config
-            .entry(PREFERENCES)
-            .or_insert_with(|| json!({}))
-            .as_object_mut()
-            .ok_or("Invalid preferences")?;
-        preferences.insert("hasInstalledCli".into(), Value::Bool(true));
+        if configure_path {
+            let preferences = config
+                .entry(PREFERENCES)
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .ok_or("Invalid preferences")?;
+            preferences.insert("hasInstalledCli".into(), Value::Bool(true));
+        }
         config.insert(RECORD.into(), json!({ "digest": digest }));
         Ok(())
     })

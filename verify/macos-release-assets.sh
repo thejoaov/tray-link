@@ -21,9 +21,18 @@ printf 'macOS update bundle\n' > "$macos/$archive"
 printf 'test signature\n' > "$macos/$archive.sig"
 node apps/desktop/build-updater-manifest.mjs 2.3.1 "$macos/$archive" \
   https://example.test/releases/download/v2.3.1 > "$macos/latest.json"
+jq -n --arg url "$asset_base/Tray.Link-2.3.1.Setup.exe" \
+  '{version:"2.3.1", platforms:{"windows-x86_64":{url:$url,signature:"fixture"}}}' > "$desktop/latest-windows.json"
 
 stage "$desktop" "$output" "$macos" 2.3.1
-for name in "${files[@]}"; do cmp "$desktop/$name" "$output/$name"; done
+for name in "${files[@]}"; do
+  if [[ $name == "$windows" ]]; then
+    cmp "$desktop/$name" "$output/Tray.Link-2.3.1.Setup.exe"
+  else
+    cmp "$desktop/$name" "$output/$name"
+  fi
+done
+cmp "$desktop/latest-windows.json" "$output/latest-windows.json"
 for name in "$zip" "$archive" latest.json; do cmp "$macos/$name" "$output/$name"; done
 test ! -e "$output/$archive.sig"
 if ! cmp "$macos/$zip" "$output/$legacy_zip"; then
@@ -39,6 +48,20 @@ fi
 grep -Fq "missing $windows" "$scratch/windows.log"
 test ! -e "$scratch/incomplete/$zip"
 mv "$scratch/$windows" "$desktop/$windows"
+
+mv "$desktop/latest-windows.json" "$scratch/windows-manifest.json"
+if stage "$desktop" "$scratch/windows-missing-feed" "$macos" 2.3.1 > "$scratch/windows-feed.log" 2>&1; then
+  echo 'FAIL release accepted a missing signed Windows manifest' >&2
+  exit 1
+fi
+grep -Fq 'missing latest-windows.json' "$scratch/windows-feed.log"
+jq '.platforms["windows-x86_64"].url |= sub("v2.3.1"; "v2.3.2")' "$scratch/windows-manifest.json" > "$desktop/latest-windows.json"
+if stage "$desktop" "$scratch/wrong-windows-url" "$macos" 2.3.1 > "$scratch/windows-url.log" 2>&1; then
+  echo 'FAIL release accepted a Windows manifest pointing at a different tag' >&2
+  exit 1
+fi
+grep -q 'Windows updater manifest must match' "$scratch/windows-url.log"
+mv "$scratch/windows-manifest.json" "$desktop/latest-windows.json"
 
 mv "$macos/latest.json" "$macos/incomplete.json"
 if stage "$desktop" "$scratch/broken" "$macos" 2.3.1 > "$scratch/macos.log" 2>&1; then

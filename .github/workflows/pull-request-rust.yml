@@ -32,6 +32,7 @@ jobs:
         with:
           node-version: 22
       - run: bash verify/macos-release-assets.sh
+      - run: node verify/windows-updater-manifest.mjs
 
   macos:
     uses: ./.github/workflows/build-macos-rust.yml

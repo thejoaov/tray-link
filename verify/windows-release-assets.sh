@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 1 || ${1##*/} != 'Tray Link-'*' Setup.exe' ]]; then
-  echo 'FAIL expected the published Windows setup filename: Tray Link-VERSION Setup.exe' >&2
+if [[ $# -ne 1 || ( ${1##*/} != 'Tray Link-'*' Setup.exe' && ${1##*/} != 'Tray.Link-'*'.Setup.exe' ) ]]; then
+  echo 'FAIL expected Tray.Link-VERSION.Setup.exe or its staging filename' >&2
   exit 1
 fi
 

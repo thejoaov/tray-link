@@ -1,7 +1,17 @@
 use tauri::AppHandle;
 
+#[cfg(any(target_os = "macos", windows))]
+use std::time::Duration;
+#[cfg(any(target_os = "macos", windows))]
+use tokio::sync::watch;
+#[cfg(windows)]
+mod windows;
+
+#[cfg(any(target_os = "macos", windows))]
+const INTERVAL: Duration = Duration::from_secs(30 * 60);
+
 pub fn configured(app: &AppHandle) -> bool {
-    cfg!(target_os = "macos")
+    cfg!(any(target_os = "macos", windows))
         && app.config().plugins.0.get("updater").is_some_and(|config| {
             config["pubkey"]
                 .as_str()
@@ -57,12 +67,12 @@ impl Phase {
 pub struct Snapshot {
     pub phase: Phase,
     pub offered_version: Option<String>,
-    pub installed_version: Option<String>,
+    pub ready_version: Option<String>,
 }
 
 impl Snapshot {
     pub fn can_restart(&self) -> bool {
-        self.installed_version.is_some() && !self.phase.busy()
+        self.ready_version.is_some() && !self.phase.busy()
     }
 }
 
@@ -74,9 +84,62 @@ pub fn snapshot(app: &AppHandle) -> Snapshot {
             return updater.snapshot();
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        use tauri::Manager;
+        if let Some(updater) = app.try_state::<windows::Coordinator>() {
+            return updater.snapshot();
+        }
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     let _ = app;
     Snapshot::default()
+}
+
+#[cfg(any(target_os = "macos", windows))]
+async fn run_periodically(
+    mut enabled: watch::Receiver<bool>,
+    interval: Duration,
+    mut check: impl FnMut(),
+) {
+    loop {
+        let active = *enabled.borrow_and_update();
+        if !active {
+            if enabled.changed().await.is_err() {
+                break;
+            }
+            continue;
+        }
+        match tokio::time::timeout(interval, enabled.changed()).await {
+            Ok(Ok(())) => {}
+            Ok(Err(_)) => break,
+            Err(_) if *enabled.borrow() => check(),
+            Err(_) => {}
+        }
+    }
+}
+
+#[cfg(any(target_os = "macos", windows))]
+fn should_install(
+    running: &semver::Version,
+    ready: Option<&semver::Version>,
+    candidate: &semver::Version,
+) -> bool {
+    let current = ready.map_or(running, |version| version.max(running));
+    candidate.pre.is_empty() && candidate.cmp_precedence(current).is_gt()
+}
+
+#[cfg(any(target_os = "macos", windows))]
+fn download_failure(error: &tauri_plugin_updater::Error) -> UpdateFailure {
+    use tauri_plugin_updater::Error;
+    match error {
+        Error::Minisign(_)
+        | Error::Base64(_)
+        | Error::SignatureUtf8(_)
+        | Error::SignedVersionMismatch { .. }
+        | Error::MissingSignedVersion => UpdateFailure::Verify,
+        _ => UpdateFailure::Download,
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -84,18 +147,19 @@ mod macos {
     use std::{path::Path, sync::Mutex, time::Duration};
 
     use objc2_foundation::{NSFileManager, NSString};
-    use semver::Version;
     use serde_json::Value;
     use tauri::{AppHandle, Emitter, Manager};
-    use tauri_plugin_updater::{Error, UpdaterExt};
+    use tauri_plugin_updater::UpdaterExt;
     use tokio::sync::watch;
     use tray_core::storage::Store;
 
-    use super::{Phase, Snapshot, UpdateFailure, snapshot};
+    use super::{
+        INTERVAL, Phase, Snapshot, UpdateFailure, download_failure, run_periodically,
+        should_install, snapshot,
+    };
     use crate::local_views::{PREFERENCES, locale};
     use crate::settings::data::Toggle;
 
-    const INTERVAL: Duration = Duration::from_secs(30 * 60);
     const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
     const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 
@@ -156,28 +220,6 @@ mod macos {
         }));
     }
 
-    async fn run_periodically(
-        mut enabled: watch::Receiver<bool>,
-        interval: Duration,
-        mut check: impl FnMut(),
-    ) {
-        loop {
-            let active = *enabled.borrow_and_update();
-            if !active {
-                if enabled.changed().await.is_err() {
-                    break;
-                }
-                continue;
-            }
-            match tokio::time::timeout(interval, enabled.changed()).await {
-                Ok(Ok(())) => {}
-                Ok(Err(_)) => break,
-                Err(_) if *enabled.borrow() => check(),
-                Err(_) => {}
-            }
-        }
-    }
-
     pub fn sync_preferences(app: &AppHandle) {
         let Ok(config) = app.state::<Store>().read() else {
             return;
@@ -208,7 +250,7 @@ mod macos {
         let coordinator = app.state::<Coordinator>();
         let installed = coordinator
             .snapshot()
-            .installed_version
+            .ready_version
             .and_then(|version| version.parse().ok());
         let update = app
             .updater_builder()
@@ -241,17 +283,10 @@ mod macos {
         check_install_location(&executable)
             .map_err(|error| (UpdateFailure::InstallLocation, error))?;
         update.timeout = Some(DOWNLOAD_TIMEOUT);
-        let bytes = update.download(|_, _| (), || ()).await.map_err(|error| {
-            let failure = match &error {
-                Error::Minisign(_)
-                | Error::Base64(_)
-                | Error::SignatureUtf8(_)
-                | Error::SignedVersionMismatch { .. }
-                | Error::MissingSignedVersion => UpdateFailure::Verify,
-                _ => UpdateFailure::Download,
-            };
-            (failure, error.to_string())
-        })?;
+        let bytes = update
+            .download(|_, _| (), || ())
+            .await
+            .map_err(|error| (download_failure(&error), error.to_string()))?;
         coordinator.set_phase(Phase::Installing);
         publish(app);
 
@@ -263,16 +298,11 @@ mod macos {
 
         {
             let mut state = coordinator.snapshot.lock().unwrap();
-            state.installed_version = Some(version);
+            state.ready_version = Some(version);
             state.phase = Phase::Idle;
         }
         publish(app);
         Ok(())
-    }
-
-    fn should_install(running: &Version, installed: Option<&Version>, candidate: &Version) -> bool {
-        let current = installed.map_or(running, |version| version.max(running));
-        candidate.pre.is_empty() && candidate.cmp_precedence(current).is_gt()
     }
 
     fn check_install_location(executable: &Path) -> Result<(), String> {
@@ -326,7 +356,7 @@ mod macos {
 
     fn publish(app: &AppHandle) {
         let state = snapshot(app);
-        if state.installed_version.is_some() {
+        if state.ready_version.is_some() {
             let config = app.state::<Store>().read().ok();
             let language = locale(config.as_ref().and_then(|config| config.get(PREFERENCES)));
             refresh_tray(app, &state, language);
@@ -339,6 +369,7 @@ mod macos {
     #[cfg(test)]
     mod tests {
         use super::*;
+        use semver::Version;
 
         #[test]
         fn compares_stable_candidates_with_the_installed_and_running_versions() {
@@ -385,7 +416,7 @@ mod macos {
             assert!(!coordinator.begin_check());
             {
                 let mut state = coordinator.snapshot.lock().unwrap();
-                state.installed_version = Some("4.1.0".into());
+                state.ready_version = Some("4.1.0".into());
                 state.phase = Phase::Installing;
                 assert!(!state.can_restart());
             }
@@ -426,3 +457,5 @@ mod macos {
 
 #[cfg(target_os = "macos")]
 pub use macos::{check_legacy, request_check, restart, start, sync_preferences};
+#[cfg(windows)]
+pub use windows::{request_check, restart, start, sync_preferences};

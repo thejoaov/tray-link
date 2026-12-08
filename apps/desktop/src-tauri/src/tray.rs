@@ -46,7 +46,6 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         builder.icon(icon)
     };
 
-    #[cfg(target_os = "macos")]
     let language = {
         use crate::local_views::{PREFERENCES, locale};
         use tray_core::storage::Store;
@@ -54,8 +53,6 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         let config = app.state::<Store>().read().ok();
         locale(config.as_ref().and_then(|data| data.get(PREFERENCES)))
     };
-    #[cfg(target_os = "windows")]
-    let language = "en";
 
     builder
         .tooltip("Tray Link")
@@ -63,7 +60,6 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "settings" => open_settings(app),
-            #[cfg(target_os = "macos")]
             "restart-to-update" => {
                 if let Err(error) = crate::settings::updates::restart(app) {
                     eprintln!("Could not restart for update: {error}");
@@ -122,26 +118,57 @@ fn menu(app: &AppHandle, language: &str, restart: Option<bool>) -> tauri::Result
     Ok(menu)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub fn refresh_menu(
     app: &AppHandle,
     language: &str,
     update: &crate::settings::updates::Snapshot,
 ) -> tauri::Result<()> {
     if let Some(tray) = app.tray_by_id("tray-link") {
-        let restart = update
-            .installed_version
-            .as_ref()
-            .map(|_| update.can_restart());
+        let restart = update.ready_version.as_ref().map(|_| update.can_restart());
         tray.set_menu(Some(menu(app, language, restart)?))?;
-        if let Some(version) = &update.installed_version {
+        if let Some(version) = &update.ready_version {
+            #[cfg(target_os = "macos")]
             tray.set_icon_templated(Some(Image::from_bytes(UPDATE_ICON)?))?;
+            #[cfg(windows)]
+            tray.set_icon(Some(update_icon(Image::from_bytes(TRAY_ICON)?)))?;
             let ready =
                 crate::settings::text(language, "updateReady").replace("{{version}}", version);
             tray.set_tooltip(Some(format!("Tray Link · {ready}")))?;
         }
     }
     Ok(())
+}
+
+#[cfg(windows)]
+fn update_icon(icon: Image<'static>) -> Image<'static> {
+    const MARK: [&[u8; 11]; 11] = [
+        b"  BBBBBBB  ",
+        b" BBBBBBBBB ",
+        b"BBBBWWWBBBB",
+        b"BBBBWWWBBBB",
+        b"BBBBWWWBBBB",
+        b"BBWWWWWWWBB",
+        b"BBBWWWWWBBB",
+        b"BBBBWWWBBBB",
+        b"BBBBBWBBBBB",
+        b" BBBBBBBBB ",
+        b"  BBBBBBB  ",
+    ];
+    let (width, height) = (icon.width() as usize, icon.height() as usize);
+    let mut rgba = icon.rgba().to_vec();
+    for (row, pixels) in MARK.iter().enumerate() {
+        for (column, pixel) in pixels.iter().enumerate() {
+            let color = match pixel {
+                b'W' => [255, 255, 255, 255],
+                b'B' => [32, 84, 167, 255],
+                _ => continue,
+            };
+            let index = ((height - MARK.len() + row) * width + width - pixels.len() + column) * 4;
+            rgba[index..index + 4].copy_from_slice(&color);
+        }
+    }
+    Image::new_owned(rgba, icon.width(), icon.height())
 }
 
 fn open_settings(app: &AppHandle) {

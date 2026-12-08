@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
-  echo 'Usage: bash apps/desktop/package-desktop.sh OUTPUT_DIRECTORY [TARGET]' >&2
+if [[ $# -lt 1 || $# -gt 3 ]]; then
+  echo 'Usage: bash apps/desktop/package-desktop.sh OUTPUT_DIRECTORY [TARGET [WINDOWS_RELEASE_ASSET_BASE_URL]]' >&2
   exit 2
 fi
 
 target=${2:-$(rustc --print host-tuple)}
+asset_base=${3:-}
+if [[ -n "$asset_base" ]]; then
+  if [[ $target != *-pc-windows-* || -z "${TAURI_UPDATER_PUBLIC_KEY:-}" || -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
+    echo 'A signed Windows release requires a Windows target and both Tauri updater keys' >&2
+    exit 1
+  fi
+fi
 case "$target" in
   x86_64-unknown-linux-gnu)
     deb_arch=amd64
@@ -32,6 +39,16 @@ target_dir=$(cd src-tauri && cargo metadata --no-deps --format-version 1 | node 
 bundle="$target_dir/$target/release/bundle"
 config=(--config src-tauri/tauri.installed.conf.json
   --config '{"mainBinaryName":"tray-link","bundle":{"category":"Utility","publisher":"thejoaov","homepage":"https://github.com/thejoaov/tray-link"}}')
+if [[ -n "$asset_base" ]]; then
+  scratch=$(mktemp -d)
+  trap 'rm -rf "$scratch"' EXIT
+  node -e '
+    const pubkey = process.env.TAURI_UPDATER_PUBLIC_KEY.trim()
+    if (!pubkey) throw new Error("The updater public key is empty")
+    console.log(JSON.stringify({ plugins: { updater: { pubkey } } }))
+  ' > "$scratch/updater.json"
+  config+=(--config src-tauri/tauri.windows-release.conf.json --config "$scratch/updater.json")
+fi
 
 node build-cli.mjs "$target" --installed-profile
 case "$target" in
@@ -54,6 +71,14 @@ case "$target" in
     cp "$bundle/rpm/tray-link-${version}-1.${rpm_arch}.rpm" "$output/"
     ;;
   *)
-    cp "$bundle/nsis/Tray Link_${version}_x64-setup.exe" "$output/Tray Link-${version} Setup.exe"
+    installer="$bundle/nsis/Tray Link_${version}_x64-setup.exe"
+    if [[ -n "$asset_base" ]]; then
+      published="Tray.Link-${version}.Setup.exe"
+      cp "$installer" "$scratch/$published"
+      cp "$installer.sig" "$scratch/$published.sig"
+      node build-updater-manifest.mjs "$version" "$scratch/$published" "$asset_base" > "$scratch/latest-windows.json"
+      cp "$scratch/latest-windows.json" "$output/"
+    fi
+    cp "$installer" "$output/Tray Link-${version} Setup.exe"
     ;;
 esac

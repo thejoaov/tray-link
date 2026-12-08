@@ -57,6 +57,9 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 [target."cfg(windows)".dependencies]
 file_icon_provider = "1.0.2"
 png = "0.18"
+semver = "1"
+tauri-plugin-updater = "2.14.1"
+tokio = { version = "1", features = ["sync", "time"] }
 windows-registry = "0.6"
 windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
 

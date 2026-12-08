@@ -282,13 +282,13 @@ fn updates_section(
 ) -> Markup {
     let t = |key| text(language, key);
     let updater = config.get("app-updater-state").unwrap_or(&Value::Null);
-    let supported = cfg!(target_os = "macos");
-    let installed = update.installed_version.as_deref().filter(|_| signed);
+    let supported = cfg!(any(target_os = "macos", windows));
+    let ready = update.ready_version.as_deref().filter(|_| signed);
     let latest = if signed {
         update
             .offered_version
             .as_deref()
-            .or(installed)
+            .or(ready)
             .or(matches!(update.phase, Phase::UpToDate).then_some(current_version))
     } else {
         updater["latestVersion"].as_str()
@@ -322,7 +322,7 @@ fn updates_section(
                 }
                 div class="row update-actions" {
                     div class="item-text" role="status" {
-                        @if let Some(version) = installed {
+                        @if let Some(version) = ready {
                             strong { (t("updateReady").replace("{{version}}", version)) }
                         }
                         @if signed {
@@ -334,7 +334,7 @@ fn updates_section(
                                     p class="update-error" { (t(reason.message_key())) }
                                 }
                                 Phase::UpToDate => {
-                                    @if installed.is_none() {
+                                    @if ready.is_none() {
                                         small { (t("updateUpToDate")) }
                                     }
                                 }
@@ -347,7 +347,7 @@ fn updates_section(
                         }
                     }
                     div class="controls" {
-                        @if installed.is_some() {
+                    @if ready.is_some() {
                             button type="button" class="primary" data-action="restartToUpdate"
                                 aria-disabled=[(!update.can_restart()).then_some("true")] {
                                 (t("restartToUpdate"))
@@ -527,7 +527,7 @@ mod tests {
         });
         let config = config.as_object().unwrap();
         let installed = Snapshot {
-            installed_version: Some("2.4.0".into()),
+            ready_version: Some("2.4.0".into()),
             ..Snapshot::default()
         };
         let preview = updates_section("en", config, "2.2.9", false, &installed).into_string();
@@ -556,7 +556,7 @@ mod tests {
 
         let update = Snapshot {
             phase: Phase::Failed(UpdateFailure::Verify),
-            installed_version: Some("2.4.0".into()),
+            ready_version: Some("2.4.0".into()),
             ..Snapshot::default()
         };
         let config = Map::new();

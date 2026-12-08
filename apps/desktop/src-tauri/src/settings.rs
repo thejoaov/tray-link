@@ -221,9 +221,13 @@ pub async fn settings_action(
             }
             #[cfg(not(target_os = "macos"))]
             let _ = release;
+            #[cfg(windows)]
+            if updates::configured(app) {
+                updates::request_check(app);
+            }
         }
         Action::RestartToUpdate => {
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             return updates::restart(app).map_err(|error| {
                 eprintln!("Could not restart for update: {error}");
                 let config = store.read().ok();
@@ -234,8 +238,8 @@ pub async fn settings_action(
                 );
                 view::text(language, "updateRestartUnavailable").into()
             });
-            #[cfg(not(target_os = "macos"))]
-            return Err("In-app updates are only available on macOS".into());
+            #[cfg(not(any(target_os = "macos", windows)))]
+            return Err("In-app updates are unavailable in this build".into());
         }
         Action::InstallCli => cli::install(app, &store)?,
         Action::UninstallCli => cli::uninstall(app, &store)?,
@@ -280,7 +284,7 @@ pub async fn settings_action(
 }
 
 pub(crate) fn preferences_changed(app: &AppHandle) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     updates::sync_preferences(app);
     app.emit("preferencesChanged", ())
         .map_err(|error| error.to_string())

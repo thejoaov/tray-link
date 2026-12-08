@@ -90,6 +90,8 @@ Build distribution packages from the repository root with `bash apps/desktop/pac
 
 The options `build-linux` and `build-windows` in **Build (Manual)** produce the Linux and Windows packages. Pull requests that change the desktop source build the macOS universal bundle, the Linux DEB and RPM packages and the Windows x64 installer.
 
+For a signed Windows release, pass the HTTPS release asset directory as the third argument to `package-desktop.sh` and set the same Tauri updater key variables used by the macOS release. The Windows setup and `latest-windows.json` must both be published. Existing installations without updater support can move to a signed build using the setup once. The Windows app checks on launch, checks every 30 minutes when enabled in Settings, and downloads and verifies the next installer while the current version stays open. **Restart to Update** runs the passive NSIS update and reopens Tray Link.
+
 ## Verify behavior against previous versions
 
 `bash verify/tray-position.sh` runs from the repository root with Node.js, npm and Rust 1.97 or newer. It records the Electron geometry cases and runs the Rust Anything gate against the Rust function used by the preview. The temporary bindings are generated under `.100x/`.
