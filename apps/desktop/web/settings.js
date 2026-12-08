@@ -45,17 +45,25 @@
       }
       document.documentElement.lang = fragment.language
       settings.innerHTML = fragment.content
-      for (const row of favoriteRows()) {
-        if (removedFavorites.has(row.dataset.id)) row.remove()
+      const rows = new Map(favoriteRows().map((row) => [row.dataset.id, row]))
+      for (const id of removedFavorites) {
+        const row = rows.get(id)
+        if (row) {
+          row.remove()
+          rows.delete(id)
+        } else {
+          removedFavorites.delete(id)
+        }
       }
-      if (order.length) {
-        const list = settings.querySelector('#favorites')
-        const rows = new Map(favoriteRows().map((row) => [row.dataset.id, row]))
-        order.forEach((id, index) => {
+      const list = settings.querySelector('#favorites')
+      if (list) {
+        let position = 0
+        for (const id of order) {
           const row = rows.get(id)
-          const target = list?.children[index]
-          if (row && target) list.insertBefore(row, target)
-        })
+          if (!row) continue
+          const target = list.children[position++]
+          if (row !== target) list.insertBefore(row, target)
+        }
       }
       if (order.length || removedFavorites.size) ranks()
       if (draft) {

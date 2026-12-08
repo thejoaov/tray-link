@@ -51,7 +51,7 @@ The **Build (Manual)** workflow option `build-macos` uploads this bundle as `Tra
 
 For a signed updater package, pass the HTTPS release asset directory as the second argument to `package-macos.sh`. Set `TAURI_UPDATER_PUBLIC_KEY`, `TAURI_SIGNING_PRIVATE_KEY` and the optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the build environment. The output contains the universal ZIP, `Tray-Link-macOS-universal.app.tar.gz` and `latest.json`, with the same version and archive for both architectures. Local builds use ad hoc signing by default. Set `APPLE_SIGNING_IDENTITY` to sign the bundle with a certificate in your macOS keychain. The updater archive uses a separate signing key.
 
-The **Build and Release** workflow requires a release tag matching the root package version. It publishes the notarized universal ZIP at the existing Homebrew URL, a second ZIP filename recognized by the previous macOS Electron updater, and the signed update archive and manifest. The release job verifies the notarization ticket on the app in the ZIP and in the updater archive. PR and manual candidate builds use ad hoc signing.
+The **Build and Release** workflow requires a release tag matching the root package version. It publishes the notarized universal ZIP at the existing Homebrew URL, a second ZIP filename recognized by the previous macOS Electron updater, and the signed update archive and manifest. Before publication, the job verifies both notarization tickets, the updater signature with the configured public key, and the signed version and manifest URL against the release. PR and manual candidate builds use ad hoc signing.
 
 Configure the GitHub Actions environment `release` for the official build.
 

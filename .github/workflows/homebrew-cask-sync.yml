@@ -76,7 +76,7 @@ jobs:
           auto_updates=$(jq -r '
             [.assets[].name] |
             if index("latest.json") and index("Tray-Link-macOS-universal.app.tar.gz")
-            then "  auto_updates true" else empty end
+            then "\n  auto_updates true" else empty end
           ' <<< "$release")
           archive=$(mktemp)
           trap 'rm -f "$archive"' EXIT
@@ -94,8 +94,7 @@ jobs:
             url "$asset_url"
             name "Tray Link"
             desc "Manage your projects from the system tray"
-            homepage "https://github.com/thejoaov/tray-link"
-          $auto_updates
+            homepage "https://github.com/thejoaov/tray-link"$auto_updates
 
             app "Tray Link.app"
             binary "#{appdir}/Tray Link.app/Contents/Resources/tlink-#{arch}", target: "tlink"

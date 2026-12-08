@@ -27,6 +27,13 @@ tray-core = { path = "../../../crates/tray-core", features = ["project-list"] }
 tray-launcher = { path = "../../../crates/tray-launcher" }
 uuid = { version = "1", features = ["v4"] }
 
+[dev-dependencies]
+minisign-verify = "0.3"
+
+[[example]]
+name = "verify_updater"
+test = true
+
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 tauri = { version = "~2.13.0", features = ["tray-icon"] }
 
@@ -35,6 +42,7 @@ objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["NSApplication", "NSDragging", "NSEvent", "NSPasteboard", "NSPopover", "NSScreen", "NSStatusBarButton", "NSStatusItem", "NSView", "NSViewController", "NSWindow"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["NSFileManager", "NSGeometry", "NSNotification", "NSString", "NSURL"] }
 plist = "1"
+semver = "1"
 tauri-plugin-updater = "2"
 tokio = { version = "1", features = ["sync", "time"] }
 

@@ -47,6 +47,10 @@ if [[ -n "$asset_base" ]]; then
   cp "$bundle.tar.gz" "$scratch/$archive"
   cp "$bundle.tar.gz.sig" "$scratch/$archive.sig"
   node build-updater-manifest.mjs "$version" "$scratch/$archive" "$asset_base" > "$scratch/latest.json"
+  host_target=$(rustc -vV | awk '/^host: / { print $2 }')
+  CARGO_TARGET_DIR="$target_dir" cargo run --locked --release --target "$host_target" \
+    --manifest-path src-tauri/Cargo.toml --features installed-profile --example verify_updater \
+    -- "$scratch/latest.json" "$scratch/$archive" "$version"
   cp "$scratch/$archive" "$scratch/latest.json" "$output/"
 fi
 cp "$scratch/$zip" "$output/"

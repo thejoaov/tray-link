@@ -62,6 +62,7 @@ mod macos {
     use std::{path::Path, sync::Mutex, time::Duration};
 
     use objc2_foundation::{NSFileManager, NSString};
+    use semver::Version;
     use serde_json::Value;
     use tauri::{AppHandle, Emitter, Manager};
     use tauri_plugin_updater::UpdaterExt;
@@ -105,6 +106,16 @@ mod macos {
         fn set_phase(&self, phase: Phase) {
             self.snapshot.lock().unwrap().phase = phase;
         }
+
+        fn sync_periodic_preference(&self, preferences: Option<&Value>) {
+            let enabled =
+                preferences.is_some_and(|prefs| Toggle::CheckUpdatesInBackground.value(prefs));
+            self.periodic.send_if_modified(|previous| {
+                let changed = *previous != enabled;
+                *previous = enabled;
+                changed
+            });
+        }
     }
 
     pub fn start(app: &AppHandle) {
@@ -145,13 +156,14 @@ mod macos {
         }
     }
 
-    pub fn set_periodic(app: &AppHandle, enabled: bool) {
+    pub fn sync_preferences(app: &AppHandle) {
         if let Some(updater) = app.try_state::<Coordinator>() {
-            updater.periodic.send_if_modified(|previous| {
-                let changed = *previous != enabled;
-                *previous = enabled;
-                changed
-            });
+            let Ok(config) = app.state::<Store>().read() else {
+                return;
+            };
+            let prefs = config.get(PREFERENCES);
+            updater.sync_periodic_preference(prefs);
+            refresh_tray(app, &updater.snapshot(), locale(prefs));
         }
     }
 
@@ -172,17 +184,15 @@ mod macos {
 
     async fn check_and_install(app: &AppHandle) -> Result<(), String> {
         let coordinator = app.state::<Coordinator>();
-        let installed = coordinator.snapshot().installed_version;
+        let installed = coordinator
+            .snapshot()
+            .installed_version
+            .and_then(|version| version.parse().ok());
         let update = app
             .updater_builder()
             .timeout(CHECK_TIMEOUT)
             .version_comparator(move |running, release| {
-                release.version.pre.is_empty()
-                    && release.version
-                        > installed
-                            .as_deref()
-                            .and_then(|version| version.parse().ok())
-                            .unwrap_or(running)
+                should_install(&running, installed.as_ref(), &release.version)
             })
             .build()
             .map_err(|error| error.to_string())?
@@ -230,6 +240,11 @@ mod macos {
         Ok(())
     }
 
+    fn should_install(running: &Version, installed: Option<&Version>, candidate: &Version) -> bool {
+        let current = installed.map_or(running, |version| version.max(running));
+        candidate.pre.is_empty() && candidate.cmp_precedence(current).is_gt()
+    }
+
     fn check_install_location(executable: &Path) -> Result<(), String> {
         let bundle = executable
             .ancestors()
@@ -273,13 +288,10 @@ mod macos {
             .map_err(|error| error.to_string())
     }
 
-    pub fn refresh_tray(app: &AppHandle) {
-        let state = snapshot(app);
+    fn refresh_tray(app: &AppHandle, state: &Snapshot, language: &str) {
         if state.installed_version.is_none() {
             return;
         }
-        let config = app.state::<Store>().read().ok();
-        let language = locale(config.as_ref().and_then(|config| config.get(PREFERENCES)));
         let restart_label = view::text(language, "restartToUpdate");
         if let Err(error) = crate::tray::show_update_ready(app, restart_label, state.can_restart())
         {
@@ -288,7 +300,12 @@ mod macos {
     }
 
     fn publish(app: &AppHandle) {
-        refresh_tray(app);
+        let state = snapshot(app);
+        if state.installed_version.is_some() {
+            let config = app.state::<Store>().read().ok();
+            let language = locale(config.as_ref().and_then(|config| config.get(PREFERENCES)));
+            refresh_tray(app, &state, language);
+        }
         if let Err(error) = app.emit("appUpdateChanged", ()) {
             eprintln!("Could not refresh update status: {error}");
         }
@@ -297,6 +314,44 @@ mod macos {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn compares_stable_candidates_with_the_installed_and_running_versions() {
+            let version = |text: &str| text.parse::<Version>().unwrap();
+            let running = version("3.0.1");
+            let installed = version("3.0.2");
+            assert!(!should_install(&running, None, &running));
+            assert!(!should_install(&running, Some(&installed), &running));
+            assert!(!should_install(&running, Some(&installed), &installed));
+            assert!(!should_install(
+                &running,
+                Some(&installed),
+                &version("3.0.2+rebuild")
+            ));
+            assert!(!should_install(
+                &running,
+                Some(&installed),
+                &version("3.0.3-rc.1")
+            ));
+            assert!(should_install(
+                &running,
+                Some(&installed),
+                &version("3.0.3")
+            ));
+        }
+
+        #[test]
+        fn applies_periodic_preference_from_restored_settings() {
+            let coordinator = Coordinator::new(false);
+            let mut receiver = coordinator.periodic.subscribe();
+            let preferences = |enabled| serde_json::json!({"checkUpdatesInBackground": enabled});
+            coordinator.sync_periodic_preference(Some(&preferences(true)));
+            assert!(receiver.has_changed().unwrap());
+            assert!(*receiver.borrow_and_update());
+            coordinator.sync_periodic_preference(Some(&preferences(false)));
+            assert!(receiver.has_changed().unwrap());
+            assert!(!*receiver.borrow_and_update());
+        }
 
         #[test]
         fn coalesces_checks_and_keeps_readiness_after_a_later_failure() {
@@ -345,4 +400,4 @@ mod macos {
 }
 
 #[cfg(target_os = "macos")]
-pub use macos::{check_legacy, refresh_tray, request_check, restart, set_periodic, start};
+pub use macos::{check_legacy, request_check, restart, start, sync_preferences};

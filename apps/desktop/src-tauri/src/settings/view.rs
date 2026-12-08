@@ -31,6 +31,7 @@ const GROUPS: [(&str, &str); 4] = [
 
 const REPOSITORY: &str = "https://github.com/thejoaov/tray-link";
 const RELEASES: &str = "https://github.com/thejoaov/tray-link/releases";
+const LATEST_RELEASE: &str = "https://github.com/thejoaov/tray-link/releases/latest";
 const CREATOR: &str = "https://github.com/thejoaov";
 
 #[derive(Deserialize)]
@@ -43,11 +44,12 @@ pub enum Link {
 }
 
 impl Link {
-    pub fn url<'a>(&self, config: &'a Map<String, Value>) -> &'a str {
+    pub fn url<'a>(&self, config: &'a Map<String, Value>, signed_updates: bool) -> &'a str {
         match self {
             Self::Repository => REPOSITORY,
             Self::Creator => CREATOR,
             Self::Releases => RELEASES,
+            Self::LatestRelease if signed_updates => LATEST_RELEASE,
             Self::LatestRelease => release_page(config).unwrap_or(RELEASES),
         }
     }
@@ -506,6 +508,15 @@ mod tests {
         assert!(
             release.contains("data-toggle=\"checkUpdatesInBackground\" class=\"switch\" checked")
         );
+    }
+
+    #[test]
+    fn signed_release_link_ignores_legacy_cached_urls() {
+        let cached = "https://github.com/thejoaov/tray-link/releases/tag/v2.3.0";
+        let config = json!({"app-updater-state":{"releasePageUrl":cached}});
+        let config = config.as_object().unwrap();
+        assert_eq!(Link::LatestRelease.url(config, false), cached);
+        assert_eq!(Link::LatestRelease.url(config, true), LATEST_RELEASE);
     }
 
     #[test]

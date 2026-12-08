@@ -4,6 +4,8 @@ set -euo pipefail
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 selector=scripts/prepare-release-assets.sh
+asset_base=https://example.test/releases/download/v2.3.1
+stage() { bash "$selector" "$@" "$asset_base"; }
 desktop="$scratch/desktop"
 macos="$scratch/macos"
 output="$scratch/output"
@@ -20,7 +22,7 @@ printf 'test signature\n' > "$macos/$archive.sig"
 node apps/desktop/build-updater-manifest.mjs 2.3.1 "$macos/$archive" \
   https://example.test/releases/download/v2.3.1 > "$macos/latest.json"
 
-bash "$selector" "$desktop" "$output" "$macos" 2.3.1
+stage "$desktop" "$output" "$macos" 2.3.1
 for name in "${files[@]}"; do cmp "$desktop/$name" "$output/$name"; done
 for name in "$zip" "$archive" latest.json; do cmp "$macos/$name" "$output/$name"; done
 test ! -e "$output/$archive.sig"
@@ -30,7 +32,7 @@ if ! cmp "$macos/$zip" "$output/$legacy_zip"; then
 fi
 
 mv "$desktop/$windows" "$scratch/$windows"
-if bash "$selector" "$desktop" "$scratch/incomplete" "$macos" 2.3.1 > "$scratch/windows.log" 2>&1; then
+if stage "$desktop" "$scratch/incomplete" "$macos" 2.3.1 > "$scratch/windows.log" 2>&1; then
   echo 'FAIL release accepted a missing Windows installer' >&2
   exit 1
 fi
@@ -39,7 +41,7 @@ test ! -e "$scratch/incomplete/$zip"
 mv "$scratch/$windows" "$desktop/$windows"
 
 mv "$macos/latest.json" "$macos/incomplete.json"
-if bash "$selector" "$desktop" "$scratch/broken" "$macos" 2.3.1 > "$scratch/macos.log" 2>&1; then
+if stage "$desktop" "$scratch/broken" "$macos" 2.3.1 > "$scratch/macos.log" 2>&1; then
   echo 'FAIL release accepted an incomplete updater' >&2
   exit 1
 fi
@@ -48,7 +50,7 @@ grep -q 'missing latest.json' "$scratch/macos.log"
 mv "$macos/incomplete.json" "$macos/latest.json"
 sed 's/"2.3.1"/"2.3.2"/' "$macos/latest.json" > "$scratch/mismatch.json"
 mv "$scratch/mismatch.json" "$macos/latest.json"
-if bash "$selector" "$desktop" "$scratch/mismatch" "$macos" 2.3.1 > "$scratch/mismatch.log" 2>&1; then
+if stage "$desktop" "$scratch/mismatch" "$macos" 2.3.1 > "$scratch/mismatch.log" 2>&1; then
   echo 'FAIL release accepted an updater for a different version' >&2
   exit 1
 fi
@@ -56,7 +58,7 @@ grep -q 'manifest must match the desktop release version' "$scratch/mismatch.log
 
 mkdir "$scratch/unsigned"
 cp "$macos/$zip" "$scratch/unsigned/"
-if bash "$selector" "$desktop" "$scratch/unsigned-output" "$scratch/unsigned" 2.3.1 > "$scratch/unsigned.log" 2>&1; then
+if stage "$desktop" "$scratch/unsigned-output" "$scratch/unsigned" 2.3.1 > "$scratch/unsigned.log" 2>&1; then
   echo 'FAIL release accepted an unsigned macOS build' >&2
   exit 1
 fi
@@ -68,11 +70,18 @@ test ! -e "$scratch/unsigned-output/$archive"
 node apps/desktop/build-updater-manifest.mjs 2.3.1 "$macos/$archive" \
   https://example.test/releases/download/v2.3.1 > "$scratch/valid.json"
 jq 'del(.platforms["darwin-x86_64"])' "$scratch/valid.json" > "$macos/latest.json"
-if bash "$selector" "$desktop" "$scratch/missing-platform" "$macos" 2.3.1 > "$scratch/platform.log" 2>&1; then
+if stage "$desktop" "$scratch/missing-platform" "$macos" 2.3.1 > "$scratch/platform.log" 2>&1; then
   echo 'FAIL release accepted an updater manifest missing Intel support' >&2
   exit 1
 fi
-grep -q 'signed universal archive for both macOS architectures' "$scratch/platform.log"
+grep -q 'signed universal archive on this release for both macOS architectures' "$scratch/platform.log"
+jq '.platforms |= map_values(.url |= sub("v2.3.1"; "v2.3.0"))' "$scratch/valid.json" > "$macos/latest.json"
+if stage "$desktop" "$scratch/wrong-release" "$macos" 2.3.1 > "$scratch/wrong-release.log" 2>&1; then
+  echo 'FAIL release accepted an updater URL for a different tag' >&2
+  exit 1
+fi
+grep -q 'signed universal archive on this release' "$scratch/wrong-release.log"
+
 for keys in public private; do
   public_key=
   private_key=

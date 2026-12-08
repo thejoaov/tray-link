@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use maud::html;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Manager, State, WebviewWindow, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 use tray_core::project_list::Project;
 use tray_core::storage::Store;
@@ -652,8 +652,9 @@ pub async fn restore_library_backup(
             _ => key,
         })?;
     pending.take();
+    drop(pending);
     let app = window.app_handle();
-    let _ = app.emit("preferencesChanged", ());
+    let _ = crate::settings::preferences_changed(app);
     Ok(result)
 }
 
@@ -690,7 +691,7 @@ mod tests {
                 {"id":"one","name":"Local","path":"/old/Local","tag":"Client||#34C759","isFavorite":true,"favoritePosition":0},
                 {"id":"two","name":"Remote","path":"ssh://work/home/dev/app","remote":{"transport":"ssh","target":"work","path":"/home/dev/app"},"isFavorite":true,"favoritePosition":1}
             ],
-            PREFERENCES: {"locale":"pt","showRecentProjects":false,"launchOnLogin":true},
+            PREFERENCES: {"locale":"pt","showRecentProjects":false,"launchOnLogin":true,"checkUpdatesInBackground":true},
             "collapsed-sections": {"header-recents":true},
             "app-updater-state": {"latestVersion":"99"}
         });
@@ -704,7 +705,7 @@ mod tests {
             .update(|profile| {
                 profile.insert(
                     PREFERENCES.into(),
-                    json!({"launchOnLogin":false,"existing":true}),
+                    json!({"launchOnLogin":false,"existing":true,"checkUpdatesInBackground":false}),
                 );
                 profile.insert(
                     "projects".into(),
@@ -734,7 +735,7 @@ mod tests {
         assert_eq!(restored["projects"][2]["remote"]["target"], "work");
         assert_eq!(
             restored[PREFERENCES],
-            json!({"locale":"pt","showRecentProjects":false,"launchOnLogin":false,"existing":true})
+            json!({"locale":"pt","showRecentProjects":false,"launchOnLogin":false,"existing":true,"checkUpdatesInBackground":true})
         );
         assert_eq!(restored["collapsed-sections"]["header-recents"], true);
         assert!(!restored.contains_key("app-updater-state"));

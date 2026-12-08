@@ -240,7 +240,8 @@ jobs:
         run: |
           version=${RELEASE_TAG#tray-link-}
           version=${version#v}
-          bash scripts/prepare-release-assets.sh release-artifacts final-assets macos-rust-artifacts "$version"
+          bash scripts/prepare-release-assets.sh release-artifacts final-assets macos-rust-artifacts "$version" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
           version_without_build=${version%%+*}
           if [[ "$version_without_build" == *-* ]]; then
             echo 'prerelease=true' >> "$GITHUB_OUTPUT"

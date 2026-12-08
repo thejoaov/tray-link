@@ -134,8 +134,6 @@ pub async fn settings_action(
                 return Err("Unknown language".into());
             }
             data::set_preference(&store, "locale", json!(locale))?;
-            #[cfg(target_os = "macos")]
-            updates::refresh_tray(app);
         }
         Action::Grouping { mode } => {
             if !matches!(
@@ -146,13 +144,7 @@ pub async fn settings_action(
             }
             data::set_preference(&store, "groupingMode", json!(mode))?;
         }
-        Action::Toggle { key, value } => {
-            data::set_preference(&store, key.key(), json!(value))?;
-            #[cfg(target_os = "macos")]
-            if matches!(key, data::Toggle::CheckUpdatesInBackground) {
-                updates::set_periodic(app, value);
-            }
-        }
+        Action::Toggle { key, value } => data::set_preference(&store, key.key(), json!(value))?,
         Action::Startup { enabled } => {
             let previous = app
                 .autolaunch()
@@ -214,7 +206,7 @@ pub async fn settings_action(
             return Err(view::text(language, "openConfigFileFailed").into());
         }
         Action::OpenLink { target } => {
-            return open::that_detached(target.url(&store.read()?))
+            return open::that_detached(target.url(&store.read()?, updates::configured(app)))
                 .map_err(|error| error.to_string());
         }
         Action::CheckUpdates { release } => {
@@ -272,6 +264,12 @@ pub async fn settings_action(
             return Ok(());
         }
     }
+    preferences_changed(app)
+}
+
+pub(crate) fn preferences_changed(app: &AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    updates::sync_preferences(app);
     app.emit("preferencesChanged", ())
         .map_err(|error| error.to_string())
 }
