@@ -53,7 +53,17 @@ jobs:
               -exec sed -i 's|http://ports.ubuntu.com/ubuntu-ports|https://ports.ubuntu.com/ubuntu-ports|g' {} +
           fi
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev libssl-dev librsvg2-dev rpm
+          packages=(libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev libssl-dev librsvg2-dev rpm)
+          if ! sudo apt-get install -y "${packages[@]}"; then
+            [[ "$RUNNER_ARCH" == ARM64 ]] || exit 1
+            # The default backend can announce packages before its pool has synced.
+            # Keep the canonical HTTPS hostname and use another Canonical backend.
+            mirror_ip=$(getent ahostsv4 ubuntu-ports-mirror-1.ps7.canonical.com | awk 'NR == 1 {print $1}')
+            test -n "$mirror_ip"
+            printf '%s ports.ubuntu.com\n' "$mirror_ip" | sudo tee -a /etc/hosts >/dev/null
+            sudo apt-get update
+            sudo apt-get install -y "${packages[@]}"
+          fi
 
       - name: Install Rust
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
