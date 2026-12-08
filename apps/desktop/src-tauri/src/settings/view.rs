@@ -34,7 +34,7 @@ const RELEASES: &str = "https://github.com/thejoaov/tray-link/releases";
 const LATEST_RELEASE: &str = "https://github.com/thejoaov/tray-link/releases/latest";
 const CREATOR: &str = "https://github.com/thejoaov";
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Link {
     Repository,

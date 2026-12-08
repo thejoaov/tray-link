@@ -73,6 +73,10 @@ impl ToolKind {
         }
     }
 
+    pub(crate) fn custom_key(self) -> &'static str {
+        self.fields().key
+    }
+
     fn preference(self) -> &'static str {
         match self {
             Self::Editor => "defaultEditor",
@@ -114,6 +118,13 @@ fn window_label(kind: ToolKind, command: Option<&str>) -> String {
 }
 
 pub fn open(app: &AppHandle, kind: ToolKind, command: Option<&str>) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        crate::native::sheets::tool_editor(app, kind, command.map(str::to_owned));
+        return Ok(());
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
     let label = window_label(kind, command);
     let config = app.state::<Store>().read()?;
     let prefs = config.get(PREFERENCES);
@@ -135,6 +146,7 @@ pub fn open(app: &AppHandle, kind: ToolKind, command: Option<&str>) -> Result<()
     )?
     .set_focus()
     .map_err(|error| error.to_string())
+    }
 }
 
 fn current_locale(store: &Store) -> &'static str {
@@ -201,13 +213,33 @@ fn render(kind: ToolKind, locale: &str, existing: Option<&Value>) -> Markup {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolDraft {
-    name: String,
-    binary: String,
-    command: String,
-    icon_source: String,
+    pub(crate) name: String,
+    pub(crate) binary: String,
+    pub(crate) command: String,
+    pub(crate) icon_source: String,
     #[serde(default)]
     flags: String,
-    original_command: Option<String>,
+    pub(crate) original_command: Option<String>,
+}
+
+impl ToolDraft {
+    pub(crate) fn new(
+        name: String,
+        binary: String,
+        command: String,
+        icon_source: String,
+        flags: String,
+        original_command: Option<String>,
+    ) -> Self {
+        Self {
+            name,
+            binary,
+            command,
+            icon_source,
+            flags,
+            original_command,
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -304,6 +336,41 @@ fn save(store: &Store, kind: ToolKind, draft: ToolDraft, id: &str) -> Result<(),
             Ok(())
         })
         .map_err(SaveError::Storage)
+}
+
+pub(crate) fn native_pick_icon(app: &AppHandle) -> Option<String> {
+    app.dialog()
+        .file()
+        .add_filter("Apps", ICON_EXTENSIONS)
+        .blocking_pick_file()
+        .map(|path| path.to_string())
+}
+
+pub(crate) fn native_save(
+    app: &AppHandle,
+    kind: ToolKind,
+    draft: ToolDraft,
+) -> Result<(), String> {
+    let store = app.state::<Store>();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|error| error.to_string())?;
+    if let Err(error) = save(&store, kind, draft, &now.as_millis().to_string()) {
+        let locale = current_locale(&store);
+        return Err(match error {
+            SaveError::Missing(field) => text(locale, field).to_owned(),
+            SaveError::InvalidIcon => text(locale, "invalidAppIcon").to_owned(),
+            SaveError::InvalidFlags => text(locale, "invalidToolFlags").to_owned(),
+            SaveError::Storage(error) => match error.as_str() {
+                "duplicateCustomToolCommand" | "customToolUnavailable" => {
+                    text(locale, &error).to_owned()
+                }
+                _ => error,
+            },
+        });
+    }
+    app.emit("preferencesChanged", ())
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]

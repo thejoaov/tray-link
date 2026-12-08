@@ -20,6 +20,13 @@ pub fn destination(project: &Value) -> Result<Destination<'_>, &'static str> {
 }
 
 pub fn open(app: &AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        crate::native::sheets::remote_project(app);
+        return Ok(());
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
     let store = app.state::<Store>();
     let config = store.read()?;
     let language = local_views::locale(config.get(PREFERENCES));
@@ -62,14 +69,80 @@ pub fn open(app: &AppHandle) -> Result<(), String> {
     local_views::open(app, WINDOW, title, (420., 450.), document)?
         .set_focus()
         .map_err(|error| error.to_string())
+    }
 }
 
 #[derive(Deserialize)]
 pub struct Draft {
-    name: String,
-    transport: String,
-    target: String,
-    path: String,
+    pub(crate) name: String,
+    pub(crate) transport: String,
+    pub(crate) target: String,
+    pub(crate) path: String,
+}
+
+impl Draft {
+    pub(crate) fn new(
+        name: String,
+        transport: String,
+        target: String,
+        path: String,
+    ) -> Self {
+        Self {
+            name,
+            transport,
+            target,
+            path,
+        }
+    }
+}
+
+pub(crate) fn native_save(app: &AppHandle, draft: Draft) -> Result<(), String> {
+    let store = app.state::<Store>();
+    let config = store.read()?;
+    let language = local_views::locale(config.get(PREFERENCES));
+    let t = |key| text(language, key);
+    let name = draft.name.trim();
+    if name.is_empty() || name.chars().count() > 120 || name.chars().any(char::is_control) {
+        return Err(t("invalidRemoteName").into());
+    }
+    let destination =
+        Destination::new(&draft.transport, draft.target.trim(), &draft.path).map_err(t)?;
+    if draft.transport == "wsl" && !cfg!(windows) {
+        return Err(t("wslRequiresWindows").into());
+    }
+    let location = destination.location();
+    store.edit(|config| {
+        let projects = data::projects_mut(config)?;
+        if projects
+            .iter()
+            .any(|project| project["path"].as_str() == Some(&location))
+        {
+            return Err(t("remoteAlreadyAdded").into());
+        }
+        let position = projects
+            .iter()
+            .filter_map(|project| project["position"].as_f64())
+            .fold(-1., f64::max)
+            + 1.;
+        let date = data::date();
+        projects.push(json!({
+            "id": uuid::Uuid::new_v4().to_string(),
+            "name": name,
+            "path": location,
+            "remote": {
+                "transport": draft.transport,
+                "target": destination.target,
+                "path": destination.path
+            },
+            "position": position,
+            "createdAt": date,
+            "updatedAt": date,
+            "isFavorite": false
+        }));
+        Ok(())
+    })?;
+    let _ = app.emit_to(crate::POPOVER, "popoverDataChanged", ());
+    Ok(())
 }
 
 #[tauri::command]

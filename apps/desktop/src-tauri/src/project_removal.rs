@@ -19,6 +19,7 @@ const REMOVED: &str = "projectRemoved";
 pub struct PendingRemoval(Mutex<Option<Project>>);
 
 #[derive(Deserialize)]
+#[derive(Clone)]
 struct Project {
     id: String,
     name: String,
@@ -75,20 +76,29 @@ pub fn request(app: &AppHandle, id: &str) -> Result<(), String> {
     );
     *pending = Some(project);
     drop(pending);
-    let window = match local_views::open(app, WINDOW, title, (420., 260.), document) {
-        Ok(window) => window,
-        Err(error) => {
-            clear_pending(app);
-            return Err(error);
-        }
-    };
-    let handle = app.clone();
-    window.on_window_event(move |event| {
-        if matches!(event, WindowEvent::Destroyed) {
-            clear_pending(&handle);
-        }
-    });
-    window.set_focus().map_err(|error| error.to_string())
+    #[cfg(target_os = "macos")]
+    {
+        let _ = (title, document);
+        crate::native::sheets::confirm_removal(app);
+        return Ok(());
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let window = match local_views::open(app, WINDOW, title, (420., 260.), document) {
+            Ok(window) => window,
+            Err(error) => {
+                clear_pending(app);
+                return Err(error);
+            }
+        };
+        let handle = app.clone();
+        window.on_window_event(move |event| {
+            if matches!(event, WindowEvent::Destroyed) {
+                clear_pending(&handle);
+            }
+        });
+        window.set_focus().map_err(|error| error.to_string())
+    }
 }
 
 fn clear_pending(app: &AppHandle) {
@@ -123,6 +133,54 @@ fn render(locale: &str, name: &str, local: bool, delete_files: bool) -> Markup {
         "./project-removal.js",
         content,
     )
+}
+
+pub(crate) fn native_confirm(app: &AppHandle, delete_from_disk: bool) -> Result<(), String> {
+    let store = app.state::<Store>();
+    let state = app.state::<PendingRemoval>();
+    let mut pending = state.0.lock().map_err(|error| error.to_string())?;
+    let project = pending.as_ref().ok_or("No project removal is pending")?.clone();
+    match remove(&store, &project, delete_from_disk) {
+        Ok(()) => {}
+        Err(RemovalError::Disk(error)) => {
+            pending.take();
+            return Err(format!("{error}"));
+        }
+        Err(error) => return Err(error.to_string()),
+    }
+    pending.take();
+    drop(pending);
+    notify_removed(app, &project.id);
+    Ok(())
+}
+
+pub(crate) fn pending_summary(app: &AppHandle) -> Option<(String, bool, bool)> {
+    let state = app.state::<PendingRemoval>();
+    let pending = state.0.lock().ok()?;
+    let project = pending.as_ref()?;
+    let prefs = app
+        .state::<Store>()
+        .read()
+        .ok()
+        .and_then(|config| config.get(PREFERENCES).cloned())
+        .unwrap_or(Value::Null);
+    let delete = project.remote.is_none()
+        && prefs["removeFromDiskByDefault"].as_bool().unwrap_or(false);
+    Some((project.name.clone(), project.remote.is_none(), delete))
+}
+
+pub(crate) fn native_cancel(app: &AppHandle) {
+    if let Ok(mut pending) = app.state::<PendingRemoval>().0.lock() {
+        pending.take();
+    }
+}
+
+pub(crate) fn pending_name(app: &AppHandle) -> Option<(String, String)> {
+    let state = app.state::<PendingRemoval>();
+    let pending = state.0.lock().ok()?;
+    pending
+        .as_ref()
+        .map(|project| (project.id.clone(), project.path.to_string_lossy().into_owned()))
 }
 
 #[tauri::command]
