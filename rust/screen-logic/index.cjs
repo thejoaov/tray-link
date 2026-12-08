@@ -62,6 +62,9 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   savePayload: [[0, 0], 'json', false],
+  backupMappings: [[1], 'json', false],
+  backupUnavailable: [[1], 'raw', false],
+  restoreEnabled: [[0, 1], 'raw', false],
 }
 const classes = {
 
@@ -502,6 +505,242 @@ return t
 module.exports.savePayload = function savePayload (a0, a1) {
   if (illFormed(a0)) throw new TypeError('argument 1 of savePayload has a lone surrogate, which a Rust String cannot hold')
   if (illFormed(a1)) throw new TypeError('argument 2 of savePayload has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `backupMappings`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.backupMappings
+const call = native.backupMappingsWire
+const encode = (a0) => {
+at = 0
+if (!Array.isArray(a0)) return false
+wU8(1)
+wU32(a0.length)
+for (let i0 = 0; i0 < a0.length; i0++) {
+const v0 = a0[i0]
+if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
+{
+const at1 = at
+wU8(0)
+let n1 = 0, r1 = 0
+for (const k1 in v0) {
+switch (k1) {
+case "id": {
+wU8(0)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'string') return false
+wStr(f1)
+break
+}
+case "replacement": {
+wU8(1)
+r1++
+const f1 = v0[k1]
+if (f1 === undefined) {
+return false
+wU8(0)
+} else if (f1 === null) {
+wU8(2)
+} else {
+wU8(1)
+if (typeof f1 !== 'string') return false
+wStr(f1)
+}
+break
+}
+case "skip": {
+wU8(2)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'boolean') return false
+wU8(f1 ? 1 : 0)
+break
+}
+default: return false
+}
+if (++n1 > 255) return false
+}
+if (r1 !== 3) return false
+iv.setUint8(at1, n1)
+}
+}
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["id"] = v1
+break
+}
+case 1: {
+let v1
+{
+const g2 = rU8()
+if (g2 === 0) v1 = undefined
+else if (g2 === 2) v1 = null
+else {
+v1 = rStr()
+}
+}
+o1["path"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rU8() === 1
+o1["skip"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.backupMappings = function backupMappings (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `backupUnavailable`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.backupUnavailable
+const call = native.backupUnavailableWire
+const encode = (a0) => {
+at = 0
+if (!Array.isArray(a0)) return false
+wU8(1)
+wU32(a0.length)
+for (let i0 = 0; i0 < a0.length; i0++) {
+const v0 = a0[i0]
+if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
+{
+const at1 = at
+wU8(0)
+let n1 = 0, r1 = 0
+for (const k1 in v0) {
+switch (k1) {
+case "available": {
+wU8(0)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'boolean') return false
+wU8(f1 ? 1 : 0)
+break
+}
+case "skip": {
+wU8(1)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'boolean') return false
+wU8(f1 ? 1 : 0)
+break
+}
+case "remote": {
+wU8(2)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'boolean') return false
+wU8(f1 ? 1 : 0)
+break
+}
+default: return false
+}
+if (++n1 > 255) return false
+}
+if (r1 !== 3) return false
+iv.setUint8(at1, n1)
+}
+}
+return true
+}
+const decode = () => {
+let t
+t = rF64()
+return t
+}
+module.exports.backupUnavailable = function backupUnavailable (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `restoreEnabled`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.restoreEnabled
+const call = native.restoreEnabledWire
+const encode = (a0, a1) => {
+at = 0
+if (typeof a0 !== 'boolean') return false
+wU8(a0 ? 1 : 0)
+if (!wDyn(a1)) return false
+return true
+}
+const decode = () => {
+let t
+t = rU8() === 1
+return t
+}
+module.exports.restoreEnabled = function restoreEnabled (a0, a1) {
   try {
     if (arguments.length <= 2 && !busy) {
       busy = true

@@ -81,7 +81,13 @@ pub fn request(app: &AppHandle, id: &str) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let _ = (title, document);
-        crate::native::sheets::confirm_removal(app);
+        let handle = app.clone();
+        if let Err(error) = app.run_on_main_thread(move || {
+            crate::native::sheets::confirm_removal(&handle)
+        }) {
+            clear_pending(app);
+            return Err(error.to_string());
+        }
         Ok(())
     }
     #[cfg(not(target_os = "macos"))]
@@ -146,9 +152,18 @@ pub(crate) fn native_confirm(app: &AppHandle, delete_from_disk: bool) -> Result<
     let project = pending.as_ref().ok_or("No project removal is pending")?.clone();
     match remove(&store, &project, delete_from_disk) {
         Ok(()) => {}
-        Err(RemovalError::Disk(error)) => {
+        Err(RemovalError::Disk(_error)) => {
             pending.take();
-            return Err(format!("{error}"));
+            let language = local_views::locale(
+                store
+                    .read()
+                    .ok()
+                    .as_ref()
+                    .and_then(|data| data.get(PREFERENCES)),
+            );
+            return Err(text(language, "couldNotDeleteFromDisk")
+                .replace("{{path}}", &project.path.to_string_lossy())
+                .to_owned());
         }
         Err(error) => return Err(error.to_string()),
     }

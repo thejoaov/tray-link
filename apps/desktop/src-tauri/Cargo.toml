@@ -25,7 +25,6 @@ tempfile = "3"
 tiny_http = "0.12"
 tray-core = { path = "../../../crates/tray-core", features = ["project-list"] }
 tray-launcher = { path = "../../../crates/tray-launcher" }
-screen-logic = { path = "../../../rust/screen-logic" }
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]

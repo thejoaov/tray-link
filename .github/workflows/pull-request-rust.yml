@@ -15,6 +15,7 @@ on:
       - 'package.json'
       - 'scripts/prepare-release-assets.sh'
       - 'verify/**'
+      - 'rust/**'
 
 permissions:
   contents: read

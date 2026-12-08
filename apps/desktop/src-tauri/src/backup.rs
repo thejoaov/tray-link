@@ -431,6 +431,12 @@ fn extend_section(
     Ok(())
 }
 
+pub(crate) fn native_cancel(app: &AppHandle) {
+    if let Ok(mut pending) = app.state::<PendingBackup>().0.lock() {
+        pending.take();
+    }
+}
+
 pub(crate) fn native_export(app: &AppHandle) -> Result<Option<String>, String> {
     let store = app.state::<Store>();
     let profile = store.read()?;
@@ -629,8 +635,9 @@ pub fn open(app: &AppHandle, store: &Store) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let _ = store;
-        crate::native::sheets::backup_restore(app);
-        Ok(())
+        let handle = app.clone();
+        app.run_on_main_thread(move || crate::native::sheets::backup_restore(&handle))
+            .map_err(|error| error.to_string())
     }
     #[cfg(not(target_os = "macos"))]
     {

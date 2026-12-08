@@ -63,7 +63,7 @@
     {
       "name": "moveFavorite",
       "file": "verify/reference/settings-draft.ts",
-      "line": 28,
+      "line": 23,
       "params": [
         {
           "name": "draftOrder",
@@ -99,7 +99,7 @@
     {
       "name": "savePayload",
       "file": "verify/reference/settings-draft.ts",
-      "line": 51,
+      "line": 41,
       "params": [
         {
           "name": "draftOrder",
@@ -115,6 +115,66 @@
         }
       ],
       "returns": "{ order: string[]; removed: string[] }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "backupMappings",
+      "file": "verify/reference/settings-draft.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "projects",
+          "ts_type": "{ id: string; replacement: string | null; skip: boolean }[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ id: string; path: string | null; skip: boolean }[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "backupUnavailable",
+      "file": "verify/reference/settings-draft.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "projects",
+          "ts_type": "{ available: boolean; skip: boolean; remote: boolean }[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "restoreEnabled",
+      "file": "verify/reference/settings-draft.ts",
+      "line": 71,
+      "params": [
+        {
+          "name": "draft",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "projects",
+          "ts_type": "{ available: boolean; skip: boolean; remote: boolean }[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
       "is_async": false,
       "is_generator": false,
       "type_params": [],

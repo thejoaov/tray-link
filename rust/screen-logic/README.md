@@ -6,8 +6,11 @@ Rust port of `verify/reference/settings-draft.ts`, bridged with napi-rs. Generat
 
 - `visibleOrder` (`verify/reference/settings-draft.ts:8`)
 - `draftDirty` (`verify/reference/settings-draft.ts:15`)
-- `moveFavorite` (`verify/reference/settings-draft.ts:28`)
-- `savePayload` (`verify/reference/settings-draft.ts:51`)
+- `moveFavorite` (`verify/reference/settings-draft.ts:23`)
+- `savePayload` (`verify/reference/settings-draft.ts:41`)
+- `backupMappings` (`verify/reference/settings-draft.ts:52`)
+- `backupUnavailable` (`verify/reference/settings-draft.ts:62`)
+- `restoreEnabled` (`verify/reference/settings-draft.ts:71`)
 
 ## Loop
 

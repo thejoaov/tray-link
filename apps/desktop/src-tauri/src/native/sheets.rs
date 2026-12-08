@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 
 use objc2::rc::Retained;
-use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAlert, NSButton, NSControl, NSControlStateValueOn, NSPopUpButton, NSScrollView, NSSwitch,
     NSTextField, NSView, NSWindow, NSWindowStyleMask,
@@ -45,13 +45,22 @@ fn sheet_window(mtm: MainThreadMarker, title: &str, width: f64, height: f64) -> 
     window
 }
 
-pub(crate) fn present(app: &AppHandle, sheet: &NSWindow) {
+pub(crate) fn present<T: 'static>(
+    app: &AppHandle,
+    sheet: &NSWindow,
+    controller: Retained<T>,
+) {
+    activate();
     if let Some(parent) = super::settings::window() {
         parent.beginSheet_completionHandler(sheet, None);
     } else {
+        sheet.setStyleMask(NSWindowStyleMask::Titled | NSWindowStyleMask::Closable);
         sheet.center();
         sheet.makeKeyAndOrderFront(None);
     }
+    SHEETS.with_borrow_mut(|sheets| {
+        *sheets = vec![(sheet.retain(), Box::new(controller))];
+    });
     let _ = app;
 }
 
@@ -186,9 +195,6 @@ impl TagController {
         let name = self.ivars().name.stringValue().to_string();
         let color = self.ivars().color.borrow().clone();
         if name.trim().is_empty() {
-            let mtm = MainThreadMarker::new().expect("tag editor runs on the main thread");
-            let application = objc2_app_kit::NSApplication::sharedApplication(mtm);
-            let _: () = unsafe { objc2::msg_send![&*application, beep] };
             let field = &self.ivars().name;
             if let Some(window) = field.window() {
                 window.makeFirstResponder(Some(field));
@@ -212,16 +218,17 @@ impl TagController {
             return;
         };
         *self.ivars().color.borrow_mut() = color.clone();
+        let selected = self.ivars().color.borrow().clone();
         for (value, button) in swatches.iter() {
+            let chosen = value == &selected;
             let image = ui::image(
                 MainThreadMarker::new().expect("tag editor runs on the main thread"),
                 "checkmark",
             );
-            button.setImage(if value == &self.ivars().color.borrow().clone() {
-                image.as_deref()
-            } else {
-                None
-            });
+            button.setImage(if chosen { image.as_deref() } else { None });
+            if let Some(layer) = button.layer() {
+                layer.setBorderWidth(if chosen { 2.0 } else { 0.0 });
+            }
         }
     }
 }
@@ -243,7 +250,7 @@ pub(crate) fn tag_editor(app: &AppHandle, tag: &str) {
     content.addSubview(&heading);
     sheet.setContentView(Some(&content));
 
-    let field = ui::text_field(mtm, name, &t(app, "tagName"));
+    let field = ui::text_field(mtm, name);
     field_row(mtm, &content, &t(app, "tagName"), &field, 44.0, 380.0);
 
     let mut swatches = Vec::new();
@@ -290,16 +297,13 @@ pub(crate) fn tag_editor(app: &AppHandle, tag: &str) {
         }
         content.addSubview(button);
     }
-    present(app, &sheet);
-    keep_alive(controller);
+    present(app, &sheet, controller);
 }
+
+type RetainedSheet = (Retained<NSWindow>, Box<dyn std::any::Any>);
 
 thread_local! {
-    static SHEETS: RefCell<Vec<Box<dyn std::any::Any>>> = const { RefCell::new(Vec::new()) };
-}
-
-fn keep_alive<T: 'static>(value: Retained<T>) {
-    SHEETS.with_borrow_mut(|sheets| sheets.push(Box::new(value)));
+    static SHEETS: RefCell<Vec<RetainedSheet>> = const { RefCell::new(Vec::new()) };
 }
 
 pub(crate) fn confirm_remove_tag(app: &AppHandle, tag: &str) {
@@ -429,11 +433,12 @@ pub(crate) fn tool_editor(
     content.addSubview(&example);
     sheet.setContentView(Some(&content));
 
-    let name = ui::text_field(mtm, &value("name"), "Cursor");
-    let binary = ui::text_field(mtm, &value("binary"), "cursor");
-    let command_field = ui::text_field(mtm, &value("command"), "cursor");
-    let flags = ui::text_field(mtm, &value("flags"), "--mode=desktop --log-level all");
-    let icon = ui::text_field(mtm, &value("iconPath"), "/Applications/Cursor.app");
+    let name = ui::text_field(mtm, &value("name"));
+    let binary = ui::text_field(mtm, &value("binary"));
+    let command_field = ui::text_field(mtm, &value("command"));
+    let flags = ui::text_field(mtm, &value("flags"));
+    let editing = existing.is_some();
+    let icon = ui::text_field(mtm, "");
     let mut y = 68.0;
     for (label, field) in [
         (t(app, "name"), &name),
@@ -448,7 +453,11 @@ pub(crate) fn tool_editor(
     hint(mtm, &content, &t(app, "toolFlagsHint"), y, 440.0);
     y += 22.0;
     field_row(mtm, &content, &t(app, "appIconSource"), &icon, y, 440.0);
-    y += 52.0;
+    y += 42.0;
+    if editing {
+        hint(mtm, &content, &t(app, "keepCustomToolIcon"), y, 440.0);
+    }
+    y += 24.0;
 
     let controller = {
         let this = ToolController::alloc(mtm).set_ivars(ToolIvars {
@@ -489,8 +498,7 @@ pub(crate) fn tool_editor(
         }
         content.addSubview(button);
     }
-    present(app, &sheet);
-    keep_alive(controller);
+    present(app, &sheet, controller);
 }
 
 // Remote project editor
@@ -501,6 +509,8 @@ struct RemoteIvars {
     transport: Retained<NSPopUpButton>,
     target: Retained<NSTextField>,
     path: Retained<NSTextField>,
+    target_caption: Retained<NSTextField>,
+    hint: Retained<NSTextField>,
 }
 
 define_class!(
@@ -525,11 +535,14 @@ define_class!(
         #[unsafe(method(transportChanged:))]
         fn transport_changed(&self, _sender: &NSPopUpButton) {
             let ssh = self.ivars().transport.indexOfSelectedItem() == 0;
-            self.ivars().target.setPlaceholderString(Some(&NSString::from_str(if ssh {
-                "dev-server"
-            } else {
-                "Ubuntu"
-            })));
+            let key = if ssh { "sshTarget" } else { "wslTarget" };
+            self.ivars()
+                .target_caption
+                .setStringValue(&NSString::from_str(&t(&self.ivars().app, key)));
+            let hint = if ssh { "sshHint" } else { "wslHint" };
+            self.ivars()
+                .hint
+                .setStringValue(&NSString::from_str(&t(&self.ivars().app, hint)));
             self.ivars().target.setStringValue(&NSString::from_str(""));
         }
     }
@@ -572,9 +585,9 @@ pub(crate) fn remote_project(app: &AppHandle) {
     content.addSubview(&heading);
     sheet.setContentView(Some(&content));
 
-    let name = ui::text_field(mtm, "", "");
-    let target = ui::text_field(mtm, "", "dev-server");
-    let path = ui::text_field(mtm, "", "/home/dev/project");
+    let name = ui::text_field(mtm, "");
+    let target = ui::text_field(mtm, "");
+    let path = ui::text_field(mtm, "");
     let mut transports = vec![("SSH".to_string(), "ssh".to_string())];
     if cfg!(windows) {
         transports.push(("WSL".into(), "wsl".into()));
@@ -589,8 +602,14 @@ pub(crate) fn remote_project(app: &AppHandle) {
     let caption = ui::label(mtm, &t(app, "remoteConnection"), 12.0, true, true);
     ui::place(&caption, 22.0, 102.0, 396.0, 16.0);
     content.addSubview(&caption);
-    field_row(mtm, &content, &t(app, "sshTarget"), &target, 156.0, 440.0);
-    hint(mtm, &content, &t(app, "sshHint"), 200.0, 440.0);
+    let target_caption = ui::label(mtm, &t(app, "sshTarget"), 12.0, true, true);
+    ui::place(&target_caption, 22.0, 156.0, 396.0, 16.0);
+    content.addSubview(&target_caption);
+    ui::place(&target, 22.0, 174.0, 396.0, 24.0);
+    content.addSubview(&target);
+    let hint_label = ui::wrapping_label(mtm, &t(app, "sshHint"), 11.0, true);
+    ui::place(&hint_label, 22.0, 200.0, 396.0, 30.0);
+    content.addSubview(&hint_label);
     field_row(mtm, &content, &t(app, "remoteFolder"), &path, 236.0, 440.0);
 
     let controller = {
@@ -600,6 +619,8 @@ pub(crate) fn remote_project(app: &AppHandle) {
             transport: transport.clone(),
             target,
             path,
+            target_caption,
+            hint: hint_label,
         });
         let controller: Retained<RemoteController> = unsafe { msg_send![super(this), init] };
         controller
@@ -622,8 +643,7 @@ pub(crate) fn remote_project(app: &AppHandle) {
         }
         content.addSubview(button);
     }
-    present(app, &sheet);
-    keep_alive(controller);
+    present(app, &sheet, controller);
 }
 
 // Project removal
@@ -686,6 +706,7 @@ struct BackupRow {
     remote: bool,
     path: String,
     available: bool,
+    duplicate: bool,
     skip: bool,
     replacement: Option<String>,
 }
@@ -699,6 +720,7 @@ struct BackupRowUi {
     path: Retained<NSTextField>,
     missing: Retained<NSTextField>,
     _choose: Retained<objc2_app_kit::NSButton>,
+    skip: Retained<NSSwitch>,
 }
 
 pub(crate) fn backup_restore(app: &AppHandle) {
@@ -733,6 +755,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
                 remote: row.remote,
                 path: row.path.clone(),
                 available: row.available,
+                duplicate: row.duplicate,
                 skip: row.skip,
                 replacement: row.replacement.clone(),
             })
@@ -753,6 +776,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
             restore: RefCell::new(None),
             preferences: RefCell::new(None),
             custom: RefCell::new(None),
+            counts: RefCell::new(None),
         });
         let controller: Retained<BackupController> = unsafe { msg_send![super(this), init] };
         controller
@@ -773,6 +797,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
         let counts = ui::label(mtm, &state.count_text, 12.0, false, false);
         ui::place(&counts, 22.0, 80.0, 300.0, 16.0);
         content.addSubview(&counts);
+        *controller.ivars().counts.borrow_mut() = Some(counts.clone());
 
         let scroll = NSScrollView::new(mtm);
         ui::place(&scroll, 22.0, 104.0, 516.0, 330.0);
@@ -802,8 +827,13 @@ pub(crate) fn backup_restore(app: &AppHandle) {
             ui::place(&path, 30.0, y + 24.0, 260.0, 14.0);
             list.addSubview(&path);
             let missing_text = t(app, "backupMissingFolder");
+            let duplicate_text = t(app, "backupDuplicate");
             let missing_value = if row.remote || row.available || row.replacement.is_some() {
-                ""
+                if row.duplicate {
+                    duplicate_text.as_str()
+                } else {
+                    ""
+                }
             } else {
                 missing_text.as_str()
             };
@@ -811,7 +841,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
             ui::place(&missing, 30.0, y + 40.0, 230.0, 14.0);
             list.addSubview(&missing);
             let choose = ui::button(mtm, &t(app, "chooseBackupFolder"));
-            ui::place(&choose, 296.0, y + 16.0, 150.0, 28.0);
+            ui::place(&choose, 286.0, y + 16.0, 140.0, 28.0);
             unsafe {
                 choose.setTag(index as isize + 10);
                 choose.setTarget(Some(&controller));
@@ -827,11 +857,15 @@ pub(crate) fn backup_restore(app: &AppHandle) {
                 skip.setAction(Some(sel!(toggled:)));
             }
             list.addSubview(&skip);
-            switches.push(skip);
+            switches.push(skip.clone());
+            let skip_label = ui::label(mtm, &t(app, "skipBackupProject"), 10.0, false, true);
+            ui::place(&skip_label, 436.0, y + 22.0, 30.0, 14.0);
+            list.addSubview(&skip_label);
             rows_ui.push(BackupRowUi {
                 path,
                 missing,
                 _choose: choose,
+                skip: skip.clone(),
             });
             y += row_height;
         }
@@ -840,6 +874,28 @@ pub(crate) fn backup_restore(app: &AppHandle) {
         BACKUP_UI.with_borrow_mut(|ui| *ui = rows_ui);
     }
 
+    if !has_preview {
+        let restore = ui::button(mtm, &t(app, "restoreLibrary"));
+        let buttons_y = height - 52.0;
+        ui::place(&restore, 538.0 - 120.0, buttons_y, 120.0, 32.0);
+        let cancel = ui::button(mtm, &t(app, "cancel"));
+        cancel.setKeyEquivalent(&NSString::from_str("\u{1b}"));
+        ui::place(&cancel, 538.0 - 120.0 - 8.0 - 90.0, buttons_y, 90.0, 32.0);
+        for (button, tag) in [(&restore, 1isize), (&cancel, 2)] {
+            unsafe {
+                button.setTag(tag);
+                button.setTarget(Some(&controller));
+                button.setAction(Some(sel!(pressed:)));
+            }
+            content.addSubview(button);
+        }
+        restore.setEnabled(false);
+        present(app, &sheet, controller);
+        return;
+    }
+    let trust = ui::wrapping_label(mtm, &t(app, "backupTrustHint"), 10.0, true);
+    ui::place(&trust, 22.0, 512.0, 516.0, 28.0);
+    content.addSubview(&trust);
     let preferences = ui::switch(mtm, has_preview, has_preview);
     ui::place(&preferences, 22.0, 448.0, 44.0, 24.0);
     unsafe {
@@ -889,8 +945,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
     *controller.ivars().restore.borrow_mut() = Some(restore.clone());
     *controller.ivars().preferences.borrow_mut() = Some(preferences.clone());
     *controller.ivars().custom.borrow_mut() = Some(custom.clone());
-    present(app, &sheet);
-    keep_alive(controller);
+    present(app, &sheet, controller);
 }
 
 struct BackupIvars {
@@ -898,6 +953,7 @@ struct BackupIvars {
     restore: RefCell<Option<Retained<objc2_app_kit::NSButton>>>,
     preferences: RefCell<Option<Retained<NSSwitch>>>,
     custom: RefCell<Option<Retained<NSSwitch>>>,
+    counts: RefCell<Option<Retained<NSTextField>>>,
 }
 
 define_class!(
@@ -914,6 +970,8 @@ define_class!(
                 0 => self.choose_file(sender),
                 1 => self.restore(),
                 2 => {
+                    crate::backup::native_cancel(&self.ivars().app);
+                    BACKUP.with_borrow_mut(|state| *state = BackupState::default());
                     if let Some(sheet) = sender.window() {
                         dismiss(&sheet);
                     }
@@ -931,6 +989,17 @@ define_class!(
             let on = sender.state() == NSControlStateValueOn;
             if tag == 2000 {
                 BACKUP.with_borrow_mut(|state| state.preferences = on);
+                if let Some(custom) = self.ivars().custom.borrow().as_ref() {
+                    custom.setEnabled(on);
+                    custom.setState(if on {
+                        NSControlStateValueOn
+                    } else {
+                        objc2_app_kit::NSControlStateValueOff
+                    });
+                }
+                if !on {
+                    BACKUP.with_borrow_mut(|state| state.custom_tools = false);
+                }
             } else if tag == 2001 {
                 BACKUP.with_borrow_mut(|state| state.custom_tools = on);
             } else if tag >= 1000 {
@@ -942,6 +1011,7 @@ define_class!(
                     })
                 }) {
                     let _ = row;
+                    self.update_counts();
                     self.update_restore();
                 }
             }
@@ -977,6 +1047,7 @@ impl BackupController {
                             remote: project.remote,
                             path: project.path.clone(),
                             available: project.available || project.remote,
+                            duplicate: project.duplicate,
                             skip: false,
                             replacement: None,
                         })
@@ -1006,10 +1077,15 @@ impl BackupController {
                 });
                 let ui = BACKUP_UI.with_borrow(|ui| {
                     ui.get(index).map(|row| {
-                        (row.path.clone(), row.missing.clone())
+                        (
+                            row.path.clone(),
+                            row.missing.clone(),
+                            row.skip.clone(),
+                        )
                     })
                 });
-                if let Some((path, missing)) = ui {
+                if let Some((path, missing, skip)) = ui {
+                    skip.setState(objc2_app_kit::NSControlStateValueOff);
                     let value = BACKUP.with_borrow(|state| {
                         state
                             .rows
@@ -1024,6 +1100,24 @@ impl BackupController {
             }
             Ok(None) => {}
             Err(error) => alert(&app, &error),
+        }
+    }
+
+    fn update_counts(&self) {
+        let text = BACKUP.with_borrow(|state| {
+            let missing = state
+                .rows
+                .iter()
+                .filter(|row| {
+                    !row.available && !row.skip && !row.remote
+                })
+                .count();
+            t(&self.ivars().app, "backupPreviewCount")
+                .replace("{total}", &state.rows.len().to_string())
+                .replace("{missing}", &missing.to_string())
+        });
+        if let Some(counts) = self.ivars().counts.borrow().as_ref() {
+            counts.setStringValue(&NSString::from_str(&text));
         }
     }
 

@@ -58,10 +58,11 @@ pub fn wrapping_label(
 pub fn card(mtm: MainThreadMarker, frame: NSRect) -> Retained<NSBox> {
     let card = NSBox::new(mtm);
     card.setBoxType(NSBoxType::Custom);
-    card.setBorderWidth(0.0);
+    card.setBorderWidth(1.0);
     card.setCornerRadius(10.0);
     card.setTransparent(false);
-    card.setFillColor(&NSColor::labelColor().colorWithAlphaComponent(0.05));
+    card.setFillColor(&NSColor::controlBackgroundColor());
+    card.setBorderColor(&NSColor::separatorColor().colorWithAlphaComponent(0.5));
     card.setFrame(frame);
     card
 }
@@ -119,11 +120,7 @@ pub fn popup(mtm: MainThreadMarker, items: &[(String, String)], selected: usize)
     popup
 }
 
-pub fn text_field(
-    mtm: MainThreadMarker,
-    value: &str,
-    _placeholder: &str,
-) -> Retained<NSTextField> {
+pub fn text_field(mtm: MainThreadMarker, value: &str) -> Retained<NSTextField> {
     let field = NSTextField::new(mtm);
     field.setStringValue(&NSString::from_str(value));
     field.setFont(Some(&NSFont::systemFontOfSize(13.0)));

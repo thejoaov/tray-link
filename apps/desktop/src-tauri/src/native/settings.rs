@@ -5,13 +5,14 @@ use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSBackingStoreType,
-    NSBox, NSClipView, NSControl, NSControlStateValueOn, NSPopUpButton, NSScrollView, NSSwitch, NSView, NSWindow,
+    NSBox, NSControl, NSControlStateValueOn, NSPopUpButton, NSScrollView, NSSwitch, NSView, NSWindow,
     NSWindowStyleMask,
 };
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize, NSString};
-use screen_logic::port::{draft_dirty, move_favorite, save_payload, visible_order};
+use tray_core::screen_draft::{draft_dirty, move_favorite, save_payload, visible_order};
 use serde_json::{Map, Value};
 use tauri::{AppHandle, Listener, Manager};
+use tauri_plugin_autostart::ManagerExt;
 use tray_core::storage::Store;
 
 use super::ui;
@@ -43,7 +44,7 @@ pub(crate) enum Action {
     Grouping(Vec<String>),
     DefaultTool(Kind, Vec<String>),
     AddTool(Kind),
-    EditTool(Kind, String),
+    EditToolMenu(Kind, Vec<String>),
     Toggle(&'static str),
     Startup,
     OpenConfig,
@@ -163,7 +164,19 @@ impl Controller {
             Action::OpenConfig => open_config(&app),
             Action::Link(target) => open_link(&app, &target),
             Action::CheckUpdates => check_updates(&app),
-            Action::RestartUpdate => updates::restart(&app).map(|_| ()),
+            Action::RestartUpdate => updates::restart(&app).map(|_| ()).map_err(|_| {
+                view::text(
+                    crate::local_views::locale(
+                        app.state::<Store>()
+                            .read()
+                            .ok()
+                            .as_ref()
+                            .and_then(|config| config.get(PREFERENCES)),
+                    ),
+                    "updateRestartUnavailable",
+                )
+                .to_owned()
+            }),
             Action::InstallCli => {
                 let store = app.state::<Store>();
                 cli::install(&app, &store)
@@ -195,8 +208,10 @@ impl Controller {
                 super::sheets::tool_editor(&app, tool_kind(kind), None);
                 return;
             }
-            Action::EditTool(kind, command) => {
-                super::sheets::tool_editor(&app, tool_kind(kind), Some(command));
+            Action::EditToolMenu(kind, commands) => {
+                if let Some(command) = commands.get(selected).cloned() {
+                    super::sheets::tool_editor(&app, tool_kind(kind), Some(command));
+                }
                 return;
             }
             Action::EditTag(tag) => {
@@ -231,14 +246,7 @@ impl Controller {
         let app = self.ivars().app.clone();
         let mut model = self.ivars().model.borrow_mut();
         let draft = model.draft.get_or_insert_with(|| saved_draft(&app));
-        match move_favorite(draft.order.clone(), removed_ids(draft), index as f64, up) {
-            Ok(order) => draft.order = order,
-            Err(error) => {
-                drop(model);
-                super::sheets::notice(&app, &error);
-                return;
-            }
-        }
+        draft.order = move_favorite(&draft.order, &removed_ids(draft), index as f64, up);
         drop(model);
         rebuild(&app);
     }
@@ -249,34 +257,7 @@ impl Controller {
         let Some(draft) = draft else {
             return;
         };
-        let (order, removed) =
-            match save_payload(draft.order.clone(), removed_ids(&draft)) {
-                Ok(payload) => {
-                    let order = payload["order"]
-                        .as_array()
-                        .map(|values| {
-                            values
-                                .iter()
-                                .filter_map(|value| value.as_str().map(str::to_owned))
-                                .collect::<Vec<_>>()
-                        })
-                        .unwrap_or_default();
-                    let removed = payload["removed"]
-                        .as_array()
-                        .map(|values| {
-                            values
-                                .iter()
-                                .filter_map(|value| value.as_str().map(str::to_owned))
-                                .collect::<Vec<_>>()
-                        })
-                        .unwrap_or_default();
-                    (order, removed)
-                }
-                Err(error) => {
-                    super::sheets::notice(&app, &error);
-                    return;
-                }
-            };
+        let (order, removed) = save_payload(&draft.order, &removed_ids(&draft));
         let store = app.state::<Store>();
         match data::save_favorites(&store, &order, &removed) {
             Ok(()) => {
@@ -323,8 +304,20 @@ fn preference(app: &AppHandle, key: &str, value: Value) -> Result<(), String> {
 }
 
 fn startup(app: &AppHandle, enabled: bool) -> Result<(), String> {
+    let previous = app
+        .autolaunch()
+        .is_enabled()
+        .map_err(|error| error.to_string())?;
     crate::settings::set_startup(app, enabled)?;
-    preference(app, "launchOnLogin", Value::Bool(enabled))
+    if let Err(error) = preference(app, "launchOnLogin", Value::Bool(enabled)) {
+        if let Err(rollback) = crate::settings::set_startup(app, previous) {
+            return Err(format!(
+                "{error}. Restoring startup registration failed: {rollback}"
+            ));
+        }
+        return Err(error);
+    }
+    Ok(())
 }
 
 fn default_tool(app: &AppHandle, kind: Kind, command: &str) -> Result<(), String> {
@@ -391,7 +384,12 @@ fn check_updates(app: &AppHandle) -> Result<(), String> {
 }
 
 pub(crate) fn window() -> Option<Retained<NSWindow>> {
-    PANEL.with_borrow(|state| state.as_ref().map(|state| state.window.clone()))
+    PANEL.with_borrow(|state| {
+        state
+            .as_ref()
+            .filter(|state| state.window.isVisible())
+            .map(|state| state.window.clone())
+    })
 }
 
 pub(crate) fn open(app: &AppHandle) -> Result<(), String> {
@@ -502,9 +500,6 @@ fn build_window(mtm: MainThreadMarker) -> Result<Retained<NSWindow>, String> {
     }
     #[cfg(debug_assertions)]
     window.setCollectionBehavior(objc2_app_kit::NSWindowCollectionBehavior::CanJoinAllSpaces);
-    let content = FlippedView::new(mtm);
-    ui::place(&content, 0.0, 0.0, size.width, size.height);
-    window.setContentView(Some(&content));
     Ok(window)
 }
 
@@ -542,6 +537,7 @@ struct Data {
     update: Snapshot,
     legacy: usize,
     migrated: bool,
+    updater_latest: Option<String>,
     draft: Option<Draft>,
 }
 
@@ -574,14 +570,12 @@ impl Data {
         let saved_order = saved.iter().map(|fav| fav.id.clone()).collect::<Vec<_>>();
         let mut draft = model.draft.clone();
         if let Some(active) = &draft
-            && !draft_dirty(saved_order.clone(), active.order.clone(), removed_ids(active))
-                .unwrap_or(true)
+            && !draft_dirty(&saved_order, &active.order, &removed_ids(active))
         {
             draft = None;
         }
         let favorites = match &draft {
-            Some(active) => visible_order(active.order.clone(), removed_ids(active))
-                .unwrap_or_default()
+            Some(active) => visible_order(&active.order, &removed_ids(active))
                 .iter()
                 .filter_map(|id| saved.iter().find(|fav| &fav.id == id).cloned())
                 .collect(),
@@ -603,6 +597,10 @@ impl Data {
             update: updates::snapshot(app),
             legacy: legacy::count(source.as_ref()),
             migrated: config.get(legacy::MIGRATED).and_then(Value::as_bool) == Some(true),
+            updater_latest: config
+                .get("app-updater-state")
+                .and_then(|state| state["latestVersion"].as_str())
+                .map(str::to_owned),
             draft,
         })
     }
@@ -710,6 +708,26 @@ fn rebuild(app: &AppHandle) {
             .position(|(_, command)| command == current)
             .unwrap_or(0);
         let values = items.iter().map(|(_, value)| value.clone()).collect();
+        let edit_label = data.t(match kind {
+            Kind::Editor => "editCustomEditor",
+            Kind::Terminal => "editCustomTerminal",
+            Kind::AiTool => "editCustomAiTool",
+        });
+        let custom_tools = data
+            .prefs
+            .get(kind.custom_key())
+            .and_then(Value::as_array)
+            .map(|list| {
+                list.iter()
+                    .filter_map(|entry| {
+                        Some((
+                            entry["name"].as_str()?.to_owned(),
+                            entry["command"].as_str()?.to_owned(),
+                        ))
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
         builder.choice_row(
             &data.t(kind.preference()),
             &items,
@@ -723,23 +741,9 @@ fn rebuild(app: &AppHandle) {
                     Kind::AiTool => "addCustomAiTool",
                 }),
             )),
-            (!current.is_empty())
-                .then(|| Action::EditTool(kind, current.to_owned()))
-                .filter(|_| {
-                    data.tools
-                        .list(kind)
-                        .iter()
-                        .any(|tool| {
-                            tool.command == current
-                                && tray_core::tools::custom_tool(
-                                    data.prefs
-                                        .get(kind.custom_key())
-                                        .unwrap_or(&Value::Null),
-                                    &tool.command,
-                                )
-                                .is_some()
-                        })
-                }),
+            &edit_label,
+            kind,
+            custom_tools,
         );
     }
     builder.button_row(
@@ -855,9 +859,18 @@ fn rebuild(app: &AppHandle) {
             .or(data.update.ready_version.as_deref())
             .or(matches!(data.update.phase, Phase::UpToDate).then_some(data.version.as_str()))
     } else {
-        None
+        data.updater_latest.as_deref()
     };
     builder.info_row(&data.t("latestVersion"), latest.or(Some("—")));
+    if !data.signed {
+        builder.button_row(
+            &data.t("latestVersion"),
+            None,
+            &data.t("viewReleaseNotes"),
+            Action::Link(view::Link::LatestRelease),
+            latest.is_some(),
+        );
+    }
     if data.signed {
         builder.switch_row(
             &data.t("checkUpdatesInBackground"),
@@ -888,13 +901,13 @@ fn rebuild(app: &AppHandle) {
             data.t("restartToUpdate"),
             Action::RestartUpdate,
             true,
-            true,
+            false,
         )]);
     }
     builder.buttons_row(&[(
         data.t("checkForUpdates"),
         Action::CheckUpdates,
-        data.signed || !data.update.phase.busy(),
+        !data.update.phase.busy() || !data.signed,
         false,
     )]);
     builder.end_card();
@@ -1143,6 +1156,7 @@ impl<'a> Builder<'a> {
         self.y += height;
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn choice_row(
         &mut self,
         title: &str,
@@ -1150,7 +1164,9 @@ impl<'a> Builder<'a> {
         selected: usize,
         action: Action,
         add: Option<(Action, String)>,
-        edit: Option<Action>,
+        edit_label: &str,
+        kind: Kind,
+        edit_tools: Vec<(String, String)>,
     ) {
         self.row_separator();
         let top = self.y;
@@ -1158,20 +1174,27 @@ impl<'a> Builder<'a> {
         let add_button = add.as_ref().map(|(_, label)| {
             ui::icon_button(self.mtm, "plus", label)
         });
-        let edit_button = edit
+        let edit_popup = (!edit_tools.is_empty()).then(|| {
+            let mut items = vec![(edit_label.to_owned(), String::new())];
+            items.extend(edit_tools.iter().cloned());
+            ui::popup(self.mtm, &items, 0)
+        });
+        let edit_width = edit_popup
             .as_ref()
-            .map(|_| ui::icon_button(self.mtm, "pencil", "Edit"));
-        let buttons = usize::from(add_button.is_some()) as f64
-            + usize::from(edit_button.is_some()) as f64;
+            .map(|popup| popup.frame().size.width.max(110.0))
+            .unwrap_or(0.0);
+        let buttons = usize::from(add_button.is_some()) as f64;
         let popup = ui::popup(self.mtm, items, selected);
         let width = 200.0;
         let right = self.right_edge();
         let mut x = right;
-        if let (Some(button), Some(action)) = (&edit_button, edit) {
-            x -= 24.0;
-            ui::place(button, x, top + (height - 24.0) / 2.0, 24.0, 24.0);
-            self.register(action, button, false, false);
-            self.add(button);
+        if let Some(popup) = &edit_popup {
+            x -= edit_width;
+            ui::place(popup, x, top + (height - ui::CONTROL_H) / 2.0, edit_width, ui::CONTROL_H);
+            let commands = edit_tools.iter().map(|(_, command)| command.clone()).collect();
+            self.register(Action::EditToolMenu(kind, commands), popup, true, false);
+            self.add(popup);
+            x -= 8.0;
         }
         if let (Some(button), Some((action, _))) = (&add_button, add) {
             x -= 26.0;
@@ -1305,15 +1328,6 @@ impl<'a> Builder<'a> {
         ui::place(&down, self.right_edge() - 32.0, top + 16.0, 22.0, 22.0);
         self.register(Action::FavoriteDown(index), &down, false, false);
         self.add(&down);
-        if index + 1 < total {
-            ui::separator(
-                self.mtm,
-                &self.root,
-                ui::SIDE + 12.0,
-                top + height - 1.0,
-                self.width() - 24.0,
-            );
-        }
         self.y += height;
     }
 

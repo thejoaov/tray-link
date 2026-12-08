@@ -75,6 +75,36 @@ pub fn save_payload(draft_order: Vec<String>, removed: Vec<String>) -> napi::Res
     })
 }
 
+/// `backupMappings`.
+#[napi(js_name = "backupMappings")]
+pub fn backup_mappings(projects: String) -> napi::Result<String> {
+    run(move || {
+        let projects = crate::js::from_json(&projects)?;
+        let out = port::backup_mappings(projects)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `backupUnavailable`.
+#[napi(js_name = "backupUnavailable")]
+pub fn backup_unavailable(projects: String) -> napi::Result<f64> {
+    run(move || {
+        let projects = crate::js::from_json(&projects)?;
+        let out = port::backup_unavailable(projects)?;
+        Ok(out)
+    })
+}
+
+/// `restoreEnabled`.
+#[napi(js_name = "restoreEnabled")]
+pub fn restore_enabled(draft: bool, projects: String) -> napi::Result<bool> {
+    run(move || {
+        let projects = crate::js::from_json(&projects)?;
+        let out = port::restore_enabled(draft, projects)?;
+        Ok(out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -240,6 +270,65 @@ pub fn save_payload_wire() -> napi::Result<f64> {
         let removed: Vec<String> = r.list(|r| r.string16())?;
         let out = &port::save_payload(draft_order, removed)?;
         wire::write_value(w, out, &S_SAVE_PAYLOAD_OUT)?;
+        Ok(())
+    })
+}
+
+static S_BACKUP_MAPPINGS_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("id", wire::Schema::Str16),
+    ("replacement", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("skip", wire::Schema::Bool),
+]));
+static S_BACKUP_MAPPINGS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("id", wire::Schema::Str16),
+    ("path", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("skip", wire::Schema::Bool),
+]));
+
+/// `backupMappings` over the binary wire.
+#[napi(js_name = "backupMappingsWire")]
+pub fn backup_mappings_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let projects: Vec<serde_json::Value> =
+            r.list(|r| wire::read_value(r, S_BACKUP_MAPPINGS_0.inner()))?;
+        let out = &port::backup_mappings(projects)?;
+        w.tag(1);
+        w.count(out.len());
+        for x0 in out.iter() {
+            wire::write_value(w, x0, S_BACKUP_MAPPINGS_OUT.inner())?;
+        }
+        Ok(())
+    })
+}
+
+static S_BACKUP_UNAVAILABLE_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("available", wire::Schema::Bool),
+    ("skip", wire::Schema::Bool),
+    ("remote", wire::Schema::Bool),
+]));
+
+/// `backupUnavailable` over the binary wire.
+#[napi(js_name = "backupUnavailableWire")]
+pub fn backup_unavailable_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let projects: Vec<serde_json::Value> =
+            r.list(|r| wire::read_value(r, S_BACKUP_UNAVAILABLE_0.inner()))?;
+        let out = &port::backup_unavailable(projects)?;
+        w.f64(*out);
+        Ok(())
+    })
+}
+
+static S_RESTORE_ENABLED_1: wire::Schema = wire::Schema::Dyn;
+
+/// `restoreEnabled` over the binary wire.
+#[napi(js_name = "restoreEnabledWire")]
+pub fn restore_enabled_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let draft: bool = r.bool()?;
+        let projects: serde_json::Value = wire::read_value(r, &S_RESTORE_ENABLED_1)?;
+        let out = &port::restore_enabled(draft, projects)?;
+        w.bool(*out);
         Ok(())
     })
 }

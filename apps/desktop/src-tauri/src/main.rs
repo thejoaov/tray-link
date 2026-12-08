@@ -163,6 +163,14 @@ fn main() -> tauri::Result<()> {
                 if let Ok(id) = std::env::var("TRAY_LINK_PREVIEW_REMOVE") {
                     project_removal::request(app.handle(), &id)?;
                 }
+                if let Ok(id) = std::env::var("TRAY_LINK_PREVIEW_REMOVE_THREAD") {
+                    let handle = app.handle().clone();
+                    std::thread::spawn(move || {
+                        if let Err(error) = project_removal::request(&handle, &id) {
+                            eprintln!("Background removal failed: {error}");
+                        }
+                    });
+                }
                 if std::env::var_os("TRAY_LINK_PREVIEW_REMOTE").is_some() {
                     remote_projects::open(app.handle())?;
                 }

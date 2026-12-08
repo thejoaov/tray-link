@@ -71,6 +71,22 @@ fn used_keys() -> BTreeSet<String> {
         "groupTag",
         "groupParentFolder",
         "groupAlphabetical",
+        "updateCheckFailed",
+        "updateDownloadFailed",
+        "updateVerificationFailed",
+        "updateInstallLocationFailed",
+        "updateFailed",
+        "viewReleaseNotes",
+        "skipBackupProject",
+        "backupDuplicate",
+        "backupTrustHint",
+        "keepCustomToolIcon",
+        "createdBy",
+        "releasesLink",
+        "open",
+        "general",
+        "tools",
+        "behavior",
     ] {
         keys.insert(key.to_string());
     }

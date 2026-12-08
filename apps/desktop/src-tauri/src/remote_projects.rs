@@ -23,8 +23,9 @@ pub fn destination(project: &Value) -> Result<Destination<'_>, &'static str> {
 pub fn open(app: &AppHandle) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
-        crate::native::sheets::remote_project(app);
-        Ok(())
+        let handle = app.clone();
+        app.run_on_main_thread(move || crate::native::sheets::remote_project(&handle))
+            .map_err(|error| error.to_string())
     }
     #[cfg(not(target_os = "macos"))]
     {

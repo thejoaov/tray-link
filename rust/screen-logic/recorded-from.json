@@ -1,27 +1,27 @@
 {
   "unit": "verify/reference/settings-draft.ts",
   "files": 1,
-  "fingerprint": "cae8452f3af1d5b0",
+  "fingerprint": "d086b0d3928a303b",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": false
   },
-  "cases": 824,
-  "cases_hash": "ed964032325486ff",
+  "cases": 1424,
+  "cases_hash": "d8a0c1e998133b29",
   "coverage": {
-    "lines": 42,
-    "reached": 42,
+    "lines": 74,
+    "reached": 74,
     "files": [
       {
         "file": "verify/reference/settings-draft.ts",
-        "lines": 42,
-        "reached": 42,
+        "lines": 74,
+        "reached": 74,
         "missed": ""
       }
     ]
   },
-  "generated": 824,
+  "generated": 1424,
   "dropped": 0,
   "inapplicable": 0
 }

@@ -13,6 +13,7 @@ export function visibleOrder(draftOrder: string[], removed: string[]): string[] 
 // settings.js `orderChanged`: the visible draft differs from the saved order,
 // ignoring the saved rows the user removed.
 export function draftDirty(savedOrder: string[], draftOrder: string[], removed: string[]): boolean {
+  if (removed.length > 0) return true
   const dropped = new Set(removed)
   const visible = visibleOrder(draftOrder, removed)
   return savedOrder.filter((id) => !dropped.has(id)).some((id, index) => visible[index] !== id)
@@ -43,4 +44,35 @@ export function savePayload(draftOrder: string[], removed: string[]): { order: s
     order: draftOrder.filter((id) => !dropped.has(id)),
     removed: [...removed],
   }
+}
+
+// library-backup.js restore payload: only rows with a replacement or a skip
+// travel to the backend.
+export interface RestoreProject {
+  id: string
+  path: string
+  replacement: string | null
+  skip: boolean
+  available: boolean
+  remote: boolean
+  duplicate: boolean
+}
+
+export function backupMappings(projects: RestoreProject[]): { id: string; path: string | null; skip: boolean }[] {
+  return projects
+    .filter(({ replacement, skip }) => replacement || skip)
+    .map(({ id, replacement, skip }) => ({ id, path: replacement ?? null, skip: Boolean(skip) }))
+}
+
+// library-backup.js counts a project as blocking restore when it has no usable
+// folder and the user has not skipped it.
+export function backupUnavailable(projects: RestoreProject[]): number {
+  return projects.filter((project) => !project.available && !project.skip && !project.remote).length
+}
+
+// library-backup.js restore button state. A preview exists and every missing
+// folder was remapped or skipped; with no preview the button is off.
+export function restoreEnabled(draft: boolean, projects: RestoreProject[]): boolean {
+  if (!draft) return false
+  return backupUnavailable(projects) === 0
 }

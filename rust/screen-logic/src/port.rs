@@ -1,27 +1,20 @@
 //! The Rust port of `verify/reference/settings-draft.ts`.
 //!
-//! The source is the favorite draft of the Settings screen, copied out of
-//! `apps/desktop/web/settings.js` without its DOM calls. `rust-anything gate`
-//! compares every recorded call against this file.
+//! The rules themselves live in `tray_core::screen_draft`, so the desktop app
+//! links one implementation and this crate only proves it against the
+//! recorded behavior of the original screens.
 
 #![forbid(unsafe_code)]
 
-use serde_json::json;
-
-fn kept(draft_order: &[String], removed: &[String]) -> Vec<String> {
-    draft_order
-        .iter()
-        .filter(|id| !removed.contains(id))
-        .cloned()
-        .collect()
-}
+use serde_json::Value;
+use tray_core::screen_draft;
 
 /// Port of `visibleOrder` (`verify/reference/settings-draft.ts:8`).
 pub fn visible_order(
     draft_order: Vec<String>,
     removed: Vec<String>,
 ) -> Result<Vec<String>, String> {
-    Ok(kept(&draft_order, &removed))
+    Ok(screen_draft::visible_order(&draft_order, &removed))
 }
 
 /// Port of `draftDirty` (`verify/reference/settings-draft.ts:15`).
@@ -30,12 +23,11 @@ pub fn draft_dirty(
     draft_order: Vec<String>,
     removed: Vec<String>,
 ) -> Result<bool, String> {
-    let visible = kept(&draft_order, &removed);
-    Ok(saved_order
-        .iter()
-        .filter(|id| !removed.contains(id))
-        .enumerate()
-        .any(|(index, id)| visible.get(index) != Some(id)))
+    Ok(screen_draft::draft_dirty(
+        &saved_order,
+        &draft_order,
+        &removed,
+    ))
 }
 
 /// Port of `moveFavorite` (`verify/reference/settings-draft.ts:28`).
@@ -45,98 +37,37 @@ pub fn move_favorite(
     index: f64,
     up: bool,
 ) -> Result<Vec<String>, String> {
-    let mut order = draft_order.clone();
-    if !index.is_finite() || index.fract() != 0.0 || index < 0.0 {
-        return Ok(order);
-    }
-    let visible = kept(&draft_order, &removed);
-    let index = index as usize;
-    let target = if up {
-        match index.checked_sub(1) {
-            Some(target) => target,
-            None => return Ok(order),
-        }
-    } else {
-        match visible.get(index + 1) {
-            Some(_) => index + 1,
-            None => return Ok(order),
-        }
-    };
-    let (Some(id), Some(neighbor)) = (visible.get(index), visible.get(target)) else {
-        return Ok(order);
-    };
-    let (Some(from), Some(to)) = (
-        order.iter().position(|value| value == id),
-        order.iter().position(|value| value == neighbor),
-    ) else {
-        return Ok(order);
-    };
-    order[from] = neighbor.clone();
-    order[to] = id.clone();
-    Ok(order)
+    Ok(screen_draft::move_favorite(
+        &draft_order,
+        &removed,
+        index,
+        up,
+    ))
 }
 
 /// Port of `savePayload` (`verify/reference/settings-draft.ts:51`).
-pub fn save_payload(
-    draft_order: Vec<String>,
-    removed: Vec<String>,
-) -> Result<serde_json::Value, String> {
-    Ok(json!({
-        "order": kept(&draft_order, &removed),
-        "removed": removed,
-    }))
+pub fn save_payload(draft_order: Vec<String>, removed: Vec<String>) -> Result<Value, String> {
+    let (order, removed) = screen_draft::save_payload(&draft_order, &removed);
+    Ok(serde_json::json!({ "order": order, "removed": removed }))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Port of `backupMappings` (`verify/reference/settings-draft.ts:63`).
+pub fn backup_mappings(projects: Vec<Value>) -> Result<Vec<Value>, String> {
+    Ok(screen_draft::backup_mappings(&projects))
+}
 
-    fn ids(values: &[&str]) -> Vec<String> {
-        values.iter().map(|value| (*value).to_string()).collect()
-    }
+/// Port of `backupUnavailable` (`verify/reference/settings-draft.ts:74`).
+pub fn backup_unavailable(projects: Vec<Value>) -> Result<f64, String> {
+    Ok(screen_draft::backup_unavailable(&projects) as f64)
+}
 
-    #[test]
-    fn removal_drops_only_the_chosen_rows() {
-        let order = ids(&["a", "b", "c"]);
-        assert_eq!(
-            visible_order(order.clone(), ids(&["b"])).unwrap(),
-            ids(&["a", "c"])
-        );
+/// Port of `restoreEnabled` (`verify/reference/settings-draft.ts:79`).
+pub fn restore_enabled(draft: bool, projects: Value) -> Result<bool, String> {
+    if !draft {
+        return Ok(false);
     }
-
-    #[test]
-    fn a_draft_is_dirty_only_when_the_visible_order_changes() {
-        let saved = ids(&["a", "b", "c"]);
-        assert!(!draft_dirty(saved.clone(), saved.clone(), Vec::new()).unwrap());
-        assert!(draft_dirty(saved.clone(), ids(&["b", "a", "c"]), Vec::new()).unwrap());
-        assert!(!draft_dirty(saved.clone(), saved, ids(&["b"])).unwrap());
-    }
-
-    #[test]
-    fn moving_past_the_ends_leaves_the_order_alone() {
-        let order = ids(&["a", "b"]);
-        assert_eq!(
-            move_favorite(order.clone(), vec![], 0.0, true).unwrap(),
-            order
-        );
-        assert_eq!(
-            move_favorite(order.clone(), vec![], 1.0, false).unwrap(),
-            order
-        );
-        assert_eq!(
-            move_favorite(order.clone(), vec![], -1.0, false).unwrap(),
-            order
-        );
-        assert_eq!(
-            move_favorite(order.clone(), vec![], f64::NAN, true).unwrap(),
-            order
-        );
-    }
-
-    #[test]
-    fn the_save_payload_keeps_the_visible_order_and_the_removals() {
-        let payload = save_payload(ids(&["a", "b", "c"]), ids(&["c"])).unwrap();
-        assert_eq!(payload["order"], serde_json::json!(["a", "b"]));
-        assert_eq!(payload["removed"], serde_json::json!(["c"]));
-    }
+    let projects = projects
+        .as_array()
+        .ok_or_else(|| "TypeError: projects.filter is not a function".to_string())?;
+    Ok(screen_draft::restore_enabled(true, projects))
 }

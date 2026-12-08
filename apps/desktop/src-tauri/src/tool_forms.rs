@@ -127,8 +127,12 @@ fn window_label(kind: ToolKind, command: Option<&str>) -> String {
 pub fn open(app: &AppHandle, kind: ToolKind, command: Option<&str>) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
-        crate::native::sheets::tool_editor(app, kind, command.map(str::to_owned));
-        Ok(())
+        let command = command.map(str::to_owned);
+        let handle = app.clone();
+        app.run_on_main_thread(move || {
+            crate::native::sheets::tool_editor(&handle, kind, command)
+        })
+        .map_err(|error| error.to_string())
     }
     #[cfg(not(target_os = "macos"))]
     {
