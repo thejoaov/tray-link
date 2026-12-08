@@ -163,7 +163,7 @@ fn detect(kind: Kind, cached: Option<&str>) -> Vec<Value> {
     catalog_definitions(kind, cached)
         .into_iter()
         .filter(|definition| {
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "macos"))]
             if matches!(kind, Kind::AiTool) && definition["command"] == "t3" {
                 return tray_launcher::t3_desktop_available();
             }

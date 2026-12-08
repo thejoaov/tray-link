@@ -1,12 +1,9 @@
-use std::env;
 use std::ffi::OsStr;
 use std::os::windows::process::CommandExt;
 use std::path::{Component, Path, PathBuf, Prefix};
 use std::process::{Command, Stdio};
-use std::thread;
-use std::time::{Duration, Instant};
 
-use crate::{parse_flags, tool_flags};
+use crate::{parse_flags, t3, tool_flags};
 
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
@@ -157,24 +154,13 @@ fn t3_desktop_binary() -> Option<PathBuf> {
 
 fn t3_cli() -> Option<PathBuf> {
     // The desktop refreshes this shim at startup, even without a PATH entry.
-    let home = env::var_os("T3CODE_HOME")
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| env::home_dir().map(|home| home.join(".t3")))?;
-    let shim = home.join("bin").join("t3.cmd");
+    let shim = t3::home()?.join("bin").join("t3.cmd");
     (shim.is_absolute() && shim.is_file()).then_some(shim)
 }
 
-enum T3Activation {
-    Opened,
-    WaitingForDesktop,
-    WaitingForRenderer,
-    Failed,
-}
-
-fn activate_t3(path: &Path, arguments: &[String]) -> T3Activation {
+fn activate_t3(path: &Path, arguments: &[String]) -> t3::Activation {
     let Some(program) = t3_cli() else {
-        return T3Activation::WaitingForDesktop;
+        return t3::Activation::WaitingForDesktop;
     };
     // With no path argument, the desktop CLI opens its working directory.
     let mut command = Command::new(program);
@@ -182,70 +168,26 @@ fn activate_t3(path: &Path, arguments: &[String]) -> T3Activation {
         .creation_flags(CREATE_NO_WINDOW)
         .current_dir(path)
         .arg("app")
-        .args(arguments)
-        .stdin(Stdio::null());
+        .args(arguments);
     if is_unc(path) {
         // A .cmd shim can start in the Windows directory when its cwd is UNC.
         command.arg(path);
     }
-    let output = match command.output() {
-        Ok(output) => output,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return T3Activation::WaitingForDesktop;
-        }
-        Err(_) => return T3Activation::Failed,
-    };
-    if output.status.success() {
-        T3Activation::Opened
-    } else if [&output.stdout, &output.stderr].into_iter().any(|stream| {
-        let text = String::from_utf8_lossy(stream);
-        (text.contains("DesktopAppUnreachableError")
-            && ["connect ENOENT", "connect ECONNREFUSED", "connect EBUSY"]
-                .iter()
-                .any(|error| text.contains(error)))
-            || (output.status.code() == Some(127)
-                && text.contains("T3 Code has moved or been removed."))
-    }) {
-        T3Activation::WaitingForDesktop
-    } else if [&output.stdout, &output.stderr].into_iter().any(|stream| {
-        let text = String::from_utf8_lossy(stream);
-        text.contains("(renderer-unavailable)")
-            && text.contains("The T3 Code window closed before it opened the project.")
-    }) {
-        // T3 can replace its first window during startup and reject a queued launch.
-        T3Activation::WaitingForRenderer
-    } else {
-        T3Activation::Failed
-    }
+    t3::activate(command)
 }
 
 pub(super) fn open_t3_project(path: &Path, arguments: &[String]) -> bool {
-    match activate_t3(path, arguments) {
-        T3Activation::Opened => return true,
-        T3Activation::Failed => return false,
-        T3Activation::WaitingForRenderer => {}
-        T3Activation::WaitingForDesktop => {
+    t3::open_when_ready(
+        || activate_t3(path, arguments),
+        || {
             let Some(desktop) = t3_desktop_binary() else {
                 return false;
             };
             let directory = desktop.parent().unwrap_or(path);
-            if !shell_execute_command(directory, desktop.as_os_str(), "")
+            shell_execute_command(directory, desktop.as_os_str(), "")
                 .env_remove("ELECTRON_RUN_AS_NODE")
                 .status()
                 .is_ok_and(|status| status.success())
-            {
-                return false;
-            }
-        }
-    }
-    let deadline = Instant::now() + Duration::from_secs(15);
-    while Instant::now() < deadline {
-        thread::sleep(Duration::from_millis(350));
-        match activate_t3(path, arguments) {
-            T3Activation::Opened => return true,
-            T3Activation::Failed => return false,
-            T3Activation::WaitingForDesktop | T3Activation::WaitingForRenderer => {}
-        }
-    }
-    false
+        },
+    )
 }

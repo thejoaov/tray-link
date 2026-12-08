@@ -1,11 +1,21 @@
 #![forbid(unsafe_code)]
 
+#[cfg(target_os = "macos")]
+mod macos;
 pub mod remote;
+#[cfg(any(windows, target_os = "macos"))]
+mod t3;
 mod tool_flags;
 #[cfg(windows)]
 mod windows;
 
+#[cfg(target_os = "macos")]
+use macos::open_t3_project;
+#[cfg(target_os = "macos")]
+pub use macos::t3_desktop_available;
 pub use tool_flags::parse_flags;
+#[cfg(windows)]
+use windows::open_t3_project;
 #[cfg(windows)]
 pub use windows::t3_desktop_available;
 
@@ -96,11 +106,14 @@ pub fn open_terminal(path: &Path, terminal: &str, flags: &str) -> bool {
     if let Some(opened) = windows::open_terminal(path, terminal, flags) {
         return opened;
     }
-    open_project(path, terminal, flags, false)
+    // Launch Services does not use our process's cwd when it opens a terminal app.
+    let append_path = cfg!(target_os = "macos")
+        && matches!(terminal.trim(), "open -a Terminal" | "open -a iTerm");
+    open_project(path, terminal, flags, append_path)
 }
 
 pub fn is_t3_desktop_command(tool: &str) -> bool {
-    cfg!(windows) && tool.trim().eq_ignore_ascii_case("t3")
+    cfg!(any(windows, target_os = "macos")) && tool.trim().eq_ignore_ascii_case("t3")
 }
 
 pub fn open_editor_file(path: &Path, editor: &str, flags: &str) -> bool {
@@ -188,13 +201,12 @@ pub fn open_terminal_with_command(path: &Path, terminal: &str, tool: &str, flags
     let Some(arguments) = parse_flags(flags) else {
         return false;
     };
-    #[cfg(windows)]
-    {
-        if is_t3_desktop_command(tool) {
-            return windows::open_t3_project(path, &arguments);
-        }
-        windows::open_terminal_with_command(path, terminal, tool, arguments)
+    #[cfg(any(windows, target_os = "macos"))]
+    if is_t3_desktop_command(tool) {
+        return open_t3_project(path, &arguments);
     }
+    #[cfg(windows)]
+    return windows::open_terminal_with_command(path, terminal, tool, arguments);
     #[cfg(not(windows))]
     open_unix_terminal_with_command(path, terminal, tool, &arguments)
 }

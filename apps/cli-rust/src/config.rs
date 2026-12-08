@@ -158,7 +158,7 @@ mod tests {
 }
 
 fn installed(tool: &Value) -> bool {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     if tool["command"] == "t3" {
         return tray_launcher::t3_desktop_available();
     }
