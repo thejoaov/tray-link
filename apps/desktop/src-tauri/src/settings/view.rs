@@ -318,7 +318,7 @@ fn updates_section(
                 div class="row update-actions" {
                     div class="item-text" role="status" {
                         @if let Some(version) = installed {
-                            small { (t("updateReady").replace("{{version}}", version)) }
+                            strong { (t("updateReady").replace("{{version}}", version)) }
                         }
                         @if signed {
                             @match &update.phase {
@@ -349,7 +349,7 @@ fn updates_section(
                         }
                         @if installed.is_some() {
                             button type="button" class="primary" data-action="restartToUpdate" disabled[!update.can_restart()] {
-                                (icon("refresh")) (t("restartToUpdate"))
+                                (t("restartToUpdate"))
                             }
                         }
                     }
