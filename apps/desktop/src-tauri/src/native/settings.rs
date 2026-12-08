@@ -42,8 +42,8 @@ pub(crate) enum Action {
     DefaultTool(Kind, Vec<String>),
     AddTool(Kind),
     EditTool(Kind, String),
-    Toggle(&'static str, bool),
-    Startup(bool),
+    Toggle(&'static str),
+    Startup,
     OpenConfig,
     Link(view::Link),
     CheckUpdates,
@@ -147,8 +147,8 @@ impl Controller {
             Action::DefaultTool(kind, values) => {
                 default_tool(&app, kind, values.get(selected).map(String::as_str).unwrap_or(""))
             }
-            Action::Toggle(key, _) => preference(&app, key, Value::Bool(on)),
-            Action::Startup(_) => startup(&app, on),
+            Action::Toggle(key) => preference(&app, key, Value::Bool(on)),
+            Action::Startup => startup(&app, on),
             Action::FavoriteUp(index) => return self.reorder(index, true),
             Action::FavoriteDown(index) => return self.reorder(index, false),
             Action::RemoveFavorite(id) => return self.remove_favorite(id),
@@ -403,20 +403,6 @@ pub(crate) fn refresh(app: &AppHandle) -> Result<(), String> {
     app.run_on_main_thread(move || rebuild(&handle)).map_err(|error| error.to_string())
 }
 
-pub(crate) fn is_open() -> bool {
-    PANEL.with_borrow(Option::is_some)
-}
-
-pub(crate) fn locale() -> &'static str {
-    APP.with_borrow(|app| {
-        let config = app
-            .as_ref()
-            .and_then(|app| app.state::<Store>().read().ok())
-            .unwrap_or_default();
-        crate::local_views::locale(config.get(PREFERENCES))
-    })
-}
-
 fn show(app: &AppHandle) -> Result<(), String> {
     let mtm = MainThreadMarker::new().ok_or("The settings panel must open on the main thread")?;
     let already_open = PANEL.with_borrow(|state| {
@@ -629,8 +615,7 @@ fn rebuild(app: &AppHandle) {
     drop(model);
 
     let mut builder = Builder::new(mtm, &controller);
-    builder.header(&data.t("settings"));
-
+    builder.section(&data.t("general"));
     builder.begin_card();
     builder.popup_row(
         &data.t("language"),
@@ -676,6 +661,7 @@ fn rebuild(app: &AppHandle) {
     );
     builder.end_card();
 
+    builder.section(&data.t("tools"));
     builder.begin_card();
     for kind in Kind::ALL {
         let mut items = vec![(data.t("systemDefault"), String::new())];
@@ -727,12 +713,13 @@ fn rebuild(app: &AppHandle) {
     builder.button_row(
         &data.t("openConfigFile"),
         Some(&data.t("openConfigFileDescription")),
-        &data.t("openConfigFile"),
+        &data.t("open"),
         Action::OpenConfig,
         true,
     );
     builder.end_card();
 
+    builder.section(&data.t("behavior"));
     builder.begin_card();
     builder.switch_row(
         &data.t("openOnStartup"),
@@ -742,7 +729,7 @@ fn rebuild(app: &AppHandle) {
             .and_then(Value::as_bool)
             == Some(true),
         true,
-        Action::Startup(true),
+        Action::Startup,
     );
     for toggle in Toggle::ALL {
         builder.switch_row(
@@ -750,7 +737,7 @@ fn rebuild(app: &AppHandle) {
             None,
             data.toggle(toggle),
             !toggle.locked(&Value::Object(data.prefs.clone())),
-            Action::Toggle(toggle.key(), true),
+            Action::Toggle(toggle.key()),
         );
     }
     builder.end_card();
@@ -845,7 +832,7 @@ fn rebuild(app: &AppHandle) {
             None,
             data.toggle(Toggle::CheckUpdatesInBackground),
             true,
-            Action::Toggle(Toggle::CheckUpdatesInBackground.key(), true),
+            Action::Toggle(Toggle::CheckUpdatesInBackground.key()),
         );
     }
     let status = match &data.update.phase {
@@ -922,7 +909,7 @@ fn rebuild(app: &AppHandle) {
     let scroll = NSScrollView::new(mtm);
     ui::place(&scroll, 0.0, 0.0, WIDTH, HEIGHT);
     scroll.setHasVerticalScroller(true);
-    scroll.setAutohidesScrollers(true);
+    scroll.setAutohidesScrollers(false);
     scroll.setBorderType(objc2_app_kit::NSBorderType::NoBorder);
     scroll.setDrawsBackground(false);
     scroll.setDocumentView(Some(&root));
@@ -940,6 +927,7 @@ struct Builder<'a> {
     card_top: f64,
     card: Option<Retained<NSBox>>,
     in_card: bool,
+    card_rows: usize,
 }
 
 impl<'a> Builder<'a> {
@@ -953,6 +941,7 @@ impl<'a> Builder<'a> {
             card_top: 0.0,
             card: None,
             in_card: false,
+            card_rows: 0,
         }
     }
 
@@ -964,13 +953,6 @@ impl<'a> Builder<'a> {
         self.root.addSubview(view);
     }
 
-    fn header(&mut self, title: &str) {
-        let label = ui::label(self.mtm, title, 26.0, true, false);
-        ui::place(&label, ui::SIDE, self.y, self.width(), 34.0);
-        self.add(&label);
-        self.y += 44.0;
-    }
-
     fn section(&mut self, title: &str) {
         let label = ui::label(self.mtm, title, 12.0, true, true);
         ui::place(&label, ui::SIDE, self.y, self.width(), 16.0);
@@ -980,13 +962,27 @@ impl<'a> Builder<'a> {
 
     fn note(&mut self, text: &str) {
         let label = ui::wrapping_label(self.mtm, text, 12.0, true);
-        ui::place(&label, ui::SIDE + 16.0, self.y + 6.0, self.width() - 32.0, 32.0);
+        ui::place(&label, ui::SIDE, self.y + 6.0, self.width(), 32.0);
         self.add(&label);
         self.y += 42.0;
     }
 
+    fn row_separator(&mut self) {
+        if self.card_rows > 0 {
+            ui::separator(
+                self.mtm,
+                &self.root,
+                ui::SIDE + 14.0,
+                self.y - 0.5,
+                self.width() - 28.0,
+            );
+        }
+        self.card_rows += 1;
+    }
+
     fn begin_card(&mut self) {
         self.card_top = self.y;
+        self.card_rows = 0;
         let card = ui::card(
             self.mtm,
             NSRect::new(
@@ -1067,6 +1063,7 @@ impl<'a> Builder<'a> {
         enabled: bool,
         action: Action,
     ) {
+        self.row_separator();
         let top = self.y;
         let height = Self::row_height(detail);
         self.row_text(title, detail, top, self.right_edge() - 52.0);
@@ -1091,11 +1088,11 @@ impl<'a> Builder<'a> {
         selected: usize,
         action: Action,
     ) {
+        self.row_separator();
         let top = self.y;
         let height = Self::row_height(detail);
         let popup = ui::popup(self.mtm, items, selected);
-        popup.sizeToFit();
-        let width = popup.frame().size.width.max(170.0);
+        let width = 200.0;
         self.row_text(title, detail, top, self.right_edge() - width - 12.0);
         ui::place(
             &popup,
@@ -1118,6 +1115,7 @@ impl<'a> Builder<'a> {
         add: Option<(Action, String)>,
         edit: Option<Action>,
     ) {
+        self.row_separator();
         let top = self.y;
         let height = ui::ROW;
         let add_button = add.as_ref().map(|(_, label)| {
@@ -1129,8 +1127,7 @@ impl<'a> Builder<'a> {
         let buttons = usize::from(add_button.is_some()) as f64
             + usize::from(edit_button.is_some()) as f64;
         let popup = ui::popup(self.mtm, items, selected);
-        popup.sizeToFit();
-        let width = popup.frame().size.width.clamp(150.0, 240.0);
+        let width = 200.0;
         let right = self.right_edge();
         let mut x = right;
         if let (Some(button), Some(action)) = (&edit_button, edit) {
@@ -1161,6 +1158,7 @@ impl<'a> Builder<'a> {
     }
 
     fn info_row(&mut self, title: &str, value: Option<&str>) {
+        self.row_separator();
         let top = self.y;
         self.row_text(title, value, top, self.right_edge());
         self.y += ui::ROW;
@@ -1174,6 +1172,7 @@ impl<'a> Builder<'a> {
         action: Action,
         enabled: bool,
     ) {
+        self.row_separator();
         let top = self.y;
         let height = Self::row_height(detail);
         let button = ui::button(self.mtm, button_title);
@@ -1219,6 +1218,7 @@ impl<'a> Builder<'a> {
         up_label: &str,
         down_label: &str,
     ) {
+        self.row_separator();
         let top = self.y;
         let height = 56.0;
         let name = ui::label(self.mtm, &favorite.name, 13.0, true, false);
@@ -1267,6 +1267,7 @@ impl<'a> Builder<'a> {
 
     fn tag_row(&mut self, tag: &str, edit_label: &str, delete_label: &str) {
         let (name, color) = tag_parts(tag);
+        self.row_separator();
         let top = self.y;
         let height = ui::ROW;
         let dot = NSView::new(self.mtm);

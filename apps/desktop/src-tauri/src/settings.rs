@@ -25,7 +25,7 @@ pub fn open(app: &AppHandle, width: f64, height: f64) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let _ = (width, height);
-        return crate::native::settings::open(app);
+        crate::native::settings::open(app)
     }
     #[cfg(not(target_os = "macos"))]
     {

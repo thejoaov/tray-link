@@ -20,7 +20,7 @@
     "removeFavorite": "Remove from favorites",
     "removeFavoriteName": "Remove {{name}} from favorites",
     "discardFavorites": "Discard changes",
-    "listGrouping": "List Grouping",
+    "listGrouping": "List grouping",
     "manageTags": "Manage Tags",
     "editTag": "Edit Tag",
     "deleteTagConfirmation": "Are you sure you want to delete this tag? This will remove the tag from all associated projects.",
@@ -61,7 +61,11 @@
     "tagNameRequired": "Tag name is required.",
     "favoritesDescriptionNative": "Use the arrows to reorder or the star to remove a favorite. Click Save to apply changes.",
     "moveUp": "Move up",
-    "moveDown": "Move down"
+    "moveDown": "Move down",
+    "general": "General",
+    "tools": "Tools",
+    "behavior": "Behavior",
+    "open": "Open"
   },
   "pt": {
     "language": "Idioma",
@@ -84,7 +88,7 @@
     "removeFavorite": "Remover dos favoritos",
     "removeFavoriteName": "Remover {{name}} dos favoritos",
     "discardFavorites": "Descartar alterações",
-    "listGrouping": "Agrupamento da Lista",
+    "listGrouping": "Agrupamento da lista",
     "manageTags": "Gerenciar Tags",
     "editTag": "Editar Tag",
     "deleteTagConfirmation": "Tem certeza que deseja excluir esta tag? Isso removerá a tag de todos os projetos associados.",
@@ -125,7 +129,11 @@
     "tagNameRequired": "O nome da tag é obrigatório.",
     "favoritesDescriptionNative": "Use as setas para reordenar ou a estrela para remover um favorito. Clique em Salvar para aplicar as mudanças.",
     "moveUp": "Mover para cima",
-    "moveDown": "Mover para baixo"
+    "moveDown": "Mover para baixo",
+    "general": "Geral",
+    "tools": "Ferramentas",
+    "behavior": "Comportamento",
+    "open": "Abrir"
   },
   "es": {
     "language": "Idioma",
@@ -189,6 +197,10 @@
     "tagNameRequired": "El nombre de la etiqueta es obligatorio.",
     "favoritesDescriptionNative": "Usa las flechas para reordenar o la estrella para quitar un favorito. Haz clic en Guardar para aplicar los cambios.",
     "moveUp": "Subir",
-    "moveDown": "Bajar"
+    "moveDown": "Bajar",
+    "general": "General",
+    "tools": "Herramientas",
+    "behavior": "Comportamiento",
+    "open": "Abrir"
   }
 }

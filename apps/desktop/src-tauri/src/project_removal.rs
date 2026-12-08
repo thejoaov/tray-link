@@ -6,7 +6,9 @@ use std::sync::Mutex;
 use maud::{Markup, html};
 use serde::Deserialize;
 use serde_json::Value;
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+#[cfg(not(target_os = "macos"))]
+use tauri::WindowEvent;
 use tauri_plugin_dialog::DialogExt;
 use tray_core::storage::Store;
 
@@ -80,7 +82,7 @@ pub fn request(app: &AppHandle, id: &str) -> Result<(), String> {
     {
         let _ = (title, document);
         crate::native::sheets::confirm_removal(app);
-        return Ok(());
+        Ok(())
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -101,12 +103,14 @@ pub fn request(app: &AppHandle, id: &str) -> Result<(), String> {
     }
 }
 
+#[allow(dead_code)]
 fn clear_pending(app: &AppHandle) {
     if let Ok(mut pending) = app.state::<PendingRemoval>().0.lock() {
         pending.take();
     }
 }
 
+#[allow(dead_code)]
 fn render(locale: &str, name: &str, local: bool, delete_files: bool) -> Markup {
     let title = text(locale, "removeProjectTitle");
     let content = html! {
@@ -173,14 +177,6 @@ pub(crate) fn native_cancel(app: &AppHandle) {
     if let Ok(mut pending) = app.state::<PendingRemoval>().0.lock() {
         pending.take();
     }
-}
-
-pub(crate) fn pending_name(app: &AppHandle) -> Option<(String, String)> {
-    let state = app.state::<PendingRemoval>();
-    let pending = state.0.lock().ok()?;
-    pending
-        .as_ref()
-        .map(|project| (project.id.clone(), project.path.to_string_lossy().into_owned()))
 }
 
 #[tauri::command]

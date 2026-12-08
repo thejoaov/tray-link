@@ -55,20 +55,13 @@ pub fn wrapping_label(
     field
 }
 
-pub fn section(mtm: MainThreadMarker, parent: &NSView, title: &str, y: f64) -> f64 {
-    let header = label(mtm, title, 12.0, true, true);
-    place(&header, SIDE, y + 4.0, 400.0, 16.0);
-    parent.addSubview(&header);
-    y + 26.0
-}
-
 pub fn card(mtm: MainThreadMarker, frame: NSRect) -> Retained<NSBox> {
     let card = NSBox::new(mtm);
     card.setBoxType(NSBoxType::Custom);
     card.setBorderWidth(0.0);
     card.setCornerRadius(10.0);
     card.setTransparent(false);
-    card.setFillColor(&NSColor::underPageBackgroundColor());
+    card.setFillColor(&NSColor::controlBackgroundColor());
     card.setFrame(frame);
     card
 }
@@ -87,7 +80,7 @@ pub fn switch(mtm: MainThreadMarker, on: bool, enabled: bool) -> Retained<NSSwit
 pub fn button(mtm: MainThreadMarker, title: &str) -> Retained<NSButton> {
     let button = NSButton::new(mtm);
     button.setTitle(&NSString::from_str(title));
-    button.setBezelStyle(objc2_app_kit::NSBezelStyle::Rounded);
+    button.setBezelStyle(objc2_app_kit::NSBezelStyle::Push);
     button.sizeToFit();
     button
 }
@@ -97,7 +90,9 @@ pub fn icon_button(mtm: MainThreadMarker, symbol: &str, label: &str) -> Retained
     if let Some(image) = image(mtm, symbol) {
         button.setImage(Some(&image));
     }
-    button.setBordered(false);
+    button.setBordered(true);
+    button.setBezelStyle(objc2_app_kit::NSBezelStyle::Push);
+    button.setImagePosition(objc2_app_kit::NSCellImagePosition::ImageOnly);
     button.setTitle(&NSString::from_str(""));
     button.setToolTip(Some(&NSString::from_str(label)));
     let _: () = unsafe { msg_send![&*button, setAccessibilityLabel: &*NSString::from_str(label)] };
@@ -105,8 +100,7 @@ pub fn icon_button(mtm: MainThreadMarker, symbol: &str, label: &str) -> Retained
     button
 }
 
-pub fn image(mtm: MainThreadMarker, symbol: &str) -> Option<Retained<NSImage>> {
-    let _ = mtm;
+pub fn image(_mtm: MainThreadMarker, symbol: &str) -> Option<Retained<NSImage>> {
     NSImage::imageWithSystemSymbolName_accessibilityDescription(
         &NSString::from_str(symbol),
         None,

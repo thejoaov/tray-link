@@ -1,3 +1,4 @@
+#[cfg(not(target_os = "macos"))]
 use maud::html;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -23,7 +24,7 @@ pub fn open(app: &AppHandle) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         crate::native::sheets::remote_project(app);
-        return Ok(());
+        Ok(())
     }
     #[cfg(not(target_os = "macos"))]
     {

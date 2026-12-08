@@ -1,4 +1,4 @@
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::path::PathBuf;
 
 use objc2::rc::Retained;
@@ -317,7 +317,6 @@ struct ToolIvars {
     flags: Retained<NSTextField>,
     icon: Retained<NSTextField>,
     original: Option<String>,
-    created: Cell<u64>,
 }
 
 define_class!(
@@ -441,7 +440,6 @@ pub(crate) fn tool_editor(
                 .as_ref()
                 .and_then(|entry| entry["command"].as_str())
                 .map(str::to_owned),
-            created: Cell::new(0),
         });
         let controller: Retained<ToolController> = unsafe { msg_send![super(this), init] };
         controller

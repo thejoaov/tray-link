@@ -4,10 +4,13 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+#[cfg(not(target_os = "macos"))]
 use maud::html;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use tauri::{AppHandle, Manager, State, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
+#[cfg(not(target_os = "macos"))]
+use tauri::WindowEvent;
 use tauri_plugin_dialog::DialogExt;
 use tray_core::project_list::Project;
 use tray_core::storage::Store;
@@ -627,7 +630,7 @@ pub fn open(app: &AppHandle, store: &Store) -> Result<(), String> {
     {
         let _ = store;
         crate::native::sheets::backup_restore(app);
-        return Ok(());
+        Ok(())
     }
     #[cfg(not(target_os = "macos"))]
     {

@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tray_core::storage::Store;
+#[cfg(not(target_os = "macos"))]
 use tray_core::tools::custom_tool;
 
 use crate::local_views::{self, PREFERENCES, text};
@@ -94,6 +95,7 @@ impl ToolKind {
     }
 }
 
+#[allow(dead_code)]
 struct FormFields {
     key: &'static str,
     title: &'static str,
@@ -102,6 +104,7 @@ struct FormFields {
     examples: [&'static str; 4],
 }
 
+#[allow(dead_code)]
 fn window_label(kind: ToolKind, command: Option<&str>) -> String {
     let base = match kind {
         ToolKind::Editor => "custom-editor",
@@ -121,7 +124,7 @@ pub fn open(app: &AppHandle, kind: ToolKind, command: Option<&str>) -> Result<()
     #[cfg(target_os = "macos")]
     {
         crate::native::sheets::tool_editor(app, kind, command.map(str::to_owned));
-        return Ok(());
+        Ok(())
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -154,6 +157,7 @@ fn current_locale(store: &Store) -> &'static str {
     local_views::locale(preferences.as_ref().and_then(|data| data.get(PREFERENCES)))
 }
 
+#[allow(dead_code)]
 fn tool_form_title(kind: ToolKind, locale: &str, existing: Option<&Value>) -> String {
     if let Some(name) = existing.and_then(|entry| entry["name"].as_str()) {
         format!("{} · {name}", text(locale, "editCustomTool"))
@@ -162,6 +166,7 @@ fn tool_form_title(kind: ToolKind, locale: &str, existing: Option<&Value>) -> St
     }
 }
 
+#[allow(dead_code)]
 fn render(kind: ToolKind, locale: &str, existing: Option<&Value>) -> Markup {
     let fields = kind.fields();
     let value = |name: &str| {

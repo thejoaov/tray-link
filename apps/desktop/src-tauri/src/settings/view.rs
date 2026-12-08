@@ -73,6 +73,7 @@ pub struct Fragment {
     pub content: String,
 }
 
+#[allow(dead_code)]
 pub fn shell() -> Markup {
     html! {
         main id="settings" {}
