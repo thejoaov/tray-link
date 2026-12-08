@@ -1288,16 +1288,22 @@ impl<'a> Builder<'a> {
             18.0,
         );
         self.add(&label);
-        let edit = ui::button(self.mtm, edit_label);
-        let edit_width = edit.frame().size.width.max(60.0) + 16.0;
-        ui::place(&edit, self.right_edge() - edit_width - 84.0, top + 7.0, edit_width, 30.0);
-        self.register(Action::EditTag(tag.to_owned()), &edit, false, false);
-        self.add(&edit);
         let remove = ui::button(self.mtm, delete_label);
-        let remove_width = remove.frame().size.width.max(64.0) + 16.0;
+        let remove_width = remove.frame().size.width.max(64.0) + 20.0;
         ui::place(&remove, self.right_edge() - remove_width, top + 7.0, remove_width, 30.0);
         self.register(Action::RemoveTag(tag.to_owned()), &remove, false, false);
         self.add(&remove);
+        let edit = ui::button(self.mtm, edit_label);
+        let edit_width = edit.frame().size.width.max(60.0) + 20.0;
+        ui::place(
+            &edit,
+            self.right_edge() - remove_width - 8.0 - edit_width,
+            top + 7.0,
+            edit_width,
+            30.0,
+        );
+        self.register(Action::EditTag(tag.to_owned()), &edit, false, false);
+        self.add(&edit);
         self.y += height;
     }
 
