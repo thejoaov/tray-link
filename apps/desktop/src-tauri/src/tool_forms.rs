@@ -74,6 +74,10 @@ impl ToolKind {
         }
     }
 
+    pub(crate) fn examples(self) -> [&'static str; 4] {
+        self.fields().examples
+    }
+
     pub(crate) fn custom_key(self) -> &'static str {
         self.fields().key
     }

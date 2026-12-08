@@ -186,7 +186,13 @@ impl TagController {
         let name = self.ivars().name.stringValue().to_string();
         let color = self.ivars().color.borrow().clone();
         if name.trim().is_empty() {
-            alert(&app, &t(&app, "tagNameRequired"));
+            let mtm = MainThreadMarker::new().expect("tag editor runs on the main thread");
+            let application = objc2_app_kit::NSApplication::sharedApplication(mtm);
+            let _: () = unsafe { objc2::msg_send![&*application, beep] };
+            let field = &self.ivars().name;
+            if let Some(window) = field.window() {
+                window.makeFirstResponder(Some(field));
+            }
             return;
         }
         let store = app.state::<Store>();
@@ -229,20 +235,23 @@ pub(crate) fn tag_editor(app: &AppHandle, tag: &str) {
     }
     let (name, color) = crate::popover::view::tag_parts(tag);
     let label = t(app, "editTag");
-    let sheet = sheet_window(mtm, &label, 380.0, 230.0);
+    let sheet = sheet_window(mtm, &label, 380.0, 250.0);
     let content = FlippedView::new(mtm);
-    ui::place(&content, 0.0, 0.0, 380.0, 230.0);
+    ui::place(&content, 0.0, 0.0, 380.0, 250.0);
+    let heading = ui::label(mtm, &label, 15.0, true, false);
+    ui::place(&heading, 22.0, 14.0, 336.0, 20.0);
+    content.addSubview(&heading);
     sheet.setContentView(Some(&content));
 
     let field = ui::text_field(mtm, name, &t(app, "tagName"));
-    field_row(mtm, &content, &t(app, "tagName"), &field, 20.0, 380.0);
+    field_row(mtm, &content, &t(app, "tagName"), &field, 44.0, 380.0);
 
     let mut swatches = Vec::new();
     let current = color.unwrap_or(PRESET_COLORS[0]);
     let mut x = 22.0;
     for hex in PRESET_COLORS {
         let swatch = ui::swatch(mtm, hex, hex == current);
-        ui::place(&swatch, x, 96.0, 22.0, 22.0);
+        ui::place(&swatch, x, 118.0, 22.0, 22.0);
         content.addSubview(&swatch);
         swatches.push((hex.to_string(), swatch));
         x += 30.0;
@@ -269,9 +278,10 @@ pub(crate) fn tag_editor(app: &AppHandle, tag: &str) {
     }
     let save = ui::button(mtm, &t(app, "save"));
     save.setKeyEquivalent(&NSString::from_str("\r"));
-    ui::place(&save, 380.0 - 22.0 - 90.0, 170.0, 90.0, 32.0);
+    ui::place(&save, 380.0 - 22.0 - 90.0, 192.0, 90.0, 32.0);
     let cancel = ui::button(mtm, &t(app, "cancel"));
-    ui::place(&cancel, 380.0 - 22.0 - 90.0 - 8.0 - 90.0, 170.0, 90.0, 32.0);
+    cancel.setKeyEquivalent(&NSString::from_str("\u{1b}"));
+    ui::place(&cancel, 380.0 - 22.0 - 90.0 - 8.0 - 90.0, 192.0, 90.0, 32.0);
     for (button, tag) in [(&save, 0isize), (&cancel, 1)] {
         unsafe {
             button.setTag(tag);
@@ -401,9 +411,22 @@ pub(crate) fn tool_editor(
         (crate::tool_forms::ToolKind::Ai, true) => "editCustomAiTool",
     };
     let title = t(app, key);
-    let sheet = sheet_window(mtm, &title, 440.0, 400.0);
+    let sheet = sheet_window(mtm, &title, 440.0, 440.0);
     let content = FlippedView::new(mtm);
-    ui::place(&content, 0.0, 0.0, 440.0, 400.0);
+    ui::place(&content, 0.0, 0.0, 440.0, 440.0);
+    let heading = ui::label(mtm, &title, 15.0, true, false);
+    ui::place(&heading, 22.0, 14.0, 396.0, 20.0);
+    content.addSubview(&heading);
+    let examples = kind.examples();
+    let example = ui::label(
+        mtm,
+        &format!("Ex.: {} · {} · {}", examples[0], examples[1], examples[3]),
+        11.0,
+        false,
+        true,
+    );
+    ui::place(&example, 22.0, 40.0, 396.0, 16.0);
+    content.addSubview(&example);
     sheet.setContentView(Some(&content));
 
     let name = ui::text_field(mtm, &value("name"), "Cursor");
@@ -411,7 +434,7 @@ pub(crate) fn tool_editor(
     let command_field = ui::text_field(mtm, &value("command"), "cursor");
     let flags = ui::text_field(mtm, &value("flags"), "--mode=desktop --log-level all");
     let icon = ui::text_field(mtm, &value("iconPath"), "/Applications/Cursor.app");
-    let mut y = 18.0;
+    let mut y = 68.0;
     for (label, field) in [
         (t(app, "name"), &name),
         (t(app, "binary"), &binary),
@@ -456,6 +479,7 @@ pub(crate) fn tool_editor(
     save.setKeyEquivalent(&NSString::from_str("\r"));
     ui::place(&save, 440.0 - 22.0 - 90.0, y + 6.0, 90.0, 32.0);
     let cancel = ui::button(mtm, &t(app, "cancel"));
+    cancel.setKeyEquivalent(&NSString::from_str("\u{1b}"));
     ui::place(&cancel, 440.0 - 22.0 - 90.0 - 8.0 - 90.0, y + 6.0, 90.0, 32.0);
     for (button, tag) in [(&save, 1isize), (&cancel, 2)] {
         unsafe {
@@ -540,9 +564,12 @@ pub(crate) fn remote_project(app: &AppHandle) {
         return;
     };
     let title = t(app, "addRemoteProject");
-    let sheet = sheet_window(mtm, &title, 440.0, 390.0);
+    let sheet = sheet_window(mtm, &title, 440.0, 400.0);
     let content = FlippedView::new(mtm);
-    ui::place(&content, 0.0, 0.0, 440.0, 390.0);
+    ui::place(&content, 0.0, 0.0, 440.0, 400.0);
+    let heading = ui::label(mtm, &title, 15.0, true, false);
+    ui::place(&heading, 22.0, 14.0, 396.0, 20.0);
+    content.addSubview(&heading);
     sheet.setContentView(Some(&content));
 
     let name = ui::text_field(mtm, "", "");
@@ -557,17 +584,17 @@ pub(crate) fn remote_project(app: &AppHandle) {
         0,
     );
     transport.setFrame(NSRect::new(
-        NSPoint::new(22.0, 94.0),
+        NSPoint::new(22.0, 120.0),
         NSSize::new(396.0, 24.0),
     ));
     content.addSubview(&transport);
-    field_row(mtm, &content, &t(app, "remoteProjectName"), &name, 18.0, 440.0);
+    field_row(mtm, &content, &t(app, "remoteProjectName"), &name, 46.0, 440.0);
     let caption = ui::label(mtm, &t(app, "remoteConnection"), 12.0, true, true);
-    ui::place(&caption, 22.0, 76.0, 396.0, 16.0);
+    ui::place(&caption, 22.0, 102.0, 396.0, 16.0);
     content.addSubview(&caption);
-    field_row(mtm, &content, &t(app, "sshTarget"), &target, 130.0, 440.0);
-    hint(mtm, &content, &t(app, "sshHint"), 174.0, 440.0);
-    field_row(mtm, &content, &t(app, "remoteFolder"), &path, 210.0, 440.0);
+    field_row(mtm, &content, &t(app, "sshTarget"), &target, 156.0, 440.0);
+    hint(mtm, &content, &t(app, "sshHint"), 200.0, 440.0);
+    field_row(mtm, &content, &t(app, "remoteFolder"), &path, 236.0, 440.0);
 
     let controller = {
         let this = RemoteController::alloc(mtm).set_ivars(RemoteIvars {
@@ -586,9 +613,10 @@ pub(crate) fn remote_project(app: &AppHandle) {
     }
     let save = ui::button(mtm, &t(app, "save"));
     save.setKeyEquivalent(&NSString::from_str("\r"));
-    ui::place(&save, 440.0 - 22.0 - 90.0, 300.0, 90.0, 32.0);
+    ui::place(&save, 440.0 - 22.0 - 90.0, 330.0, 90.0, 32.0);
     let cancel = ui::button(mtm, &t(app, "cancel"));
-    ui::place(&cancel, 440.0 - 22.0 - 90.0 - 8.0 - 90.0, 300.0, 90.0, 32.0);
+    cancel.setKeyEquivalent(&NSString::from_str("\u{1b}"));
+    ui::place(&cancel, 440.0 - 22.0 - 90.0 - 8.0 - 90.0, 330.0, 90.0, 32.0);
     for (button, tag) in [(&save, 0isize), (&cancel, 1)] {
         unsafe {
             button.setTag(tag);
@@ -844,6 +872,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
     let buttons_y = height - 52.0;
     ui::place(&restore, 538.0 - 120.0, buttons_y, 120.0, 32.0);
     let cancel = ui::button(mtm, &t(app, "cancel"));
+    cancel.setKeyEquivalent(&NSString::from_str("\u{1b}"));
     ui::place(&cancel, 538.0 - 120.0 - 8.0 - 90.0, buttons_y, 90.0, 32.0);
     for (button, tag) in [(&restore, 1isize), (&cancel, 2)] {
         unsafe {

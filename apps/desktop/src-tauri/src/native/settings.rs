@@ -5,7 +5,7 @@ use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSBackingStoreType,
-    NSBox, NSControl, NSControlStateValueOn, NSPopUpButton, NSScrollView, NSSwitch, NSView, NSWindow,
+    NSBox, NSClipView, NSControl, NSControlStateValueOn, NSPopUpButton, NSScrollView, NSSwitch, NSView, NSWindow,
     NSWindowStyleMask,
 };
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize, NSString};
@@ -33,6 +33,7 @@ thread_local! {
 struct OpenPanel {
     window: Retained<NSWindow>,
     controller: Retained<Controller>,
+    scroll: Retained<NSScrollView>,
 }
 
 #[derive(Clone)]
@@ -420,6 +421,13 @@ fn show(app: &AppHandle) -> Result<(), String> {
 
     let controller = Controller::new(mtm, app.clone());
     let window = build_window(mtm)?;
+    let scroll = NSScrollView::new(mtm);
+    ui::place(&scroll, 0.0, 0.0, WIDTH, HEIGHT);
+    scroll.setHasVerticalScroller(true);
+    scroll.setAutohidesScrollers(false);
+    scroll.setBorderType(objc2_app_kit::NSBorderType::NoBorder);
+    scroll.setDrawsBackground(false);
+    window.setContentView(Some(&scroll));
     window.center();
     #[cfg(debug_assertions)]
     window.orderFrontRegardless();
@@ -428,6 +436,7 @@ fn show(app: &AppHandle) -> Result<(), String> {
         *state = Some(OpenPanel {
             window,
             controller,
+            scroll,
         });
     });
     activate();
@@ -440,6 +449,7 @@ fn activate() {
         return;
     };
     let application = NSApplication::sharedApplication(mtm);
+    application.activate();
     #[allow(deprecated)]
     application.activateIgnoringOtherApps(true);
 }
@@ -593,10 +603,14 @@ impl Data {
 }
 
 fn rebuild(app: &AppHandle) {
-    let Some((window, controller)) = PANEL.with_borrow(|state| {
-        state
-            .as_ref()
-            .map(|state| (state.window.clone(), state.controller.clone()))
+    let Some((window, controller, scroll)) = PANEL.with_borrow(|state| {
+        state.as_ref().map(|state| {
+            (
+                state.window.clone(),
+                state.controller.clone(),
+                state.scroll.clone(),
+            )
+        })
     }) else {
         return;
     };
@@ -744,7 +758,7 @@ fn rebuild(app: &AppHandle) {
 
     if !data.favorites.is_empty() || data.dirty() {
         builder.section(&data.t("favorites"));
-        builder.note(&data.t("favoritesDescriptionNative"));
+        builder.note_outside(&data.t("favoritesDescriptionNative"));
         builder.begin_card();
         if data.favorites.is_empty() {
             builder.note(&data.t("favoritesEmptyDraft"));
@@ -761,13 +775,13 @@ fn rebuild(app: &AppHandle) {
         }
         builder.end_card();
         builder.buttons_row(&[
-            (data.t("save"), Action::SaveFavorites, data.dirty(), true),
             (
                 data.t("discardFavorites"),
                 Action::DiscardFavorites,
                 data.dirty(),
                 false,
             ),
+            (data.t("save"), Action::SaveFavorites, data.dirty(), true),
         ]);
     }
 
@@ -899,21 +913,19 @@ fn rebuild(app: &AppHandle) {
     );
     builder.end_card();
 
+    let created = data.t("createdBy");
     builder.footer(&[
         ("github.com/thejoaov/tray-link", view::Link::Repository),
-        ("Created by @thejoaov", view::Link::Creator),
-        ("Releases", view::Link::Releases),
+        (&created, view::Link::Creator),
+        (&data.t("releasesLink"), view::Link::Releases),
     ]);
 
     let (root, actions) = builder.finish();
-    let scroll = NSScrollView::new(mtm);
-    ui::place(&scroll, 0.0, 0.0, WIDTH, HEIGHT);
-    scroll.setHasVerticalScroller(true);
-    scroll.setAutohidesScrollers(false);
-    scroll.setBorderType(objc2_app_kit::NSBorderType::NoBorder);
-    scroll.setDrawsBackground(false);
+    let clip = scroll.contentView();
+    let offset = clip.bounds().origin;
     scroll.setDocumentView(Some(&root));
-    window.setContentView(Some(&scroll));
+    clip.scrollToPoint(offset);
+    scroll.reflectScrolledClipView(&clip);
     window.setTitle(&NSString::from_str(&data.t("settings")));
     controller.ivars().model.borrow_mut().actions = actions;
 }
@@ -962,9 +974,16 @@ impl<'a> Builder<'a> {
 
     fn note(&mut self, text: &str) {
         let label = ui::wrapping_label(self.mtm, text, 12.0, true);
+        ui::place(&label, ui::SIDE + 16.0, self.y + 6.0, self.width() - 32.0, 32.0);
+        self.add(&label);
+        self.y += 36.0;
+    }
+
+    fn note_outside(&mut self, text: &str) {
+        let label = ui::wrapping_label(self.mtm, text, 12.0, true);
         ui::place(&label, ui::SIDE, self.y + 6.0, self.width(), 32.0);
         self.add(&label);
-        self.y += 42.0;
+        self.y += 36.0;
     }
 
     fn row_separator(&mut self) {
@@ -1160,7 +1179,21 @@ impl<'a> Builder<'a> {
     fn info_row(&mut self, title: &str, value: Option<&str>) {
         self.row_separator();
         let top = self.y;
-        self.row_text(title, value, top, self.right_edge());
+        let label = ui::label(self.mtm, title, 13.0, false, false);
+        ui::place(&label, ui::SIDE + 16.0, top + (ui::ROW - 18.0) / 2.0, 300.0, 18.0);
+        self.add(&label);
+        let value = value.unwrap_or("—").to_owned();
+        let field = ui::label(self.mtm, &value, 13.0, false, true);
+        field.setAlignment(objc2_app_kit::NSTextAlignment::Right);
+        let width = 220.0;
+        ui::place(
+            &field,
+            self.right_edge() - width,
+            top + (ui::ROW - 18.0) / 2.0,
+            width,
+            18.0,
+        );
+        self.add(&field);
         self.y += ui::ROW;
     }
 
@@ -1239,7 +1272,8 @@ impl<'a> Builder<'a> {
             15.0,
         );
         self.add(&path);
-        let remove = ui::icon_button(self.mtm, "star.slash", remove_label);
+        let remove = ui::icon_button(self.mtm, "star.fill", remove_label);
+        remove.setContentTintColor(Some(&objc2_app_kit::NSColor::systemOrangeColor()));
         ui::place(&remove, ui::SIDE + 8.0, top + 16.0, 20.0, 20.0);
         self.register(Action::RemoveFavorite(favorite.id.clone()), &remove, false, false);
         self.add(&remove);

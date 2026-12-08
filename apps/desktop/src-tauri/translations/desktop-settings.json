@@ -65,7 +65,9 @@
     "general": "General",
     "tools": "Tools",
     "behavior": "Behavior",
-    "open": "Open"
+    "open": "Open",
+    "createdBy": "Created by @thejoaov",
+    "releasesLink": "Releases"
   },
   "pt": {
     "language": "Idioma",
@@ -133,7 +135,9 @@
     "general": "Geral",
     "tools": "Ferramentas",
     "behavior": "Comportamento",
-    "open": "Abrir"
+    "open": "Abrir",
+    "createdBy": "Criado por @thejoaov",
+    "releasesLink": "Versões"
   },
   "es": {
     "language": "Idioma",
@@ -201,6 +205,8 @@
     "general": "General",
     "tools": "Herramientas",
     "behavior": "Comportamiento",
-    "open": "Abrir"
+    "open": "Abrir",
+    "createdBy": "Creado por @thejoaov",
+    "releasesLink": "Versiones"
   }
 }
