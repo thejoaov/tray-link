@@ -490,3 +490,9 @@ ts	id	event	commit	hash	note	result
 2026-12-08T09:25:51Z	signed-updates	sync	05e4b81	b829f7d1fe3730f3	The status row drops the repeated title and still gates the restart action on successfully installed bundles.	holds
 2026-12-08T09:25:51Z	desktop-release-version	run	05e4b81	8920385e84dfd5c8	exit 0, 0.2 s	holds
 2026-12-08T09:25:52Z	desktop-release-version	sync	05e4b81	8920385e84dfd5c8	The settings status polish keeps the running and ready version behavior intact.	holds
+2026-12-08T09:36:24Z	desktop-settings	run	a55ae89	7967b5465d3bab6a	exit 0, 3.3 s	holds
+2026-12-08T09:36:28Z	desktop-settings	sync	a55ae89	7967b5465d3bab6a	The ready version and restart action stay visible at all tested desktop widths.	holds
+2026-12-08T09:36:28Z	signed-updates	run	a55ae89	66d2d5f9bd1076a8	exit 0, 0.3 s	holds
+2026-12-08T09:36:28Z	signed-updates	sync	a55ae89	66d2d5f9bd1076a8	The stronger readiness label and text-only restart action preserve the signed updater state and enabled rules.	holds
+2026-12-08T09:36:28Z	desktop-release-version	run	a55ae89	9253d82aa3322092	exit 0, 0.2 s	holds
+2026-12-08T09:36:28Z	desktop-release-version	sync	a55ae89	9253d82aa3322092	Settings continues to distinguish the running bundle from the version ready to launch.	holds
