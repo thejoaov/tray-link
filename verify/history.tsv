@@ -430,3 +430,40 @@ ts	id	event	commit	hash	note	result
 2026-12-06T05:19:45Z	desktop-tool-forms	sync	ce7df73	4f3298e71fda32bb	Rechecked validation, locale rendering and save behavior after the final dialog spacing and copy adjustments.	holds
 2026-12-06T05:22:17Z	desktop-settings	run	b266965	49e45dba2170b496	exit 0, 13.1 s	holds
 2026-12-06T05:22:30Z	desktop-settings	sync	b266965	49e45dba2170b496	Rechecked ce7df73; the only settings CSS change removes the pointer cursor from a disabled picker. All settings tests and native per-tool edit flows passed.	holds
+2026-12-08T08:52:29Z	signed-updates	amend	02ac8a9	3976110fc3d8f5a0	was {"property":"An update requires a configured signing key, and an earlier cached version alone cannot enable installation.","covers":"apps/desktop/src-tauri/src/settings/updates.rs,apps/desktop/src-tauri/src/settings/view.rs,apps/desktop/src-tauri/tauri.release.conf.json","command":"cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml settings::view::tests::requires_a_signed_release_channel_before_enabling_update_installation","level":"sampled"} evidence: 02ac8a9 adds signed background installation and an explicit restart state.	unchecked
+2026-12-08T08:52:29Z	macos-release-assets	amend	02ac8a9	1713c7ac78efcec2	was {"property":"Release staging requires every platform installer, preserves the native and Electron macOS ZIP names, and includes signed updater files only as a matching pair.","covers":".github/workflows/build-manual.yml,.github/workflows/build-macos-rust.yml,.github/workflows/pull-request-rust.yml,.github/workflows/release.yml,apps/desktop/package-macos.sh,scripts/prepare-release-assets.sh,verify/macos-release-assets.sh","command":"bash verify/macos-release-assets.sh","level":"sampled"} evidence: 02ac8a9 requires signed macOS update assets for stable releases and enables self-update only for complete Homebrew channels.	unchecked
+2026-12-08T08:52:30Z	macos-popover-click	run	02ac8a9	5093c13e084b8020	exit 0, 3.4 s	holds
+2026-12-08T08:52:33Z	macos-popover-click	sync	02ac8a9	5093c13e084b8020	The ready template and optional context menu item leave left mouse down and up for the existing popover.	holds
+2026-12-08T08:52:33Z	desktop-settings	run	02ac8a9	1a3b694c0989b575	exit 0, 0.3 s	holds
+2026-12-08T08:52:33Z	desktop-settings	sync	02ac8a9	1a3b694c0989b575	The same transaction stores explicit removals and new ranks, and the WebView queues refreshes during drag.	holds
+2026-12-08T08:52:33Z	signed-updates	run	02ac8a9	3976110fc3d8f5a0	exit 0, 0.2 s	holds
+2026-12-08T08:52:34Z	signed-updates	sync	02ac8a9	3976110fc3d8f5a0	Restart is derived from completed installation, and the controlled timer and single-flight tests passed.	holds
+2026-12-08T08:52:34Z	linux-tray-activation	run	02ac8a9	9db8881cfbae1f5f	exit 0, 2.6 s	holds
+2026-12-08T08:52:36Z	linux-tray-activation	sync	02ac8a9	9db8881cfbae1f5f	Only the macOS ready menu and the shared menu constructor changed, and Xfce passes on the Linux candidate.	holds
+2026-12-08T08:52:37Z	linux-sway-tray	run	02ac8a9	b98edbcfcae3cc92	exit 0, 7.4 s	holds
+2026-12-08T08:52:44Z	linux-sway-tray	sync	02ac8a9	b98edbcfcae3cc92	Updater initialization is guarded for macOS, and Waybar passes on Wayland and Xwayland using the Linux candidate.	holds
+2026-12-08T08:52:44Z	macos-native-inputs	run	02ac8a9	c6a8dbcadf031ff7	exit 0, 8.9 s	holds
+2026-12-08T08:52:53Z	macos-native-inputs	sync	02ac8a9	c6a8dbcadf031ff7	The macOS setup still installs drag, deep links and tray interaction before enabling update checks.	holds
+2026-12-08T08:52:53Z	preview-profile-upgrade	run	02ac8a9	2e8665713d06ff52	exit 0, 0.5 s	holds
+2026-12-08T08:52:54Z	preview-profile-upgrade	sync	02ac8a9	2e8665713d06ff52	Updater setup runs after the existing Store bootstrap, and first-run migration and dry runs pass.	holds
+2026-12-08T08:52:54Z	linux-installed-profile	run	02ac8a9	2d5c2c623e606474	exit 1, 0.9 s	broken
+2026-12-08T08:52:55Z	desktop-release-version	run	02ac8a9	e9ca4c6b46080dce	exit 0, 0.4 s	holds
+2026-12-08T08:52:55Z	desktop-release-version	sync	02ac8a9	e9ca4c6b46080dce	Settings uses the currently executing package version even after a newer bundle replaces it on disk.	holds
+2026-12-08T08:52:55Z	macos-release-assets	run	02ac8a9	1713c7ac78efcec2	exit 0, 0.3 s	holds
+2026-12-08T08:52:56Z	macos-release-assets	sync	02ac8a9	1713c7ac78efcec2	Stable release staging requires the two updater files and the cask checks both before declaring self-updates.	holds
+2026-12-08T08:52:56Z	linux-popover-appearance	run	02ac8a9	3029207cae8ca3b3	exit 1, 0.1 s	broken
+2026-12-08T08:52:56Z	project-menu-recovery	run	02ac8a9	9a2eeb821e5be426	exit 1, 0.6 s	broken
+2026-12-08T08:52:57Z	git-popover-status	run	02ac8a9	d3a699d0441563ed	exit 0, 0.4 s	holds
+2026-12-08T08:52:57Z	git-popover-status	sync	02ac8a9	d3a699d0441563ed	The popover bootstrap drops a release fetch, and Git status still passes its separate real repository cases.	holds
+2026-12-08T08:54:01Z	linux-installed-profile	run	02ac8a9	2d5c2c623e606474	exit 0, 7 s	holds
+2026-12-08T08:54:08Z	linux-installed-profile	sync	02ac8a9	2d5c2c623e606474	Only the macOS updater has a new dependency, and the Linux installed profile still works in the desktop and CLI.	holds
+2026-12-08T08:54:08Z	linux-popover-appearance	run	02ac8a9	3029207cae8ca3b3	exit 0, 1.2 s	holds
+2026-12-08T08:54:09Z	linux-popover-appearance	sync	02ac8a9	3029207cae8ca3b3	Removing the duplicate release metadata fetch leaves Linux layout, focus and keyboard search intact.	holds
+2026-12-08T08:54:09Z	project-menu-recovery	run	02ac8a9	9a2eeb821e5be426	exit 0, 7 s	holds
+2026-12-08T08:54:16Z	project-menu-recovery	sync	02ac8a9	9a2eeb821e5be426	The removed metadata action was macOS-only and the real Linux WebView still covers retries and removal.	holds
+2026-12-08T08:55:23Z	signed-updates	run	add63fe	20f3a15f03b61f4d	exit 0, 3.7 s	holds
+2026-12-08T08:55:27Z	signed-updates	sync	add63fe	20f3a15f03b61f4d	Release selection rejects prereleases before the updater can offer or install them.	holds
+2026-12-08T08:55:27Z	desktop-release-version	run	add63fe	0b211f289a90983f	exit 0, 0.2 s	holds
+2026-12-08T08:55:27Z	desktop-release-version	sync	add63fe	0b211f289a90983f	Filtering preview releases leaves Settings bound to the version of the process and bundle.	holds
+2026-12-08T08:55:28Z	macos-release-assets	run	add63fe	fd5aa6d368fe7d06	exit 0, 0.3 s	holds
+2026-12-08T08:55:28Z	macos-release-assets	sync	add63fe	fd5aa6d368fe7d06	Production still requires both updater files, and prerelease tags do not become the latest stable release.	holds
