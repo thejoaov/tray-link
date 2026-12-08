@@ -5,6 +5,7 @@
   let version = 0
   let pending = false
   let drag
+  let refreshAfterDrag = false
   let dirtyFavorites = false
   const removedFavorites = new Set()
 
@@ -22,11 +23,18 @@
   }
 
   const refresh = async () => {
-    if (drag) return
+    if (drag) {
+      refreshAfterDrag = true
+      return
+    }
     const request = ++version
     try {
       const fragment = await core.invoke('settings_view')
-      if (request !== version || drag) return
+      if (request !== version) return
+      if (drag) {
+        refreshAfterDrag = true
+        return
+      }
       const order = dirtyFavorites ? favoriteRows().map((row) => row.dataset.id) : []
       const editor = settings.querySelector('.tag-editor:not([hidden])')
       const draft = editor && {
@@ -75,7 +83,7 @@
     return null
   }
 
-  const run = async (action, done) => {
+  const run = async (action, done, fetchReleaseMetadata = false) => {
     if (pending) return
     pending = true
     status.hidden = true
@@ -96,7 +104,7 @@
           'https://raw.githubusercontent.com/thejoaov/tray-link/main/crates/tray-core/assets/supported-tool-catalog.json',
         )
       }
-      if (action.type === 'checkUpdates') {
+      if (fetchReleaseMetadata) {
         action.release = await fetchJson('https://api.github.com/repos/thejoaov/tray-link/releases/latest')
       }
       await core.invoke('settings_action', { action })
@@ -172,10 +180,12 @@
       case 'openLink':
         run({ type, target: link })
         break
-      case 'installUpdate':
+      case 'checkUpdates':
+        run({ type }, undefined, button.hasAttribute('data-release-metadata'))
+        break
+      case 'restartToUpdate':
       case 'installCli':
       case 'uninstallCli':
-      case 'checkUpdates':
       case 'reloadTools':
       case 'migrate':
       case 'openConfig':
@@ -251,6 +261,10 @@
     if (event.type === 'pointercancel') row.parentElement.insertBefore(row, next)
     else if (row.nextElementSibling !== next) dirtyFavorites = true
     ranks()
+    if (refreshAfterDrag) {
+      refreshAfterDrag = false
+      refresh()
+    }
   }
 
   settings.addEventListener('pointerup', finishDrag)

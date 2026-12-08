@@ -4833,6 +4833,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tempfile",
  "tiny_http",
+ "tokio",
  "tray-core",
  "tray-launcher",
  "uuid",

@@ -51,7 +51,7 @@ The **Build (Manual)** workflow option `build-macos` uploads this bundle as `Tra
 
 For a signed updater package, pass the HTTPS release asset directory as the second argument to `package-macos.sh`. Set `TAURI_UPDATER_PUBLIC_KEY`, `TAURI_SIGNING_PRIVATE_KEY` and the optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the build environment. The output contains the universal ZIP, `Tray-Link-macOS-universal.app.tar.gz` and `latest.json`, with the same version and archive for both architectures. Local builds use ad hoc signing by default. Set `APPLE_SIGNING_IDENTITY` to sign the bundle with a certificate in your macOS keychain. The updater archive uses a separate signing key.
 
-The **Build and Release** workflow requires a release tag matching the root package version. It publishes the notarized universal ZIP at the existing Homebrew URL and a second filename recognized by the previous macOS Electron updater. The release job verifies the notarization ticket on the packaged app before uploading it. PR and manual candidate builds use ad hoc signing.
+The **Build and Release** workflow requires a release tag matching the root package version. It publishes the notarized universal ZIP at the existing Homebrew URL, a second ZIP filename recognized by the previous macOS Electron updater, and the signed update archive and manifest. The release job verifies the notarization ticket on the app in the ZIP and in the updater archive. PR and manual candidate builds use ad hoc signing.
 
 Configure the GitHub Actions environment `release` for the official build.
 
@@ -64,7 +64,7 @@ Configure the GitHub Actions environment `release` for the official build.
 | Variable | `APPLE_API_ISSUER` | App Store Connect team key Issuer ID |
 | Variable | `APPLE_API_KEY` | App Store Connect team key ID |
 
-For in-app updates from Rust builds, set `TAURI_UPDATER_PUBLIC_KEY` in the release environment's **Variables** section and the matching `TAURI_SIGNING_PRIVATE_KEY` and optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in its **Secrets** section. Without that pair, the Rust app offers the GitHub release page for manual downloads.
+For stable releases, set `TAURI_UPDATER_PUBLIC_KEY` in the release environment's **Variables** section and the matching `TAURI_SIGNING_PRIVATE_KEY` and optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in its **Secrets** section. Keep a copy of the signing key in the release team's secret store so future updates can be verified by existing installs. The release job requires the signing pair. Local builds without the pair offer the GitHub release page for manual downloads.
 
 ## Linux and Windows packages
 

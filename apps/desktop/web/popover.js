@@ -378,9 +378,6 @@
     ])
     await Promise.all([refresh(), resize()])
     await core.invoke('popover_action', { action: { type: 'show' } })
-    if (document.documentElement.dataset.trayPopoverMaterial === 'macos') {
-      setTimeout(() => void checkRelease().catch(console.warn), 4000)
-    }
     const url =
       'https://raw.githubusercontent.com/thejoaov/tray-link/main/crates/tray-core/assets/supported-tool-catalog.json'
     try {
@@ -393,18 +390,6 @@
     } catch {
       // The desktop uses the locally saved or bundled catalog when offline.
     }
-  }
-  async function checkRelease() {
-    let release = null
-    try {
-      const response = await fetch('https://api.github.com/repos/thejoaov/tray-link/releases/latest', {
-        headers: { Accept: 'application/vnd.github+json' },
-      })
-      if (response.ok) release = await response.json()
-    } catch {
-      // Keep the previous release details when offline.
-    }
-    await core.invoke('popover_action', { action: { type: 'cacheRelease', release } })
   }
   boot().catch(report)
 })()

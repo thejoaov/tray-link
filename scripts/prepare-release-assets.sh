@@ -16,10 +16,7 @@ if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]]; then
 fi
 zip=Tray-Link-macOS-universal.zip
 archive=Tray-Link-macOS-universal.app.tar.gz
-macos_files=("$zip")
-if [[ -e "$macos/$archive" || -e "$macos/latest.json" ]]; then
-  macos_files+=("$archive" latest.json)
-fi
+macos_files=("$zip" "$archive" latest.json)
 for name in "${macos_files[@]}"; do
   if [[ ! -s "$macos/$name" ]]; then
     echo "macOS release is missing $name" >&2
@@ -27,8 +24,19 @@ for name in "${macos_files[@]}"; do
   fi
 done
 
-if [[ -f "$macos/latest.json" ]] && [[ $(jq -er '.version | select(type == "string")' "$macos/latest.json") != "$version" ]]; then
+if [[ $(jq -er '.version | select(type == "string")' "$macos/latest.json") != "$version" ]]; then
   echo 'The updater manifest must match the desktop release version' >&2
+  exit 1
+fi
+
+if ! jq -e --arg archive "$archive" '
+  .platforms["darwin-aarch64"] == .platforms["darwin-x86_64"] and
+  (.platforms["darwin-aarch64"] |
+    (.signature | type == "string" and test("\\S")) and
+    (.url | type == "string" and startswith("https://") and endswith("/" + $archive))
+  )
+' "$macos/latest.json" >/dev/null; then
+  echo 'The updater manifest must reference the signed universal archive for both macOS architectures' >&2
   exit 1
 fi
 desktop_files=(

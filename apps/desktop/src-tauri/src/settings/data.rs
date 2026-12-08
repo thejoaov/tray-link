@@ -18,6 +18,7 @@ pub enum Toggle {
     ShowRecentProjects,
     RemoveFromDiskByDefault,
     RequireProjectDeletionConfirmation,
+    CheckUpdatesInBackground,
 }
 
 impl Toggle {
@@ -36,6 +37,7 @@ impl Toggle {
             Self::ShowRecentProjects => "showRecentProjects",
             Self::RemoveFromDiskByDefault => "removeFromDiskByDefault",
             Self::RequireProjectDeletionConfirmation => "requireProjectDeletionConfirmation",
+            Self::CheckUpdatesInBackground => "checkUpdatesInBackground",
         }
     }
 

@@ -70,9 +70,6 @@ pub enum Action {
     CacheTools {
         catalog: Value,
     },
-    CacheRelease {
-        release: Option<Value>,
-    },
 }
 
 #[tauri::command]
@@ -186,17 +183,6 @@ pub async fn popover_action(
             store.update(|config| {
                 config.insert(tools::CATALOG_KEY.into(), catalog);
             })
-        }
-        Action::CacheRelease { release } => {
-            #[cfg(target_os = "macos")]
-            {
-                crate::settings::updates::cache_legacy_release(app, &store, release.as_ref())
-            }
-            #[cfg(not(target_os = "macos"))]
-            {
-                let _ = release;
-                Ok(())
-            }
         }
     }
     .map(|()| true)

@@ -75,7 +75,7 @@ pub enum Action {
     CheckUpdates {
         release: Option<Value>,
     },
-    InstallUpdate,
+    RestartToUpdate,
     InstallCli,
     UninstallCli,
     Migrate,
@@ -112,6 +112,7 @@ pub async fn settings_view(
         cli::status(app, &config),
         &app.package_info().version.to_string(),
         updates::configured(app),
+        &updates::snapshot(app),
     )?;
     window
         .set_title(view::text(rendered.language, "settings"))
@@ -133,6 +134,8 @@ pub async fn settings_action(
                 return Err("Unknown language".into());
             }
             data::set_preference(&store, "locale", json!(locale))?;
+            #[cfg(target_os = "macos")]
+            updates::refresh_tray(app);
         }
         Action::Grouping { mode } => {
             if !matches!(
@@ -143,7 +146,13 @@ pub async fn settings_action(
             }
             data::set_preference(&store, "groupingMode", json!(mode))?;
         }
-        Action::Toggle { key, value } => data::set_preference(&store, key.key(), json!(value))?,
+        Action::Toggle { key, value } => {
+            data::set_preference(&store, key.key(), json!(value))?;
+            #[cfg(target_os = "macos")]
+            if matches!(key, data::Toggle::CheckUpdatesInBackground) {
+                updates::set_periodic(app, value);
+            }
+        }
         Action::Startup { enabled } => {
             let previous = app
                 .autolaunch()
@@ -210,13 +219,17 @@ pub async fn settings_action(
         }
         Action::CheckUpdates { release } => {
             #[cfg(target_os = "macos")]
-            updates::check(app, &store, release.as_ref()).await?;
+            if updates::configured(app) {
+                updates::request_check(app);
+            } else {
+                updates::check_legacy(app, &store, release.as_ref())?;
+            }
             #[cfg(not(target_os = "macos"))]
             let _ = release;
         }
-        Action::InstallUpdate => {
+        Action::RestartToUpdate => {
             #[cfg(target_os = "macos")]
-            return updates::install(app, &store).await;
+            return updates::restart(app);
             #[cfg(not(target_os = "macos"))]
             return Err("In-app updates are only available on macOS".into());
         }

@@ -79,7 +79,7 @@ jobs:
             echo 'The release tag must match the package version in the checked-out commit' >&2
             exit 1
           fi
-          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_P8; do
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_P8 TAURI_UPDATER_PUBLIC_KEY TAURI_SIGNING_PRIVATE_KEY; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Configure $name in the release environment."
               exit 1
@@ -90,13 +90,13 @@ jobs:
           export APPLE_API_KEY_PATH="$signing_dir/AuthKey.p8"
           (umask 077; printf '%s\n' "$APPLE_API_KEY_P8" > "$APPLE_API_KEY_PATH")
           unset APPLE_API_KEY_P8
-          if [[ -z "$TAURI_UPDATER_PUBLIC_KEY" && -z "$TAURI_SIGNING_PRIVATE_KEY" ]]; then
-            bash apps/desktop/package-macos.sh artifacts
-          else
-            bash apps/desktop/package-macos.sh artifacts "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
-          fi
+          bash apps/desktop/package-macos.sh artifacts "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
           ditto -x -k artifacts/Tray-Link-macOS-universal.zip "$signing_dir"
           xcrun stapler validate "$signing_dir/Tray Link.app"
+          mkdir "$signing_dir/update"
+          tar -xzf artifacts/Tray-Link-macOS-universal.app.tar.gz -C "$signing_dir/update"
+          codesign --verify --deep --strict "$signing_dir/update/Tray Link.app"
+          xcrun stapler validate "$signing_dir/update/Tray Link.app"
 
       - uses: actions/upload-artifact@v4
         with:

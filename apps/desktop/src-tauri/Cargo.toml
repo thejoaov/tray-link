@@ -33,9 +33,13 @@ tauri = { version = "~2.13.0", features = ["tray-icon"] }
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["NSApplication", "NSDragging", "NSEvent", "NSPasteboard", "NSPopover", "NSScreen", "NSStatusBarButton", "NSStatusItem", "NSView", "NSViewController", "NSWindow"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["NSGeometry", "NSNotification", "NSURL"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSFileManager", "NSGeometry", "NSNotification", "NSString", "NSURL"] }
 plist = "1"
 tauri-plugin-updater = "2"
+tokio = { version = "1", features = ["sync", "time"] }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt", "test-util"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-autostart = "2"

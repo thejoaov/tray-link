@@ -40,8 +40,15 @@
     "viewReleaseNotes": "View release",
     "updaterUnsupported": "In-app updates are only available on macOS.",
     "checkForUpdates": "Check for updates",
-    "installUpdate": "Install update",
-    "updaterAvailable": "Version {{version}} is available to install."
+    "checkUpdatesInBackground": "Check for updates every 30 minutes",
+    "restartToUpdate": "Restart to Update",
+    "updateReady": "Version {{version}} is ready.",
+    "updateChecking": "Checking for updates…",
+    "updateDownloading": "Downloading and verifying the update…",
+    "updateInstalling": "Installing the update…",
+    "updateUpToDate": "You’re up to date.",
+    "updateFailed": "Could not update. Try checking again.",
+    "updaterUnconfigured": "Download the latest release to enable automatic updates."
   },
   "pt": {
     "language": "Idioma",
@@ -84,8 +91,15 @@
     "viewReleaseNotes": "Ver release",
     "updaterUnsupported": "As atualizações no app estão disponíveis apenas no macOS.",
     "checkForUpdates": "Verificar atualizações",
-    "installUpdate": "Instalar atualização",
-    "updaterAvailable": "A versão {{version}} está disponível para instalar."
+    "checkUpdatesInBackground": "Checar atualizações a cada 30 minutos",
+    "restartToUpdate": "Reiniciar para atualizar",
+    "updateReady": "A versão {{version}} está pronta.",
+    "updateChecking": "Verificando atualizações…",
+    "updateDownloading": "Baixando e verificando a atualização…",
+    "updateInstalling": "Instalando a atualização…",
+    "updateUpToDate": "Você já está na versão mais recente.",
+    "updateFailed": "Não foi possível atualizar. Tente verificar novamente.",
+    "updaterUnconfigured": "Baixe a release mais recente para ativar as atualizações automáticas."
   },
   "es": {
     "language": "Idioma",
@@ -128,7 +142,14 @@
     "viewReleaseNotes": "Ver release",
     "updaterUnsupported": "Las actualizaciones dentro de la app solo están disponibles en macOS.",
     "checkForUpdates": "Buscar actualizaciones",
-    "installUpdate": "Instalar actualización",
-    "updaterAvailable": "La versión {{version}} está disponible para instalar."
+    "checkUpdatesInBackground": "Buscar actualizaciones cada 30 minutos",
+    "restartToUpdate": "Reiniciar para actualizar",
+    "updateReady": "La versión {{version}} está lista.",
+    "updateChecking": "Buscando actualizaciones…",
+    "updateDownloading": "Descargando y verificando la actualización…",
+    "updateInstalling": "Instalando la actualización…",
+    "updateUpToDate": "Ya tienes la última versión.",
+    "updateFailed": "No se pudo actualizar. Vuelve a buscar actualizaciones.",
+    "updaterUnconfigured": "Descarga la última versión para activar las actualizaciones automáticas."
   }
 }

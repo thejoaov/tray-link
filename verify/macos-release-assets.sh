@@ -56,10 +56,23 @@ grep -q 'manifest must match the desktop release version' "$scratch/mismatch.log
 
 mkdir "$scratch/unsigned"
 cp "$macos/$zip" "$scratch/unsigned/"
-bash "$selector" "$desktop" "$scratch/unsigned-output" "$scratch/unsigned" 2.3.1
-cmp "$macos/$zip" "$scratch/unsigned-output/$legacy_zip"
+if bash "$selector" "$desktop" "$scratch/unsigned-output" "$scratch/unsigned" 2.3.1 > "$scratch/unsigned.log" 2>&1; then
+  echo 'FAIL release accepted an unsigned macOS build' >&2
+  exit 1
+fi
+grep -q "missing $archive" "$scratch/unsigned.log"
+test ! -e "$scratch/unsigned-output/$legacy_zip"
 test ! -e "$scratch/unsigned-output/latest.json"
 test ! -e "$scratch/unsigned-output/$archive"
+
+node apps/desktop/build-updater-manifest.mjs 2.3.1 "$macos/$archive" \
+  https://example.test/releases/download/v2.3.1 > "$scratch/valid.json"
+jq 'del(.platforms["darwin-x86_64"])' "$scratch/valid.json" > "$macos/latest.json"
+if bash "$selector" "$desktop" "$scratch/missing-platform" "$macos" 2.3.1 > "$scratch/platform.log" 2>&1; then
+  echo 'FAIL release accepted an updater manifest missing Intel support' >&2
+  exit 1
+fi
+grep -q 'signed universal archive for both macOS architectures' "$scratch/platform.log"
 for keys in public private; do
   public_key=
   private_key=
@@ -75,4 +88,33 @@ for keys in public private; do
   grep -q 'Set both TAURI_UPDATER_PUBLIC_KEY and TAURI_SIGNING_PRIVATE_KEY' "$scratch/signing.log"
   test ! -e "$scratch/partial-key"
 done
-echo 'PASS release staging preserves all installers, both macOS ZIP names and the matching signed updater when configured'
+
+# Exercise the same manifest check and cask template that run on the release worker.
+awk '
+  /^[[:space:]]*release=\$\(gh api / { printing = 1 }
+  printing { print substr($0, 11) }
+  printing && /^[[:space:]]*CASK$/ { exit }
+' .github/workflows/homebrew-cask-sync.yml > "$scratch/generate-cask.sh"
+test -s "$scratch/generate-cask.sh"
+(
+  cd "$scratch"
+  export CASK_NAME=tray-link RELEASE_TAG=v2.3.1 RELEASE_VERSION=2.3.1 GITHUB_REPOSITORY=fixture/tray-link
+  export FIXTURE_ZIP="$macos/$zip"
+  gh() { cat "$FIXTURE_RELEASE"; }
+  curl() { cat "$FIXTURE_ZIP" > "$3"; }
+  export -f gh curl
+  export FIXTURE_RELEASE="$scratch/release.json"
+  jq -n --arg zip "$zip" --arg archive "$archive" '{
+    assets: [{name: $zip, browser_download_url: ("https://example.test/" + $zip)}, {name: $archive}, {name: "latest.json"}]
+  }' > "$FIXTURE_RELEASE"
+  bash generate-cask.sh
+  grep -qx '  auto_updates true' homebrew-tap/Casks/tray-link.rb
+  jq 'del(.assets[] | select(.name == "latest.json"))' "$FIXTURE_RELEASE" > incomplete-release.json
+  mv incomplete-release.json "$FIXTURE_RELEASE"
+  bash generate-cask.sh
+  if grep -q auto_updates homebrew-tap/Casks/tray-link.rb; then
+    echo 'FAIL cask advertises self-updates without a published updater manifest' >&2
+    exit 1
+  fi
+)
+echo 'PASS release staging requires all installers, both macOS ZIP names and the matching signed updater'

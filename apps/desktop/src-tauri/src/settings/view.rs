@@ -7,6 +7,7 @@ use serde_json::{Map, Value};
 use super::{
     cli,
     data::{self, Toggle},
+    updates::{Phase, Snapshot},
 };
 use crate::{
     local_views::{PREFERENCES, locale},
@@ -83,6 +84,7 @@ pub fn render(
     cli_status: cli::Status,
     current_version: &str,
     signed_updates: bool,
+    update: &Snapshot,
 ) -> Result<Fragment, String> {
     let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
     let language = locale(Some(prefs));
@@ -176,7 +178,7 @@ pub fn render(
             }
         }
         (cli_section(language, prefs, cli_status))
-        (updates_section(language, config, current_version, signed_updates))
+        (updates_section(language, config, current_version, signed_updates, update))
         section {
             h2 { (t("libraryBackup")) }
             div class="card" {
@@ -261,12 +263,23 @@ fn updates_section(
     config: &Map<String, Value>,
     current_version: &str,
     signed: bool,
+    update: &Snapshot,
 ) -> Markup {
     let t = |key| text(language, key);
     let updater = config.get("app-updater-state").unwrap_or(&Value::Null);
-    let available = super::updates::signed_version(updater, signed);
-    let latest = available.or_else(|| updater["latestVersion"].as_str());
     let supported = cfg!(target_os = "macos");
+    let installed = update.installed_version.as_deref().filter(|_| signed);
+    let latest = if signed {
+        update
+            .offered_version
+            .as_deref()
+            .or(installed)
+            .or(matches!(update.phase, Phase::UpToDate).then_some(current_version))
+    } else {
+        updater["latestVersion"].as_str()
+    };
+    let periodic = Toggle::CheckUpdatesInBackground;
+    let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
     html! {
         section {
             h2 { (t("updates")) }
@@ -282,28 +295,54 @@ fn updates_section(
                         (t("latestVersion"))
                         small { (latest.unwrap_or("—")) }
                     }
-                    button type="button" data-action="openLink" data-target="latestRelease" disabled[release_page(config).is_none()] {
+                    button type="button" data-action="openLink" data-target="latestRelease" {
                         (icon("open-outline")) (t("viewReleaseNotes"))
                     }
                 }
+                @if signed {
+                    label class="row" {
+                        span { (t(periodic.label())) }
+                        input type="checkbox" role="switch" data-toggle=(periodic.key()) class="switch" checked[periodic.value(prefs)];
+                    }
+                }
                 div class="row update-actions" {
-                    div {
+                    div class="item-text" role="status" {
                         (t("updates"))
-                        small {
-                            @if let Some(version) = available {
-                                (t("updaterAvailable").replace("{{version}}", version))
-                            } @else if supported {
-                                (t("checkForUpdates"))
-                            } @else {
-                                (t("updaterUnsupported"))
+                        @if let Some(version) = installed {
+                            small { (t("updateReady").replace("{{version}}", version)) }
+                        }
+                        @if signed {
+                            @match &update.phase {
+                                Phase::Checking => { small { (t("updateChecking")) } }
+                                Phase::Downloading => { small { (t("updateDownloading")) } }
+                                Phase::Installing => { small { (t("updateInstalling")) } }
+                                Phase::Failed(error) => {
+                                    small { (t("updateFailed")) }
+                                    small { (error) }
+                                }
+                                Phase::UpToDate => {
+                                    @if installed.is_none() {
+                                        small { (t("updateUpToDate")) }
+                                    }
+                                }
+                                Phase::Idle | Phase::Restarting => {}
                             }
+                        } @else if supported {
+                            small { (t("updaterUnconfigured")) }
+                        } @else {
+                            small { (t("updaterUnsupported")) }
                         }
                     }
                     div class="controls" {
-                        button type="button" data-action="checkUpdates" disabled[!supported] {
+                        button type="button" data-action="checkUpdates"
+                            data-release-metadata[supported && !signed] disabled[(!supported && !signed) || update.phase.busy()] {
                             (icon("refresh")) (t("checkForUpdates"))
                         }
-                        button type="button" data-action="installUpdate" disabled[available.is_none()] { (icon("download-outline")) (t("installUpdate")) }
+                        @if installed.is_some() {
+                            button type="button" class="primary" data-action="restartToUpdate" disabled[!update.can_restart()] {
+                                (icon("refresh")) (t("restartToUpdate"))
+                            }
+                        }
                     }
                 }
             }
@@ -429,6 +468,7 @@ mod tests {
             cli::Status::default(),
             "2.2.9",
             false,
+            &Snapshot::default(),
         )
         .unwrap();
         assert_eq!(fragment.language, "pt");
@@ -445,13 +485,27 @@ mod tests {
 
     #[test]
     fn requires_a_signed_release_channel_before_enabling_update_installation() {
-        let config = json!({"app-updater-state":{"signedVersion":"2.4.0"}});
+        let config = json!({
+            "app-updater-state":{"signedVersion":"9.0.0"},
+            "user-preferences":{"checkUpdatesInBackground":true}
+        });
         let config = config.as_object().unwrap();
-        let preview = updates_section("en", config, "2.2.9", false).into_string();
-        assert!(preview.contains("data-action=\"installUpdate\" disabled"));
-        let release = updates_section("en", config, "2.2.9", true).into_string();
-        assert!(!release.contains("data-action=\"installUpdate\" disabled"));
-        assert!(release.contains("Version 2.4.0 is available"));
+        let installed = Snapshot {
+            installed_version: Some("2.4.0".into()),
+            ..Snapshot::default()
+        };
+        let preview = updates_section("en", config, "2.2.9", false, &installed).into_string();
+        assert!(!preview.contains("data-action=\"restartToUpdate\""));
+        let idle = updates_section("en", config, "2.2.9", true, &Snapshot::default()).into_string();
+        assert!(!idle.contains("data-action=\"restartToUpdate\""));
+        assert!(!idle.contains("9.0.0"));
+        let release = updates_section("en", config, "2.2.9", true, &installed).into_string();
+        assert!(release.contains("data-action=\"restartToUpdate\""));
+        assert!(!release.contains("data-action=\"restartToUpdate\" disabled"));
+        assert!(release.contains("Version 2.4.0 is ready."));
+        assert!(
+            release.contains("data-toggle=\"checkUpdatesInBackground\" class=\"switch\" checked")
+        );
     }
 
     #[test]
@@ -470,6 +524,7 @@ mod tests {
             cli::Status::default(),
             "3.0.1",
             false,
+            &Snapshot::default(),
         )
         .unwrap();
         for (kind, command) in [

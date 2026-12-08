@@ -26,6 +26,8 @@ mod linux;
 
 #[cfg(target_os = "macos")]
 const TRAY_ICON: &[u8] = include_bytes!("../assets/tray-template.png");
+#[cfg(target_os = "macos")]
+const UPDATE_ICON: &[u8] = include_bytes!("../assets/tray-template-update.png");
 #[cfg(not(target_os = "macos"))]
 const TRAY_ICON: &[u8] = include_bytes!("../assets/tray-icon.png");
 
@@ -36,10 +38,6 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 
 #[cfg(not(target_os = "linux"))]
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
-    let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, Some("CmdOrCtrl+Q"))?;
-    let menu = Menu::with_items(app, &[&settings, &quit])?;
-
     let icon = Image::from_bytes(TRAY_ICON)?;
     let builder = TrayIconBuilder::with_id("tray-link");
     let builder = if cfg!(target_os = "macos") {
@@ -50,10 +48,16 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 
     builder
         .tooltip("Tray Link")
-        .menu(&menu)
+        .menu(&menu(app, None)?)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "settings" => open_settings(app),
+            #[cfg(target_os = "macos")]
+            "restart-to-update" => {
+                if let Err(error) = crate::settings::updates::restart(app) {
+                    eprintln!("Could not restart for update: {error}");
+                }
+            }
             "quit" => app.exit(0),
             _ => {}
         })
@@ -78,6 +82,28 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             }
         })
         .build(app)?;
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn menu(app: &AppHandle, restart: Option<(&str, bool)>) -> tauri::Result<Menu<tauri::Wry>> {
+    let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit", true, Some("CmdOrCtrl+Q"))?;
+    let menu = Menu::with_items(app, &[&settings])?;
+    if let Some((label, enabled)) = restart {
+        let item = MenuItem::with_id(app, "restart-to-update", label, enabled, None::<&str>)?;
+        menu.append(&item)?;
+    }
+    menu.append(&quit)?;
+    Ok(menu)
+}
+
+#[cfg(target_os = "macos")]
+pub fn show_update_ready(app: &AppHandle, label: &str, enabled: bool) -> tauri::Result<()> {
+    if let Some(tray) = app.tray_by_id("tray-link") {
+        tray.set_icon_templated(Some(Image::from_bytes(UPDATE_ICON)?))?;
+        tray.set_menu(Some(menu(app, Some((label, enabled)))?))?;
+    }
     Ok(())
 }
 

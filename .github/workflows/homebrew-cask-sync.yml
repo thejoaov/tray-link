@@ -23,21 +23,17 @@ jobs:
       CASK_NAME: tray-link
       HOMEBREW_TAP_REPO: thejoaov/homebrew-tap
     steps:
-      - name: Checkout source repo (for tags)
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Resolve latest git tag
+      - name: Resolve latest published release
         id: latest_tag
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
-          git fetch --tags --force
-          latest_tag=$(git tag --sort=-v:refname | head -n1)
+          latest_tag=$(gh api "/repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
 
           if [ -z "${latest_tag}" ]; then
-            echo "Could not resolve latest git tag."
+            echo "Could not resolve latest release tag."
             exit 1
           fi
 
@@ -75,8 +71,13 @@ jobs:
         run: |
           set -euo pipefail
 
-          asset_url=$(gh api "/repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" |
-            jq -er '.assets[] | select(.name == "Tray-Link-macOS-universal.zip") | .browser_download_url')
+          release=$(gh api "/repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")
+          asset_url=$(jq -er '.assets[] | select(.name == "Tray-Link-macOS-universal.zip") | .browser_download_url' <<< "$release")
+          auto_updates=$(jq -r '
+            [.assets[].name] |
+            if index("latest.json") and index("Tray-Link-macOS-universal.app.tar.gz")
+            then "  auto_updates true" else empty end
+          ' <<< "$release")
           archive=$(mktemp)
           trap 'rm -f "$archive"' EXIT
           curl -fsSL "$asset_url" -o "$archive"
@@ -94,6 +95,7 @@ jobs:
             name "Tray Link"
             desc "Manage your projects from the system tray"
             homepage "https://github.com/thejoaov/tray-link"
+          $auto_updates
 
             app "Tray Link.app"
             binary "#{appdir}/Tray Link.app/Contents/Resources/tlink-#{arch}", target: "tlink"
