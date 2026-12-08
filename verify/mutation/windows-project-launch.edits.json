@@ -1,0 +1,20 @@
+[
+  {
+    "file": "crates/tray-launcher/src/windows.rs",
+    "find": "$process.UseShellExecute = $true",
+    "replace": "$process.UseShellExecute = $false",
+    "why": "Reuse redirected streams instead of attaching a new console."
+  },
+  {
+    "file": "crates/tray-launcher/src/windows.rs",
+    "find": ".args([\"-d\", \".\"])",
+    "replace": ".args([\"-d\", r\"C:\\Windows\"])",
+    "why": "Start Windows Terminal in a system folder instead of the project."
+  },
+  {
+    "file": "crates/tray-launcher/src/windows.rs",
+    "find": "        .arg(\"app\")",
+    "replace": "",
+    "why": "Restore the bare T3 CLI invocation."
+  }
+]

@@ -1,0 +1,24 @@
+# made by 100x verify mutate
+# command: pwsh -NoProfile -File verify/windows-project-launch.ps1
+# defect: crates/tray-launcher/src/windows.rs:124 edit: Reuse redirected streams instead of attaching a new console.
+# exit: 1
+# digest: 93fc3d9eaf2e86e7
+FAIL  windows-project-launch. a planted defect made the check fail at crates/tray-launcher/src/windows.rs:124: edit: Reuse redirected streams instead of attaching a new console. (exit 1)
+Compiling tray-launcher v2.3.0 (<project>\crates\tray-launcher)
+   Compiling tlink-preview v1.0.0 (<project>\apps\cli-rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.82s
+Opened "Fixture" in terminal (cmd.exe)
+FAIL cmd (exit 0): expected '<project>\.100x\project-launch-d6cf7e6c00da46f8a335791b015e0c21\projeto ç & files; 100%!', got '<project>\.100x\project-launch-d6cf7e6c00da46f8a335791b015e0c21\projeto ç & files; 100%! | True'
+Opened "Fixture" in terminal (powershell.exe)
+FAIL powershell (exit 0): expected '<project>\.100x\project-launch-d6cf7e6c00da46f8a335791b015e0c21\projeto ç & files; 100%!', got '<project>\.100x\project-launch-d6cf7e6c00da46f8a335791b015e0c21\projeto ç & files; 100%! | True'
+Opened "Fixture" in terminal (wt.exe)
+PASS wt: <project>\.100x\project-launch-d6cf7e6c00da46f8a335791b015e0c21\projeto ç & files; 100%! | False
+Opened "Fixture" in T3 Code
+PASS t3: app
+PASS missing --terminal rejected with the profile intact
+PASS missing --ai rejected with the profile intact
+Exception: <project>\verify\windows-project-launch.ps1:110
+Line |
+ 110 |  … ilures.Count) { throw "Launch regressions: $($failures -join ', ')" }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Launch regressions: cmd, powershell

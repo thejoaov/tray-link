@@ -86,7 +86,7 @@ pub fn open_project(store: &Store, args: OpenArgs) -> Result<(), String> {
             &preferences["customTerminals"],
             default_terminal,
         )?;
-        if tray_launcher::open_project(path, &command, &flags, false) {
+        if tray_launcher::open_terminal(path, &command, &flags) {
             println!("Opened \"{project_name}\" in terminal ({command})");
             last_used = Some(("terminal", command));
         } else {
@@ -107,7 +107,11 @@ pub fn open_project(store: &Store, args: OpenArgs) -> Result<(), String> {
             default.unwrap_or_default(),
         )?;
         if tray_launcher::open_terminal_with_command(path, default_terminal, &command, &flags) {
-            println!("Opened \"{project_name}\" in AI tool ({command}) via {default_terminal}");
+            if tray_launcher::is_t3_desktop_command(&command) {
+                println!("Opened \"{project_name}\" in T3 Code");
+            } else {
+                println!("Opened \"{project_name}\" in AI tool ({command}) via {default_terminal}");
+            }
             last_used = Some(("aiTool", command));
         } else {
             errors.push(format!("AI tool error: could not run {command}"));

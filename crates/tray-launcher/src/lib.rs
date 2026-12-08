@@ -2,8 +2,12 @@
 
 pub mod remote;
 mod tool_flags;
+#[cfg(windows)]
+mod windows;
 
 pub use tool_flags::parse_flags;
+#[cfg(windows)]
+pub use windows::t3_desktop_available;
 
 #[cfg(not(target_os = "windows"))]
 use std::env;
@@ -85,6 +89,18 @@ fn binary_directories() -> Vec<PathBuf> {
 
 pub fn open_project(path: &Path, tool: &str, flags: &str, append_project: bool) -> bool {
     path.is_dir() && open_target(path, path, tool, flags, append_project)
+}
+
+pub fn open_terminal(path: &Path, terminal: &str, flags: &str) -> bool {
+    #[cfg(windows)]
+    if let Some(opened) = windows::open_terminal(path, terminal, flags) {
+        return opened;
+    }
+    open_project(path, terminal, flags, false)
+}
+
+pub fn is_t3_desktop_command(tool: &str) -> bool {
+    cfg!(windows) && tool.trim().eq_ignore_ascii_case("t3")
 }
 
 pub fn open_editor_file(path: &Path, editor: &str, flags: &str) -> bool {
@@ -169,24 +185,35 @@ pub fn open_terminal_with_command(path: &Path, terminal: &str, tool: &str, flags
         return false;
     }
 
-    let normalized = terminal.trim().to_lowercase();
     let Some(arguments) = parse_flags(flags) else {
         return false;
     };
+    #[cfg(windows)]
+    {
+        if is_t3_desktop_command(tool) {
+            return windows::open_t3_project(path, &arguments);
+        }
+        windows::open_terminal_with_command(path, terminal, tool, arguments)
+    }
     #[cfg(not(windows))]
+    open_unix_terminal_with_command(path, terminal, tool, &arguments)
+}
+
+#[cfg(not(windows))]
+fn open_unix_terminal_with_command(
+    path: &Path,
+    terminal: &str,
+    tool: &str,
+    arguments: &[String],
+) -> bool {
+    let normalized = terminal.trim().to_lowercase();
     let tool = {
         #[cfg(target_os = "macos")]
         let template =
-            tool_flags::macos_app_arguments(tool, &arguments).then(|| format!("{tool} --args"));
+            tool_flags::macos_app_arguments(tool, arguments).then(|| format!("{tool} --args"));
         #[cfg(target_os = "macos")]
         let tool = template.as_deref().unwrap_or(tool);
-        tool_flags::shell_command(tool, &arguments)
-    };
-    #[cfg(windows)]
-    let tool = if arguments.is_empty() {
-        tool.to_owned()
-    } else {
-        tool_flags::windows_command(tool, arguments)
+        tool_flags::shell_command(tool, arguments)
     };
     let tool = tool.as_str();
     let mut command = if cfg!(target_os = "macos") && normalized.contains("iterm") {
@@ -227,18 +254,6 @@ pub fn open_terminal_with_command(path: &Path, terminal: &str, tool: &str, flags
                 &shell_session(path, tool),
             ],
         )
-    } else if cfg!(target_os = "windows") {
-        let path = path.to_string_lossy();
-        if normalized.contains("wt.exe") || normalized == "wt" {
-            command_with_args("wt.exe", &["-d", &path, "cmd.exe", "/k", tool])
-        } else if normalized.contains("powershell") {
-            command_with_args(
-                "powershell.exe",
-                &["-NoProfile", "-NoExit", "-Command", tool],
-            )
-        } else {
-            command_with_args("cmd.exe", &["/D", "/V:OFF", "/K", tool])
-        }
     } else if normalized.contains("gnome-terminal") {
         let directory = format!("--working-directory={}", path.display());
         let script = format!("{tool}; exec bash");
@@ -263,24 +278,17 @@ pub fn open_terminal_with_command(path: &Path, terminal: &str, tool: &str, flags
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    if cfg!(target_os = "windows") {
-        let Ok(mut child) = command.spawn() else {
-            return false;
-        };
-        std::thread::spawn(move || {
-            let _ = child.wait();
-        });
-        return true;
-    }
     command.status().is_ok_and(|status| status.success())
 }
 
+#[cfg(not(windows))]
 fn command_with_args(program: &str, args: &[&str]) -> Command {
     let mut command = Command::new(program);
     command.args(args);
     command
 }
 
+#[cfg(not(windows))]
 fn shell_session(path: &Path, tool: &str) -> String {
     format!(
         "cd {} && {tool}",
@@ -288,6 +296,7 @@ fn shell_session(path: &Path, tool: &str) -> String {
     )
 }
 
+#[cfg(not(windows))]
 fn applescript_string(value: &str) -> String {
     format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
 }

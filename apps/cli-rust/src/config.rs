@@ -158,6 +158,10 @@ mod tests {
 }
 
 fn installed(tool: &Value) -> bool {
+    #[cfg(windows)]
+    if tool["command"] == "t3" {
+        return tray_launcher::t3_desktop_available();
+    }
     let binary = tool["binary"].as_str();
     let binary_found = tool["enableBinaryCheck"].as_bool() == Some(true)
         && binary.is_some_and(|name| {

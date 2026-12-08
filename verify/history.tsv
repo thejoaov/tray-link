@@ -506,3 +506,14 @@ ts	id	event	commit	hash	note	result
 2026-12-08T09:56:22Z	macos-popover-click	sync	7981621	1714c59160a02af1	Existing click behavior remains intact. Native AppKit QA separately verified the new localized right-click commands launch the signed installed version.	holds
 2026-12-08T09:56:22Z	linux-tray-activation	run	7981621	c112450ce7b86e02	exit 0, 3.6 s	holds
 2026-12-08T09:56:26Z	linux-tray-activation	sync	7981621	c112450ce7b86e02	Localized menu changes use the macOS tray path. The isolated Xfce tray continued to open the popover and Settings.	holds
+2026-12-08T17:25:41Z	windows-project-launch	add	b4625b2	bdc1ef1ef3b59dc2	Local terminals start with interactive input in the registered Windows folder and T3 Code opens the same folder through its desktop command.	unchecked
+2026-12-08T17:27:24Z	windows-project-launch	run	b4625b2	3fb7bcfa3f547f15	exit 0, 3.5 s	holds
+2026-12-08T17:27:57Z	windows-project-launch	mutate	b4625b2	3fb7bcfa3f547f15	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/windows-project-launch.txt	killed 3 of 3
+2026-12-08T17:30:43Z	windows-project-launch	mutate	b4625b2	2e8d88cc0486afda	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/windows-project-launch.txt	killed 3 of 3
+2026-12-08T17:30:43Z	windows-project-launch	run	b4625b2	2e8d88cc0486afda	exit 0, 2.7 s	holds
+2026-12-08T17:34:47Z	windows-project-launch	mutate	b4625b2	50abc811c5534376	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/windows-project-launch.txt	killed 3 of 3
+2026-12-08T17:34:47Z	windows-project-launch	run	b4625b2	50abc811c5534376	exit 0, 7.5 s	holds
+2026-12-08T17:34:55Z	windows-project-launch	sync	b4625b2	50abc811c5534376	Rechecked current Windows launch code, the interactive handles and working directory, and the native T3 activation with an isolated installed desktop.	holds
+2026-12-08T17:36:09Z	windows-project-launch	mutate	b4625b2	90860894800bd087	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/windows-project-launch.txt	killed 3 of 3
+2026-12-08T17:36:09Z	windows-project-launch	run	b4625b2	90860894800bd087	exit 0, 3.2 s	holds
+2026-12-08T17:36:13Z	windows-project-launch	sync	b4625b2	90860894800bd087	Retested the Windows launcher and made the Windows Terminal probe exit after the test even if a defect changes its working directory.	holds
