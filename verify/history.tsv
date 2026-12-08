@@ -496,3 +496,13 @@ ts	id	event	commit	hash	note	result
 2026-12-08T09:36:28Z	signed-updates	sync	a55ae89	66d2d5f9bd1076a8	The stronger readiness label and text-only restart action preserve the signed updater state and enabled rules.	holds
 2026-12-08T09:36:28Z	desktop-release-version	run	a55ae89	9253d82aa3322092	exit 0, 0.2 s	holds
 2026-12-08T09:36:28Z	desktop-release-version	sync	a55ae89	9253d82aa3322092	Settings continues to distinguish the running bundle from the version ready to launch.	holds
+2026-12-08T09:56:19Z	desktop-settings	run	7981621	f5adc501625931be	exit 0, 2.7 s	holds
+2026-12-08T09:56:21Z	desktop-settings	sync	7981621	f5adc501625931be	Native WebKit verified keyboard and pointer reorder, draft discard and a single save preserving the library. Long names fit before the controls.	holds
+2026-12-08T09:56:21Z	signed-updates	run	7981621	ae8532c0c921b198	exit 0, 0.3 s	holds
+2026-12-08T09:56:22Z	signed-updates	sync	7981621	ae8532c0c921b198	A signed bundle still installs before restart. The localized failures keep diagnostic details in logs, and background events preserve Settings focus.	holds
+2026-12-08T09:56:22Z	desktop-release-version	run	7981621	727b48a998bada24	exit 0, 0.2 s	holds
+2026-12-08T09:56:22Z	desktop-release-version	sync	7981621	727b48a998bada24	Readiness and localized errors preserve the distinction between the running version and the installed update.	holds
+2026-12-08T09:56:22Z	macos-popover-click	run	7981621	1714c59160a02af1	exit 0, 0.2 s	holds
+2026-12-08T09:56:22Z	macos-popover-click	sync	7981621	1714c59160a02af1	Existing click behavior remains intact. Native AppKit QA separately verified the new localized right-click commands launch the signed installed version.	holds
+2026-12-08T09:56:22Z	linux-tray-activation	run	7981621	c112450ce7b86e02	exit 0, 3.6 s	holds
+2026-12-08T09:56:26Z	linux-tray-activation	sync	7981621	c112450ce7b86e02	Localized menu changes use the macOS tray path. The isolated Xfce tray continued to open the popover and Settings.	holds
