@@ -97,11 +97,15 @@ pub fn favorites(projects: &[Value]) -> Vec<&Value> {
     favorites
 }
 
-pub fn save_favorites(store: &Store, order: &[String]) -> Result<(), String> {
+pub fn save_favorites(store: &Store, order: &[String], removed: &[String]) -> Result<(), String> {
     let id = |project: &Value| project["id"].as_str().unwrap_or_default().to_owned();
+    let removed: HashSet<&str> = removed.iter().map(String::as_str).collect();
     store.edit(|config| {
         let projects = projects_mut(config)?;
-        let current = favorites(projects);
+        let current: Vec<_> = favorites(projects)
+            .into_iter()
+            .filter(|project| !removed.contains(project["id"].as_str().unwrap_or_default()))
+            .collect();
         let mut remaining = current.iter().map(|p| id(p)).collect::<HashSet<_>>();
         let ranked = order
             .iter()
@@ -119,9 +123,20 @@ pub fn save_favorites(store: &Store, order: &[String]) -> Result<(), String> {
             .collect::<HashMap<_, _>>();
         let now = date();
         for project in projects {
-            if project["isFavorite"] == Value::Bool(true)
-                && let Some(position) = positions.get(&id(project))
+            if project["isFavorite"] != Value::Bool(true) {
+                continue;
+            }
+            if project["id"]
+                .as_str()
+                .is_some_and(|id| removed.contains(id))
             {
+                let fields = project
+                    .as_object_mut()
+                    .expect("favorite is a project object");
+                fields.insert("isFavorite".into(), json!(false));
+                fields.remove("favoritePosition");
+                fields.insert("updatedAt".into(), json!(now));
+            } else if let Some(position) = positions.get(&id(project)) {
                 project["favoritePosition"] = json!(position);
                 project["updatedAt"] = json!(now);
             }
@@ -233,7 +248,12 @@ mod tests {
                 );
             })
             .unwrap();
-        save_favorites(&store, &["c".into(), "b".into(), "b".into(), "a".into()]).unwrap();
+        save_favorites(
+            &store,
+            &["c".into(), "b".into(), "b".into(), "a".into()],
+            &[],
+        )
+        .unwrap();
         change_tag(&store, "Work||#ffffff", Some(("Team", "#abcdef"))).unwrap();
         let config = store.read().unwrap();
         let list = projects(&config);
@@ -250,5 +270,51 @@ mod tests {
         assert_eq!(list[2]["tag"], "Other||#000000");
         change_tag(&store, "Team||#abcdef", None).unwrap();
         assert!(projects(&store.read().unwrap())[0].get("tag").is_none());
+    }
+
+    #[test]
+    fn favorite_save_applies_explicit_removals_and_reorder_without_dropping_projects() {
+        let profile = tempfile::tempdir().unwrap();
+        let store = Store::new(profile.path().join("config.json"));
+        store
+            .update(|config| {
+                config.insert(
+                    "projects".into(),
+                    json!([
+                        {"id":"a","isFavorite":true,"favoritePosition":0,"path":"/keep/a","tag":"Work"},
+                        {"id":"b","isFavorite":true,"favoritePosition":1},
+                        {"id":"c","isFavorite":true,"favoritePosition":2},
+                        {"id":"new","isFavorite":true,"favoritePosition":3},
+                        {"id":"ordinary","isFavorite":false,"updatedAt":"before"}
+                    ]),
+                );
+            })
+            .unwrap();
+        save_favorites(
+            &store,
+            &["c".into(), "a".into(), "b".into()],
+            &["a".into(), "missing".into(), "ordinary".into()],
+        )
+        .unwrap();
+        let config = store.read().unwrap();
+        let list = projects(&config);
+        assert_eq!(
+            favorites(list)
+                .iter()
+                .map(|project| project["id"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            ["c", "b", "new"]
+        );
+        assert_eq!(list.len(), 5);
+        assert_eq!(list[0]["isFavorite"], false);
+        assert_eq!(list[0]["path"], "/keep/a");
+        assert_eq!(list[0]["tag"], "Work");
+        assert!(list[0].get("favoritePosition").is_none());
+        assert_eq!(list[4]["updatedAt"], "before");
+
+        save_favorites(&store, &[], &["b".into(), "c".into(), "new".into()]).unwrap();
+        let config = store.read().unwrap();
+        assert!(favorites(projects(&config)).is_empty());
+        assert_eq!(projects(&config).len(), 5);
     }
 }

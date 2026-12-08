@@ -235,10 +235,19 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+.favorite .controls {
+  flex: none;
+  gap: 2px;
+}
+
+.remove-favorite,
 .handle {
   flex: none;
   padding: 8px;
   background: transparent;
+}
+
+.handle {
   cursor: grab;
   touch-action: none;
 }

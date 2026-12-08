@@ -84,6 +84,8 @@ pub enum Action {
     },
     SaveFavorites {
         order: Vec<String>,
+        #[serde(default)]
+        removed: Vec<String>,
     },
     SaveTag {
         old: String,
@@ -229,8 +231,8 @@ pub async fn settings_action(
         Action::ReloadTools { catalog } => {
             crate::popover::tools::reload(&store, catalog)?;
         }
-        Action::SaveFavorites { order } => {
-            data::save_favorites(&store, &order)?;
+        Action::SaveFavorites { order, removed } => {
+            data::save_favorites(&store, &order, &removed)?;
             return changed_projects(app);
         }
         Action::SaveTag { old, name, color } => {

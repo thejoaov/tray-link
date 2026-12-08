@@ -6,6 +6,7 @@
   let pending = false
   let drag
   let dirtyFavorites = false
+  const removedFavorites = new Set()
 
   const favoriteRows = () => [...settings.querySelectorAll('.favorite')]
   const ranks = () => {
@@ -36,6 +37,9 @@
       }
       document.documentElement.lang = fragment.language
       settings.innerHTML = fragment.content
+      for (const row of favoriteRows()) {
+        if (removedFavorites.has(row.dataset.id)) row.remove()
+      }
       if (order.length) {
         const list = settings.querySelector('#favorites')
         const rows = new Map(favoriteRows().map((row) => [row.dataset.id, row]))
@@ -44,8 +48,8 @@
           const target = list?.children[index]
           if (row && target) list.insertBefore(row, target)
         })
-        ranks()
       }
+      if (order.length || removedFavorites.size) ranks()
       if (draft) {
         const tag = [...settings.querySelectorAll('.tag-row')].find((row) => row.dataset.tag === draft.tag)
         if (tag) {
@@ -179,9 +183,20 @@
       case 'restoreLibrary':
         run({ type })
         break
+      case 'removeFavorite': {
+        if (pending || drag) break
+        const favorite = button.closest('.favorite')
+        const neighbor = favorite.nextElementSibling ?? favorite.previousElementSibling
+        removedFavorites.add(favorite.dataset.id)
+        favorite.remove()
+        ranks()
+        ;(neighbor?.querySelector('.remove-favorite') ?? settings.querySelector('.save-favorites'))?.focus()
+        break
+      }
       case 'saveFavorites':
-        run({ type, order: favoriteRows().map((item) => item.dataset.id) }, () => {
+        run({ type, order: favoriteRows().map((item) => item.dataset.id), removed: [...removedFavorites] }, () => {
           dirtyFavorites = false
+          removedFavorites.clear()
         })
         break
     }

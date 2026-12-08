@@ -152,7 +152,12 @@ pub fn render(
                                     (project["path"].as_str().unwrap_or_default())
                                 }
                             }
-                            button type="button" class="handle" aria-label=(t("favoritesDescription")) { (icon("reorder-three-outline")) }
+                            div class="controls" {
+                                button type="button" class="remove-favorite" data-action="removeFavorite"
+                                    aria-label=(t("removeFavoriteName").replace("{{name}}", project["name"].as_str().unwrap_or_default()))
+                                    title=(t("removeFavorite")) { (icon("star-outline")) }
+                                button type="button" class="handle" aria-label=(t("favoritesDescription")) { (icon("reorder-three-outline")) }
+                            }
                         }
                     }
                 }
