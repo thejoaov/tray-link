@@ -177,11 +177,12 @@ mod macos {
             .updater_builder()
             .timeout(CHECK_TIMEOUT)
             .version_comparator(move |running, release| {
-                release.version
-                    > installed
-                        .as_deref()
-                        .and_then(|version| version.parse().ok())
-                        .unwrap_or(running)
+                release.version.pre.is_empty()
+                    && release.version
+                        > installed
+                            .as_deref()
+                            .and_then(|version| version.parse().ok())
+                            .unwrap_or(running)
             })
             .build()
             .map_err(|error| error.to_string())?

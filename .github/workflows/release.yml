@@ -234,16 +234,25 @@ jobs:
           fi
 
       - name: Prepare final release assets
+        id: release_assets
         env:
           RELEASE_TAG: ${{ needs.resolve-release.outputs.tag }}
         run: |
           version=${RELEASE_TAG#tray-link-}
-          bash scripts/prepare-release-assets.sh release-artifacts final-assets macos-rust-artifacts "${version#v}"
+          version=${version#v}
+          bash scripts/prepare-release-assets.sh release-artifacts final-assets macos-rust-artifacts "$version"
+          version_without_build=${version%%+*}
+          if [[ "$version_without_build" == *-* ]]; then
+            echo 'prerelease=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'prerelease=false' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.git_range.outputs.current_tag }}
+          prerelease: ${{ steps.release_assets.outputs.prerelease == 'true' }}
           body_path: release_notes.md
           fail_on_unmatched_files: true
           files: |

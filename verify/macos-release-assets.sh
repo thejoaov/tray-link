@@ -101,7 +101,7 @@ test -s "$scratch/generate-cask.sh"
   export CASK_NAME=tray-link RELEASE_TAG=v2.3.1 RELEASE_VERSION=2.3.1 GITHUB_REPOSITORY=fixture/tray-link
   export FIXTURE_ZIP="$macos/$zip"
   gh() { cat "$FIXTURE_RELEASE"; }
-  curl() { cat "$FIXTURE_ZIP" > "$3"; }
+  curl() { cat "$FIXTURE_ZIP" > "$4"; }
   export -f gh curl
   export FIXTURE_RELEASE="$scratch/release.json"
   jq -n --arg zip "$zip" --arg archive "$archive" '{
@@ -109,6 +109,8 @@ test -s "$scratch/generate-cask.sh"
   }' > "$FIXTURE_RELEASE"
   bash generate-cask.sh
   grep -qx '  auto_updates true' homebrew-tap/Casks/tray-link.rb
+  checksum=$(shasum -a 256 "$FIXTURE_ZIP" | awk '{print $1}')
+  grep -Fq "sha256 \"$checksum\"" homebrew-tap/Casks/tray-link.rb
   jq 'del(.assets[] | select(.name == "latest.json"))' "$FIXTURE_RELEASE" > incomplete-release.json
   mv incomplete-release.json "$FIXTURE_RELEASE"
   bash generate-cask.sh
