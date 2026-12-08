@@ -237,7 +237,6 @@ button:focus-visible {
 
 .favorite .controls {
   flex: none;
-  gap: 2px;
 }
 
 .remove-favorite,
@@ -247,13 +246,24 @@ button:focus-visible {
   background: transparent;
 }
 
+.remove-favorite .glyph,
+.handle .glyph {
+  font-size: 20px;
+}
+
+.remove-favorite .glyph {
+  color: #8a6100;
+}
+
+@media (prefers-color-scheme: dark) {
+  .remove-favorite .glyph {
+    color: #ffd700;
+  }
+}
+
 .handle {
   cursor: grab;
   touch-action: none;
-}
-
-.handle .glyph {
-  font-size: 20px;
 }
 
 .dragging {
@@ -364,6 +374,14 @@ button:disabled:hover {
 .update-actions {
   display: grid;
   gap: 12px;
+}
+
+.update-actions [role="status"]:empty {
+  display: none;
+}
+
+.update-actions [role="status"] small:first-child {
+  margin-top: 0;
 }
 
 .update-actions .controls {

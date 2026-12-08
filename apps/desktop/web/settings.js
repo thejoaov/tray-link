@@ -16,6 +16,13 @@
     })
   }
 
+  const updateFavoriteControls = () => {
+    const save = settings.querySelector('.save-favorites')
+    const empty = settings.querySelector('[data-favorites-empty]')
+    if (save) save.disabled = !dirtyFavorites && removedFavorites.size === 0
+    if (empty) empty.hidden = favoriteRows().length > 0
+  }
+
   const showError = (error) => {
     status.textContent = String(error)
     delete status.dataset.success
@@ -56,16 +63,21 @@
         }
       }
       const list = settings.querySelector('#favorites')
+      dirtyFavorites = false
       if (list) {
         let position = 0
         for (const id of order) {
           const row = rows.get(id)
           if (!row) continue
           const target = list.children[position++]
-          if (row !== target) list.insertBefore(row, target)
+          if (row !== target) {
+            list.insertBefore(row, target)
+            dirtyFavorites = true
+          }
         }
       }
       if (order.length || removedFavorites.size) ranks()
+      updateFavoriteControls()
       if (draft) {
         const tag = [...settings.querySelectorAll('.tag-row')].find((row) => row.dataset.tag === draft.tag)
         if (tag) {
@@ -208,6 +220,7 @@
         removedFavorites.add(favorite.dataset.id)
         favorite.remove()
         ranks()
+        updateFavoriteControls()
         ;(neighbor?.querySelector('.remove-favorite') ?? settings.querySelector('.save-favorites'))?.focus()
         break
       }
@@ -269,6 +282,7 @@
     if (event.type === 'pointercancel') row.parentElement.insertBefore(row, next)
     else if (row.nextElementSibling !== next) dirtyFavorites = true
     ranks()
+    updateFavoriteControls()
     if (refreshAfterDrag) {
       refreshAfterDrag = false
       refresh()

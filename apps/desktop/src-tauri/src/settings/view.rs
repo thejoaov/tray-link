@@ -149,23 +149,31 @@ pub fn render(
                 p class="description" { (t("favoritesDescription")) }
                 div class="card" id="favorites" {
                     @for (index, project) in favorites.into_iter().enumerate() {
+                        @let name = project["name"].as_str().unwrap_or_default();
                         div class="row favorite" data-id=(project["id"].as_str().unwrap_or_default()) {
                             div class="item-text" {
-                                strong { span class="rank" { (index + 1) } ". " (project["name"].as_str().unwrap_or_default()) }
+                                strong { span class="rank" { (index + 1) } ". " (name) }
                                 small title=(project["path"].as_str().unwrap_or_default()) {
                                     (project["path"].as_str().unwrap_or_default())
                                 }
                             }
                             div class="controls" {
                                 button type="button" class="remove-favorite" data-action="removeFavorite"
-                                    aria-label=(t("removeFavoriteName").replace("{{name}}", project["name"].as_str().unwrap_or_default()))
-                                    title=(t("removeFavorite")) { (icon("star-outline")) }
-                                button type="button" class="handle" aria-label=(t("favoritesDescription")) { (icon("reorder-three-outline")) }
+                                    aria-label=(t("removeFavoriteName").replace("{{name}}", name))
+                                    title=(t("removeFavorite")) { (icon("star")) }
+                                button type="button" class="handle"
+                                    aria-label=(t("moveFavoriteName").replace("{{name}}", name))
+                                    title=(t("moveFavorite")) { (icon("reorder-three-outline")) }
                             }
                         }
                     }
                 }
-                button class="primary save-favorites" type="button" data-action="saveFavorites" { (icon("save-outline")) (t("save")) }
+                div class="card" data-favorites-empty hidden {
+                    p class="row muted" { (t("favoritesEmptyDraft")) }
+                }
+                button class="primary save-favorites" type="button" data-action="saveFavorites" disabled {
+                    (icon("save-outline")) (t("save"))
+                }
             }
         }
         section {
@@ -309,7 +317,6 @@ fn updates_section(
                 }
                 div class="row update-actions" {
                     div class="item-text" role="status" {
-                        (t("updates"))
                         @if let Some(version) = installed {
                             small { (t("updateReady").replace("{{version}}", version)) }
                         }
@@ -483,6 +490,17 @@ mod tests {
         );
         assert!(fragment.content.contains("data-color=\"#fff\""));
         assert!(fragment.content.contains("<small>2.2.9</small>"));
+        assert!(
+            fragment
+                .content
+                .contains("data-action=\"saveFavorites\" disabled")
+        );
+        assert!(fragment.content.contains("data-favorites-empty hidden"));
+        assert!(
+            fragment
+                .content
+                .contains("aria-label=\"Reordenar &lt;script&gt;Favorite")
+        );
     }
 
     #[test]
