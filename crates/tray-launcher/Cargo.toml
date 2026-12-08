@@ -6,6 +6,7 @@ publish = false
 
 [target.'cfg(windows)'.dependencies]
 base64 = "0.22"
+windows-registry = "0.6.1"
 
 [dev-dependencies]
 base64 = "0.22"

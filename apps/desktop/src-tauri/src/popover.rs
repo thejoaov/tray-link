@@ -331,7 +331,7 @@ fn launch(
         let flags = tray_core::tools::custom_flags(&prefs[kind.custom_key()], command);
         let opened = match kind {
             Kind::Editor => launcher::open_project(path, command, flags, true),
-            Kind::Terminal => launcher::open_project(path, command, flags, false),
+            Kind::Terminal => launcher::open_terminal(path, command, flags),
             Kind::AiTool => launcher::open_terminal_with_command(path, terminal, command, flags),
         };
         if opened {
