@@ -1,0 +1,31 @@
+FAIL  behavior  a removed favorite stayed in the saved order; 814 of 824 recorded cases matched
+
+Seeded defect: port.rs savePayload kept the removed id in the order.
+
+comparison: exact
+814/824 cases match
+Stalled: the last 3 changes to port.rs gained no matching case (818, 824, 824, 824, 814, 824, 814 of 824). Stop and look at the remaining mismatches with a person, or keep these functions in the original for now.
+2 distinct differences in 10 cases:
+     7  9789bb6d  savePayload: return $.order (length)
+     3  6c95546a  savePayload: return $.order[] (value)
+- savePayload(["src/a/b.ts"], ["  padded  ","src/a/b.ts","a.b.c"]): expected {"ok":{"order":[],"removed":["  padded  ","src/a/b.ts","a.b.c"]}}, got {"ok":{"order":["src/a/b.ts"],"removed":["  padded  ","src/a/b.ts","a.b.c"]}}
+  at return $.order (length), length 0 expected, 1 got
+- savePayload(["line1\nline2","ΣΊΣΥΦΟΣ"], ["a","line1\nline2","a..bHELLO"]): expected {"ok":{"order":["ΣΊΣΥΦΟΣ"],"removed":["a","line1\nline2","a..bHELLO"]}}, got {"ok":{"order":["line1\nline2","ΣΊΣΥΦΟΣ"],"removed":["a","line1\nline2","a..bHELLO"]}}
+  at return $.order[0], char 0: expected "⟨Σ⟩ΊΣΥΦΟΣ", got "⟨l⟩ine1\nline2"
+- savePayload(["key_name-1","./x/**/*.jsonemoji 👍🏽 mix","ab"], ["line1\nline2","trailing.","ab"]): expected {"ok":{"order":["key_name-1","./x/**/*.jsonemoji 👍🏽 mix"],"removed":["line1\nline2","trailing.","ab"]}}, got {"ok":{"order":["key_name-1","./x/**/*.jsonemoji 👍🏽 mix","ab"],"removed":["line1\nline2","trailing.","ab"]}}
+  at return $.order (length), length 2 expected, 3 got
+- savePayload(["ΣΊΣΥΦΟΣ","a😀b😀c","ab"], ["hello world","ab","日本語のテキスト"]): expected {"ok":{"order":["ΣΊΣΥΦΟΣ","a😀b😀c"],"removed":["hello world","ab","日本語のテキスト"]}}, got {"ok":{"order":["ΣΊΣΥΦΟΣ","a😀b😀c","ab"],"removed":["hello world","ab","日本語のテキスト"]}}
+  at return $.order (length), length 2 expected, 3 got
+- savePayload(["key_name-1İstanbul","tab\tseparated",":"], ["ünïcödé","tab\tseparated","ns:key.path"]): expected {"ok":{"order":["key_name-1İstanbul",":"],"removed":["ünïcödé","tab\tseparated","ns:key.path"]}}, got {"ok":{"order":["key_name-1İstanbul","tab\tseparated",":"],"removed":["ünïcödé","tab\tseparated","ns:key.path"]}}
+  at return $.order[1], char 0: expected "⟨:⟩", got "⟨t⟩ab\tseparated"
+- savePayload(["  padded  "], ["hello world","hello world","  padded  "]): expected {"ok":{"order":[],"removed":["hello world","hello world","  padded  "]}}, got {"ok":{"order":["  padded  "],"removed":["hello world","hello world","  padded  "]}}
+  at return $.order (length), length 0 expected, 1 got
+- savePayload(["hello","line1\nline2","line1\nline2"], ["line1\nline2"]): expected {"ok":{"order":["hello"],"removed":["line1\nline2"]}}, got {"ok":{"order":["hello","line1\nline2","line1\nline2"],"removed":["line1\nline2"]}}
+  at return $.order (length), length 1 expected, 3 got
+- savePayload(["日本語のテキスト"], ["日本語のテキスト","a..b"]): expected {"ok":{"order":[],"removed":["日本語のテキスト","a..b"]}}, got {"ok":{"order":["日本語のテキスト"],"removed":["日本語のテキスト","a..b"]}}
+  at return $.order (length), length 0 expected, 1 got
+- savePayload(["日本語のテキスト","ns:key.path"], ["日本語のテキスト"]): expected {"ok":{"order":["ns:key.path"],"removed":["日本語のテキスト"]}}, got {"ok":{"order":["日本語のテキスト","ns:key.path"],"removed":["日本語のテキスト"]}}
+  at return $.order[0], char 0: expected "⟨n⟩s:key.path", got "⟨日⟩本語のテキスト"
+- savePayload(["trailing.","hello","  padded  "], ["  padded  "]): expected {"ok":{"order":["trailing.","hello"],"removed":["  padded  "]}}, got {"ok":{"order":["trailing.","hello","  padded  "],"removed":["  padded  "]}}
+  at return $.order (length), length 2 expected, 3 got
+

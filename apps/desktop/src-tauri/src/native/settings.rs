@@ -4,8 +4,9 @@ use std::collections::HashSet;
 use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSApplication, NSBackingStoreType, NSBox, NSControl, NSControlStateValueOn, NSPopUpButton,
-    NSScrollView, NSSwitch, NSView, NSWindow, NSWindowStyleMask,
+    NSAppearance, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSBackingStoreType,
+    NSBox, NSControl, NSControlStateValueOn, NSPopUpButton, NSScrollView, NSSwitch, NSView, NSWindow,
+    NSWindowStyleMask,
 };
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize, NSString};
 use screen_logic::port::{draft_dirty, move_favorite, save_payload, visible_order};
@@ -473,6 +474,18 @@ fn build_window(mtm: MainThreadMarker) -> Result<Retained<NSWindow>, String> {
     window.setTitle(&NSString::from_str("Settings"));
     window.setMinSize(size);
     window.setMaxSize(size);
+    #[cfg(debug_assertions)]
+    if let Ok(name) = std::env::var("TRAY_LINK_PREVIEW_APPEARANCE") {
+        let named = unsafe {
+            if name == "light" {
+                NSAppearanceNameAqua
+            } else {
+                NSAppearanceNameDarkAqua
+            }
+        };
+        let appearance = NSAppearance::appearanceNamed(named);
+        let _: () = unsafe { msg_send![&*window, setAppearance: appearance.as_deref()] };
+    }
     #[cfg(debug_assertions)]
     window.setCollectionBehavior(objc2_app_kit::NSWindowCollectionBehavior::CanJoinAllSpaces);
     let content = FlippedView::new(mtm);

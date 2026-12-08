@@ -1,0 +1,157 @@
+FAIL  native::tests::every_native_string_exists_in_every_language  missing translations: ["pt:tagName"]
+
+Seeded defect: removed pt:tagName from the popover translations.
+
+   Compiling tray-link-desktop v2.3.0 (/Users/thejoaov/Projects/Github/tray-link/apps/desktop/src-tauri)
+warning: unused import: `maud::html`
+ --> src/backup.rs:7:5
+  |
+7 | use maud::html;
+  |     ^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `WindowEvent`
+  --> src/backup.rs:10:55
+   |
+10 | use tauri::{AppHandle, Manager, State, WebviewWindow, WindowEvent};
+   |                                                       ^^^^^^^^^^^
+
+warning: unused import: `WindowEvent`
+ --> src/project_removal.rs:9:57
+  |
+9 | use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
+  |                                                         ^^^^^^^^^^^
+
+warning: unused import: `maud::html`
+ --> src/remote_projects.rs:1:5
+  |
+1 | use maud::html;
+  |     ^^^^^^^^^^
+
+warning: unused import: `tray_core::tools::custom_tool`
+  --> src/tool_forms.rs:11:5
+   |
+11 | use tray_core::tools::custom_tool;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: use of deprecated associated constant `objc2_app_kit::NSBezelStyle::Rounded`
+  --> src/native/ui.rs:90:55
+   |
+90 |     button.setBezelStyle(objc2_app_kit::NSBezelStyle::Rounded);
+   |                                                       ^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+
+warning: function `open` is never used
+  --> src/local_views.rs:86:8
+   |
+86 | pub fn open(
+   |        ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `remove_document` is never used
+   --> src/local_views.rs:124:4
+    |
+124 | fn remove_document(app: &AppHandle, label: &str) {
+    |    ^^^^^^^^^^^^^^^
+
+warning: field `1` is never read
+  --> src/native/settings.rs:44:26
+   |
+44 |     Toggle(&'static str, bool),
+   |     ------               ^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `Action` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+44 -     Toggle(&'static str, bool),
+44 +     Toggle(&'static str, ()),
+   |
+
+warning: field `0` is never read
+  --> src/native/settings.rs:45:13
+   |
+45 |     Startup(bool),
+   |     ------- ^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `Action` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+45 -     Startup(bool),
+45 +     Startup(()),
+   |
+
+warning: function `is_open` is never used
+   --> src/native/settings.rs:405:15
+    |
+405 | pub(crate) fn is_open() -> bool {
+    |               ^^^^^^^
+
+warning: function `locale` is never used
+   --> src/native/settings.rs:409:15
+    |
+409 | pub(crate) fn locale() -> &'static str {
+    |               ^^^^^^
+
+warning: function `section` is never used
+  --> src/native/ui.rs:58:8
+   |
+58 | pub fn section(mtm: MainThreadMarker, parent: &NSView, title: &str, y: f64) -> f64 {
+   |        ^^^^^^^
+
+warning: field `created` is never read
+   --> src/native/sheets.rs:320:5
+    |
+311 | struct ToolIvars {
+    |        --------- field in this struct
+...
+320 |     created: Cell<u64>,
+    |     ^^^^^^^
+
+warning: function `clear_pending` is never used
+   --> src/project_removal.rs:104:4
+    |
+104 | fn clear_pending(app: &AppHandle) {
+    |    ^^^^^^^^^^^^^
+
+warning: function `pending_name` is never used
+   --> src/project_removal.rs:178:15
+    |
+178 | pub(crate) fn pending_name(app: &AppHandle) -> Option<(String, String)> {
+    |               ^^^^^^^^^^^^
+
+warning: function `shell` is never used
+  --> src/settings/view.rs:76:8
+   |
+76 | pub fn shell() -> Markup {
+   |        ^^^^^
+
+warning: `tray-link-desktop` (bin "tray-link-desktop" test) generated 17 warnings (run `cargo fix --bin "tray-link-desktop" -p tray-link-desktop --tests` to apply 5 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.97s
+     Running unittests src/main.rs (apps/desktop/src-tauri/target/debug/deps/tray_link_desktop-114a55c536a12bdf)
+
+running 1 test
+test native::tests::every_native_string_exists_in_every_language ... FAILED
+
+failures:
+
+---- native::tests::every_native_string_exists_in_every_language stdout ----
+
+thread 'native::tests::every_native_string_exists_in_every_language' (29098412) panicked at src/native/tests.rs:91:5:
+missing translations: ["pt:tagName"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    native::tests::every_native_string_exists_in_every_language
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--bin tray-link-desktop`
+

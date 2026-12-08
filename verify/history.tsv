@@ -517,3 +517,12 @@ ts	id	event	commit	hash	note	result
 2026-12-08T17:36:09Z	windows-project-launch	mutate	b4625b2	90860894800bd087	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/windows-project-launch.txt	killed 3 of 3
 2026-12-08T17:36:09Z	windows-project-launch	run	b4625b2	90860894800bd087	exit 0, 3.2 s	holds
 2026-12-08T17:36:13Z	windows-project-launch	sync	b4625b2	90860894800bd087	Retested the Windows launcher and made the Windows Terminal probe exit after the test even if a defect changes its working directory.	holds
+2026-12-08T20:50:17Z	native-favorite-draft	add	9b11ee6	af36fa91ad2a93f6	Saving favorites applies the visible draft order and the removed ids through the recorded port, and leaves every other project record untouched.	unchecked
+2026-12-08T20:50:22Z	native-localization	add	9b11ee6	f43d19a4c19ecdcb	Every string the native screens ask for resolves in English, Portuguese and Spanish; a removed key fails the test instead of rendering English.	unchecked
+2026-12-08T20:50:23Z	native-system-colors	add	9b11ee6	1cfc2c4e14e6bf2c	The native settings and sheet code draws with semantic AppKit colors and carries no fixed hex color literal.	unchecked
+2026-12-08T20:50:28Z	native-favorite-draft	run	9b11ee6	af36fa91ad2a93f6	exit 0, 1 s	holds
+2026-12-08T20:50:29Z	native-localization	run	9b11ee6	f43d19a4c19ecdcb	exit 0, 0.2 s	holds
+2026-12-08T20:50:30Z	native-system-colors	run	9b11ee6	1cfc2c4e14e6bf2c	exit 0, 0.2 s	holds
+2026-12-08T20:50:55Z	native-favorite-draft	run	9b11ee6	af36fa91ad2a93f6	exit 0, 1.1 s	holds
+2026-12-08T20:50:56Z	native-localization	run	9b11ee6	f43d19a4c19ecdcb	exit 0, 0.2 s	holds
+2026-12-08T20:50:56Z	native-system-colors	run	9b11ee6	1cfc2c4e14e6bf2c	exit 0, 0.2 s	holds
