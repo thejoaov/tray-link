@@ -83,6 +83,7 @@ pub struct Draft {
 }
 
 impl Draft {
+    #[cfg(target_os = "macos")]
     pub(crate) fn new(
         name: String,
         transport: String,
@@ -98,6 +99,7 @@ impl Draft {
     }
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn native_save(app: &AppHandle, draft: Draft) -> Result<(), String> {
     let store = app.state::<Store>();
     let config = store.read()?;

@@ -11,7 +11,7 @@ use objc2_app_kit::{
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize, NSString};
 use tray_core::screen_draft::{draft_dirty, move_favorite, save_payload, visible_order};
 use serde_json::{Map, Value};
-use tauri::{AppHandle, Listener, Manager};
+use tauri::{AppHandle, Emitter, Listener, Manager};
 use tauri_plugin_autostart::ManagerExt;
 use tray_core::storage::Store;
 
@@ -112,7 +112,11 @@ define_class!(
             let action = self.action(sender.tag() as usize);
             let index = sender.indexOfSelectedItem().max(0) as usize;
             if let Some(action) = action {
+                let is_edit = matches!(action, Action::EditToolMenu(..));
                 self.run(action, index, false);
+                if is_edit {
+                    sender.selectItemAtIndex(0);
+                }
             }
         }
     }
@@ -177,25 +181,29 @@ impl Controller {
                 )
                 .to_owned()
             }),
-            Action::InstallCli => {
+            Action::InstallCli => (|| {
                 let store = app.state::<Store>();
-                cli::install(&app, &store)
-            }
-            Action::UninstallCli => {
+                cli::install(&app, &store)?;
+                crate::settings::preferences_changed(&app)
+            })(),
+            Action::UninstallCli => (|| {
                 let store = app.state::<Store>();
-                cli::uninstall(&app, &store)
-            }
-            Action::ReloadTools => {
+                cli::uninstall(&app, &store)?;
+                crate::settings::preferences_changed(&app)
+            })(),
+            Action::ReloadTools => (|| {
                 let store = app.state::<Store>();
-                crate::popover::tools::reload(&store, None)
-            }
-            Action::Migrate => {
+                crate::popover::tools::reload(&store, None)?;
+                crate::settings::preferences_changed(&app)
+            })(),
+            Action::Migrate => (|| {
                 let store = app.state::<Store>();
-                match legacy::read(&app) {
-                    Some(source) => legacy::import(&store, &source),
-                    None => Ok(()),
+                if let Some(source) = legacy::read(&app) {
+                    legacy::import(&store, &source)?;
                 }
-            }
+                let _ = app.emit_to(crate::POPOVER, "popoverDataChanged", ());
+                crate::settings::preferences_changed(&app)
+            })(),
             Action::ExportLibrary => match super::sheets::export_backup(&app) {
                 Ok(Some(message)) => {
                     super::sheets::notice(&app, &message);
@@ -209,7 +217,11 @@ impl Controller {
                 return;
             }
             Action::EditToolMenu(kind, commands) => {
-                if let Some(command) = commands.get(selected).cloned() {
+                if let Some(command) = selected
+                    .checked_sub(1)
+                    .and_then(|index| commands.get(index))
+                    .cloned()
+                {
                     super::sheets::tool_editor(&app, tool_kind(kind), Some(command));
                 }
                 return;
@@ -331,7 +343,17 @@ fn default_tool(app: &AppHandle, kind: Kind, command: &str) -> Result<(), String
             .option(kind, command)
             .is_none()
         {
-            return Err("The selected tool is no longer available".into());
+            return Err(view::text(
+                crate::local_views::locale(Some(&Value::Object(
+                    config
+                        .get(PREFERENCES)
+                        .and_then(Value::as_object)
+                        .cloned()
+                        .unwrap_or_default(),
+                ))),
+                "customToolUnavailable",
+            )
+            .to_owned());
         }
         Value::String(command.to_owned())
     };
@@ -378,9 +400,7 @@ fn check_updates(app: &AppHandle) -> Result<(), String> {
         updates::request_check(app);
         return Ok(());
     }
-    let config = store.read()?;
-    let release = config.get("app-updater-state").cloned();
-    updates::check_legacy(app, &store, release.as_ref())
+    updates::check_legacy(app, &store, None)
 }
 
 pub(crate) fn window() -> Option<Retained<NSWindow>> {
@@ -862,14 +882,14 @@ fn rebuild(app: &AppHandle) {
         data.updater_latest.as_deref()
     };
     builder.info_row(&data.t("latestVersion"), latest.or(Some("—")));
+    builder.buttons_row(&[(
+        data.t("viewReleaseNotes"),
+        Action::Link(view::Link::LatestRelease),
+        latest.is_some(),
+        false,
+    )]);
     if !data.signed {
-        builder.button_row(
-            &data.t("latestVersion"),
-            None,
-            &data.t("viewReleaseNotes"),
-            Action::Link(view::Link::LatestRelease),
-            latest.is_some(),
-        );
+        builder.note(&data.t("updaterUnconfigured"));
     }
     if data.signed {
         builder.switch_row(
@@ -1175,14 +1195,20 @@ impl<'a> Builder<'a> {
             ui::icon_button(self.mtm, "plus", label)
         });
         let edit_popup = (!edit_tools.is_empty()).then(|| {
-            let mut items = vec![(edit_label.to_owned(), String::new())];
+            let mut items = vec![("⋯".to_string(), String::new())];
             items.extend(edit_tools.iter().cloned());
-            ui::popup(self.mtm, &items, 0)
+            let popup = ui::popup(self.mtm, &items, 0);
+            popup.setPullsDown(true);
+            if let Some(image) = ui::image(self.mtm, "pencil") {
+                popup.setImage(Some(&image));
+            }
+            popup.setToolTip(Some(&NSString::from_str(edit_label)));
+            let _: () = unsafe {
+                msg_send![&*popup, setAccessibilityLabel: &*NSString::from_str(edit_label)]
+            };
+            popup
         });
-        let edit_width = edit_popup
-            .as_ref()
-            .map(|popup| popup.frame().size.width.max(110.0))
-            .unwrap_or(0.0);
+        let edit_width = 36.0;
         let buttons = usize::from(add_button.is_some()) as f64;
         let popup = ui::popup(self.mtm, items, selected);
         let width = 200.0;

@@ -39,9 +39,6 @@ fn sheet_window(mtm: MainThreadMarker, title: &str, width: f64, height: f64) -> 
     };
     unsafe { window.setReleasedWhenClosed(false) };
     window.setTitle(&NSString::from_str(title));
-    let content = FlippedView::new(mtm);
-    ui::place(&content, 0.0, 0.0, width, height);
-    window.setContentView(Some(&content));
     window
 }
 
@@ -226,8 +223,10 @@ impl TagController {
                 "checkmark",
             );
             button.setImage(if chosen { image.as_deref() } else { None });
+            button.setContentTintColor(Some(&objc2_app_kit::NSColor::whiteColor()));
             if let Some(layer) = button.layer() {
                 layer.setBorderWidth(if chosen { 2.0 } else { 0.0 });
+                layer.setBorderColor(Some(&objc2_app_kit::NSColor::labelColor().CGColor()));
             }
         }
     }
@@ -841,7 +840,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
             ui::place(&missing, 30.0, y + 40.0, 230.0, 14.0);
             list.addSubview(&missing);
             let choose = ui::button(mtm, &t(app, "chooseBackupFolder"));
-            ui::place(&choose, 286.0, y + 16.0, 140.0, 28.0);
+            ui::place(&choose, 272.0, y + 16.0, 140.0, 28.0);
             unsafe {
                 choose.setTag(index as isize + 10);
                 choose.setTarget(Some(&controller));
@@ -859,7 +858,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
             list.addSubview(&skip);
             switches.push(skip.clone());
             let skip_label = ui::label(mtm, &t(app, "skipBackupProject"), 10.0, false, true);
-            ui::place(&skip_label, 436.0, y + 22.0, 30.0, 14.0);
+            ui::place(&skip_label, 428.0, y + 22.0, 38.0, 14.0);
             list.addSubview(&skip_label);
             rows_ui.push(BackupRowUi {
                 path,
@@ -937,10 +936,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
     }
     restore.setEnabled(
         has_preview
-            && state
-                .rows
-                .iter()
-                .all(|row| row.available || row.skip || row.remote),
+            && tray_core::screen_draft::restore_enabled(true, &rows_json(&state.rows)),
     );
     *controller.ivars().restore.borrow_mut() = Some(restore.clone());
     *controller.ivars().preferences.borrow_mut() = Some(preferences.clone());
@@ -991,11 +987,9 @@ define_class!(
                 BACKUP.with_borrow_mut(|state| state.preferences = on);
                 if let Some(custom) = self.ivars().custom.borrow().as_ref() {
                     custom.setEnabled(on);
-                    custom.setState(if on {
-                        NSControlStateValueOn
-                    } else {
-                        objc2_app_kit::NSControlStateValueOff
-                    });
+                    if !on {
+                        custom.setState(objc2_app_kit::NSControlStateValueOff);
+                    }
                 }
                 if !on {
                     BACKUP.with_borrow_mut(|state| state.custom_tools = false);
@@ -1011,6 +1005,9 @@ define_class!(
                     })
                 }) {
                     let _ = row;
+                    if let Some(row) = BACKUP_UI.with_borrow(|ui| ui.get(index).map(|row| row._choose.clone())) {
+                        row.setEnabled(!on);
+                    }
                     self.update_counts();
                     self.update_restore();
                 }
@@ -1072,6 +1069,7 @@ impl BackupController {
                     if let Some(row) = state.rows.get_mut(index) {
                         row.replacement = Some(folder.path.clone());
                         row.available = true;
+                        row.duplicate = folder.duplicate;
                         row.skip = false;
                     }
                 });
@@ -1096,6 +1094,7 @@ impl BackupController {
                     path.setStringValue(&NSString::from_str(&value));
                     missing.setStringValue(&NSString::from_str(""));
                 }
+                self.update_counts();
                 self.update_restore();
             }
             Ok(None) => {}
@@ -1105,13 +1104,8 @@ impl BackupController {
 
     fn update_counts(&self) {
         let text = BACKUP.with_borrow(|state| {
-            let missing = state
-                .rows
-                .iter()
-                .filter(|row| {
-                    !row.available && !row.skip && !row.remote
-                })
-                .count();
+            let values = rows_json(&state.rows);
+            let missing = tray_core::screen_draft::backup_unavailable(&values);
             t(&self.ivars().app, "backupPreviewCount")
                 .replace("{total}", &state.rows.len().to_string())
                 .replace("{missing}", &missing.to_string())
@@ -1123,11 +1117,8 @@ impl BackupController {
 
     fn update_restore(&self) {
         let enabled = BACKUP.with_borrow(|state| {
-            !state.token.is_empty()
-                && state
-                    .rows
-                    .iter()
-                    .all(|row| row.available || row.skip || row.remote)
+            let values = rows_json(&state.rows);
+            !state.token.is_empty() && tray_core::screen_draft::restore_enabled(true, &values)
         });
         if let Some(button) = self.ivars().restore.borrow().as_ref() {
             button.setEnabled(enabled);
@@ -1137,14 +1128,15 @@ impl BackupController {
     fn restore(&self) {
         let app = self.ivars().app.clone();
         let (token, mappings, preferences, custom_tools, summary) = BACKUP.with_borrow(|state| {
-            let mappings = state
-                .rows
+            let values = rows_json(&state.rows);
+            let mappings = tray_core::screen_draft::backup_mappings(&values)
                 .iter()
-                .filter(|row| row.replacement.is_some() || row.skip)
-                .map(|row| crate::backup::Mapping {
-                    id: row.id.clone(),
-                    path: row.replacement.as_ref().map(PathBuf::from),
-                    skip: row.skip,
+                .map(|mapping| crate::backup::Mapping {
+                    id: mapping["id"].as_str().unwrap_or_default().to_owned(),
+                    path: mapping["path"]
+                        .as_str()
+                        .map(PathBuf::from),
+                    skip: mapping["skip"].as_bool() == Some(true),
                 })
                 .collect::<Vec<_>>();
             (
@@ -1182,4 +1174,21 @@ impl BackupController {
 
 pub(crate) fn export_backup(app: &AppHandle) -> Result<Option<String>, String> {
     crate::backup::native_export(app)
+}
+
+
+fn rows_json(rows: &[BackupRow]) -> Vec<serde_json::Value> {
+    rows.iter()
+        .map(|row| {
+            serde_json::json!({
+                "id": row.id,
+                "path": row.path,
+                "replacement": row.replacement,
+                "skip": row.skip,
+                "available": row.available,
+                "remote": row.remote,
+                "duplicate": row.duplicate,
+            })
+        })
+        .collect()
 }

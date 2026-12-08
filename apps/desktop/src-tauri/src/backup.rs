@@ -431,12 +431,14 @@ fn extend_section(
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn native_cancel(app: &AppHandle) {
     if let Ok(mut pending) = app.state::<PendingBackup>().0.lock() {
         pending.take();
     }
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn native_export(app: &AppHandle) -> Result<Option<String>, String> {
     let store = app.state::<Store>();
     let profile = store.read()?;
@@ -470,6 +472,7 @@ pub(crate) fn native_export(app: &AppHandle) -> Result<Option<String>, String> {
     ))
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn native_preview(app: &AppHandle) -> Result<Option<Preview>, String> {
     let store = app.state::<Store>();
     let pending = app.state::<PendingBackup>();
@@ -538,6 +541,7 @@ pub(crate) fn native_preview(app: &AppHandle) -> Result<Option<Preview>, String>
     }))
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn native_choose_folder(app: &AppHandle) -> Result<Option<ChosenFolder>, String> {
     let store = app.state::<Store>();
     let language = local_views::locale(store.read()?.get(PREFERENCES));
@@ -562,6 +566,7 @@ pub(crate) fn native_choose_folder(app: &AppHandle) -> Result<Option<ChosenFolde
         .transpose()
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn native_restore(
     app: &AppHandle,
     token: String,

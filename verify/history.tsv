@@ -573,3 +573,44 @@ ts	id	event	commit	hash	note	result
 2026-12-08T22:04:52Z	native-favorite-draft	sync	55e8e2e	69c74b19948064af	Re-ran after widening the covers to the folder the check reads; the gate and both tests pass on this code.	holds
 2026-12-08T22:04:52Z	native-localization	sync	55e8e2e	ce0965e2c1d006f7	Re-ran after widening the covers to the folder the check reads; the gate and both tests pass on this code.	holds
 2026-12-08T22:04:52Z	native-system-colors	sync	55e8e2e	d2d36fa46e34fb15	Re-ran after widening the covers to the folder the check reads; the gate and both tests pass on this code.	holds
+2026-12-08T22:41:06Z	desktop-tool-forms	run	56190e3	388caf395363daec	exit 0, 3.5 s	holds
+2026-12-08T22:41:10Z	project-removal	run	56190e3	3d9377d809d6d6b4	exit 0, 0.2 s	holds
+2026-12-08T22:41:10Z	macos-popover-click	run	56190e3	f5daeae121fdb76a	exit 0, 0.2 s	holds
+2026-12-08T22:41:10Z	desktop-settings	run	56190e3	df75247a19ab1197	exit 0, 0.3 s	holds
+2026-12-08T22:41:11Z	cli-installer	run	56190e3	f206f661d0f81b77	exit 0, 0.2 s	holds
+2026-12-08T22:41:11Z	signed-updates	run	56190e3	e810b4430425eb04	exit 0, 0.3 s	holds
+2026-12-08T22:41:11Z	desktop-release-version	run	56190e3	1cd3494f0df83b28	exit 0, 0.2 s	holds
+2026-12-08T22:41:12Z	library-restore	run	56190e3	332da968f47a4c2c	exit 0, 0.2 s	holds
+2026-12-08T22:41:12Z	remote-project-launch	run	56190e3	114713ef5ca5c944	exit 0, 1.1 s	holds
+2026-12-08T22:41:13Z	backup-command-approval	run	56190e3	c99b43b9267accd5	exit 0, 0.2 s	holds
+2026-12-08T22:41:13Z	custom-tool-flags	run	56190e3	61525e8646952a3f	exit 0, 0.1 s	holds
+2026-12-08T22:41:14Z	native-favorite-draft	run	56190e3	ce657416c1cd5303	exit 1, 1.4 s	broken
+2026-12-08T22:41:15Z	native-localization	run	56190e3	404db47bebeecb79	exit 0, 0.2 s	holds
+2026-12-08T22:41:15Z	native-system-colors	run	56190e3	97f2e58d7372aef9	exit 0, 0.2 s	holds
+2026-12-08T22:42:06Z	desktop-tool-forms	sync	56190e3	388caf395363daec	Re-ran on the fixed native code at this commit; the covered check passes.	holds
+2026-12-08T22:42:06Z	project-removal	sync	56190e3	3d9377d809d6d6b4	Re-ran on the fixed native code at this commit; the covered check passes.	holds
+2026-12-08T22:42:06Z	desktop-settings	sync	56190e3	df75247a19ab1197	Re-ran on the fixed native code at this commit; the covered check passes.	holds
+2026-12-08T22:42:07Z	signed-updates	sync	56190e3	e810b4430425eb04	Re-ran on the fixed native code at this commit; the covered check passes.	holds
+2026-12-08T22:42:07Z	desktop-release-version	sync	56190e3	1cd3494f0df83b28	Re-ran on the fixed native code at this commit; the covered check passes.	holds
+2026-12-08T22:42:07Z	library-restore	sync	56190e3	332da968f47a4c2c	Re-ran on the fixed native code at this commit; the covered check passes.	holds
+2026-12-08T22:42:07Z	remote-project-launch	sync	56190e3	114713ef5ca5c944	Re-ran on the fixed native code at this commit; the covered check passes.	holds
+2026-12-08T22:42:08Z	backup-command-approval	sync	56190e3	c99b43b9267accd5	Re-ran on the fixed native code at this commit; the covered check passes.	holds
+2026-12-08T22:42:08Z	native-localization	sync	56190e3	404db47bebeecb79	Re-ran on the fixed native code at this commit; the covered check passes.	holds
+2026-12-08T22:42:08Z	native-system-colors	sync	56190e3	97f2e58d7372aef9	Re-ran on the fixed native code at this commit; the covered check passes.	holds
+2026-12-08T22:42:08Z	macos-popover-click	sync	56190e3	f5daeae121fdb76a	Re-ran on the fixed native code at this commit; the covered check passes.	holds
+2026-12-08T22:42:26Z	native-favorite-draft	run	56190e3	1d97e7ca139302d3	exit 0, 3 s	holds
+2026-12-08T22:42:29Z	native-favorite-draft	sync	56190e3	1d97e7ca139302d3	Re-recorded the reference with the backup unit, gate passes 1424 cases on this code.	holds
+2026-12-08T22:42:29Z	cli-projects	run	56190e3	37e3615bda14c0c4	exit 0, 12.6 s	holds
+2026-12-08T22:42:42Z	universal-updater-manifest	run	56190e3	1dd17cad4edc47f4	exit 0, 0.4 s	holds
+2026-12-08T22:42:43Z	preview-profile-upgrade	run	56190e3	215fb613a247f404	exit 0, 0.9 s	holds
+2026-12-08T22:42:44Z	macos-release-assets	run	56190e3	dd78f97939369227	exit 0, 2.2 s	holds
+2026-12-08T22:43:03Z	cli-projects	sync	56190e3	37e3615bda14c0c4	Re-ran the covered command on this code; it passes and the native path does not touch its artifacts.	holds
+2026-12-08T22:43:03Z	universal-updater-manifest	sync	56190e3	1dd17cad4edc47f4	Re-ran the covered command on this code; it passes and the native path does not touch its artifacts.	holds
+2026-12-08T22:43:03Z	preview-profile-upgrade	sync	56190e3	215fb613a247f404	Re-ran the covered command on this code; it passes and the native path does not touch its artifacts.	holds
+2026-12-08T22:43:03Z	macos-release-assets	sync	56190e3	dd78f97939369227	Re-ran the covered command on this code; it passes and the native path does not touch its artifacts.	holds
+2026-12-08T22:43:20Z	project-list	run	56190e3	43762acaf274aa2a	exit 1, 113.4 s	broken
+2026-12-08T22:47:34Z	project-list	run	56190e3	43762acaf274aa2a	exit 0, 3.2 s	holds
+2026-12-08T22:47:37Z	project-list	sync	56190e3	43762acaf274aa2a	Re-ran the parity script under Rust 1.99.1; the screen_draft module leaves the project list path untouched.	holds
+2026-12-08T22:48:10Z	native-favorite-draft	amend	56190e3	3af9de4f160a6093	was {"property":"Saving favorites applies the visible draft order and the removed ids through the recorded port, and leaves every other project record untouched.","covers":"rust/screen-logic,verify/reference/settings-draft.ts,apps/desktop/src-tauri/src/native/settings.rs","command":"ASDF_RUST_VERSION=1.99.1 rust-anything gate rust/screen-logic","level":"sampled"} evidence: The rules moved into tray-core so the app links one implementation; the recorded gate still proves the same functions.	unchecked
+2026-12-08T22:48:10Z	native-favorite-draft	run	56190e3	947325b60a89e280	exit 0, 19.4 s	holds
+2026-12-08T22:48:29Z	native-favorite-draft	sync	56190e3	947325b60a89e280	Gate passes 1424 cases after the move into tray-core; the covered file list now names it.	holds

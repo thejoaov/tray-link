@@ -61,8 +61,8 @@ pub fn card(mtm: MainThreadMarker, frame: NSRect) -> Retained<NSBox> {
     card.setBorderWidth(1.0);
     card.setCornerRadius(10.0);
     card.setTransparent(false);
-    card.setFillColor(&NSColor::controlBackgroundColor());
-    card.setBorderColor(&NSColor::separatorColor().colorWithAlphaComponent(0.5));
+    card.setFillColor(&NSColor::underPageBackgroundColor());
+    card.setBorderColor(&NSColor::separatorColor());
     card.setFrame(frame);
     card
 }

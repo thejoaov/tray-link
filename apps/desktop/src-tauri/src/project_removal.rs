@@ -145,15 +145,20 @@ fn render(locale: &str, name: &str, local: bool, delete_files: bool) -> Markup {
     )
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn native_confirm(app: &AppHandle, delete_from_disk: bool) -> Result<(), String> {
     let store = app.state::<Store>();
     let state = app.state::<PendingRemoval>();
     let mut pending = state.0.lock().map_err(|error| error.to_string())?;
     let project = pending.as_ref().ok_or("No project removal is pending")?.clone();
+    pending.take();
+    drop(pending);
     match remove(&store, &project, delete_from_disk) {
-        Ok(()) => {}
-        Err(RemovalError::Disk(_error)) => {
-            pending.take();
+        Ok(()) => {
+            notify_removed(app, &project.id);
+            Ok(())
+        }
+        Err(RemovalError::Disk(_)) => {
             let language = local_views::locale(
                 store
                     .read()
@@ -161,18 +166,15 @@ pub(crate) fn native_confirm(app: &AppHandle, delete_from_disk: bool) -> Result<
                     .as_ref()
                     .and_then(|data| data.get(PREFERENCES)),
             );
-            return Err(text(language, "couldNotDeleteFromDisk")
+            Err(text(language, "couldNotDeleteFromDisk")
                 .replace("{{path}}", &project.path.to_string_lossy())
-                .to_owned());
+                .to_owned())
         }
-        Err(error) => return Err(error.to_string()),
+        Err(error) => Err(error.to_string()),
     }
-    pending.take();
-    drop(pending);
-    notify_removed(app, &project.id);
-    Ok(())
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn pending_summary(app: &AppHandle) -> Option<(String, bool, bool)> {
     let state = app.state::<PendingRemoval>();
     let pending = state.0.lock().ok()?;
@@ -188,6 +190,7 @@ pub(crate) fn pending_summary(app: &AppHandle) -> Option<(String, bool, bool)> {
     Some((project.name.clone(), project.remote.is_none(), delete))
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn native_cancel(app: &AppHandle) {
     if let Ok(mut pending) = app.state::<PendingRemoval>().0.lock() {
         pending.take();

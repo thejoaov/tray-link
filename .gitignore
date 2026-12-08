@@ -13,6 +13,7 @@ docs/*
 crates/*/target/
 apps/desktop/src-tauri/target/
 apps/desktop/src-tauri/gen/
-/rust/audit.jsonl
 apps/cli-rust/target/
 apps/desktop/src-tauri/binaries/
+
+crates/tray-launcher/Cargo.lock

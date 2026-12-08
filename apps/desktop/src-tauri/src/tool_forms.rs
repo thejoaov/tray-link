@@ -74,10 +74,12 @@ impl ToolKind {
         }
     }
 
+    #[cfg(target_os = "macos")]
     pub(crate) fn examples(self) -> [&'static str; 4] {
         self.fields().examples
     }
 
+    #[cfg(target_os = "macos")]
     pub(crate) fn custom_key(self) -> &'static str {
         self.fields().key
     }
@@ -236,6 +238,7 @@ pub struct ToolDraft {
 }
 
 impl ToolDraft {
+    #[cfg(target_os = "macos")]
     pub(crate) fn new(
         name: String,
         binary: String,
@@ -351,6 +354,7 @@ fn save(store: &Store, kind: ToolKind, draft: ToolDraft, id: &str) -> Result<(),
         .map_err(SaveError::Storage)
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn native_pick_icon(app: &AppHandle) -> Option<String> {
     app.dialog()
         .file()
@@ -359,6 +363,7 @@ pub(crate) fn native_pick_icon(app: &AppHandle) -> Option<String> {
         .map(|path| path.to_string())
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn native_save(
     app: &AppHandle,
     kind: ToolKind,
