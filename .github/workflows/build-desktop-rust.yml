@@ -48,6 +48,10 @@ jobs:
 
       - name: Install Linux build dependencies
         run: |
+          if [[ "$RUNNER_ARCH" == ARM64 ]]; then
+            sudo find /etc/apt -maxdepth 2 -type f \( -name '*.list' -o -name '*.sources' \) \
+              -exec sed -i 's|http://ports.ubuntu.com/ubuntu-ports|https://ports.ubuntu.com/ubuntu-ports|g' {} +
+          fi
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev libssl-dev librsvg2-dev rpm
 
