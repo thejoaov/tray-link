@@ -484,3 +484,9 @@ ts	id	event	commit	hash	note	result
 2026-12-08T09:06:37Z	library-restore	sync	e7709f1	805642c2447c3897	The saved periodic setting and locale are preserved and the running coordinator reads them after restore.	holds
 2026-12-08T09:06:37Z	backup-command-approval	run	e7709f1	148fd58c2f723bc6	exit 0, 0.2 s	holds
 2026-12-08T09:06:38Z	backup-command-approval	sync	e7709f1	148fd58c2f723bc6	Shared preference notification runs after the unchanged backup merge and command approval rules.	holds
+2026-12-08T09:25:48Z	desktop-settings	run	05e4b81	0acf53e6a2e16596	exit 0, 2.4 s	holds
+2026-12-08T09:25:51Z	desktop-settings	sync	05e4b81	0acf53e6a2e16596	Favorite controls now show the draft explicitly and native WebKit saves removals and order together.	holds
+2026-12-08T09:25:51Z	signed-updates	run	05e4b81	b829f7d1fe3730f3	exit 0, 0.2 s	holds
+2026-12-08T09:25:51Z	signed-updates	sync	05e4b81	b829f7d1fe3730f3	The status row drops the repeated title and still gates the restart action on successfully installed bundles.	holds
+2026-12-08T09:25:51Z	desktop-release-version	run	05e4b81	8920385e84dfd5c8	exit 0, 0.2 s	holds
+2026-12-08T09:25:52Z	desktop-release-version	sync	05e4b81	8920385e84dfd5c8	The settings status polish keeps the running and ready version behavior intact.	holds
