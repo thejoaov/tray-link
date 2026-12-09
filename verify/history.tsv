@@ -659,3 +659,5 @@ ts	id	event	commit	hash	note	result
 2026-12-09T01:14:52Z	macos-native-inputs	run	a8c5b5d	81facf35db9edb09	exit 127, 0 s	broken
 2026-12-09T01:15:03Z	macos-native-inputs	run	a8c5b5d	81facf35db9edb09	exit 0, 8.6 s	holds
 2026-12-09T01:15:23Z	macos-native-inputs	sync	a8c5b5d	81facf35db9edb09	Built the input QA bundle and ran the runtime check; Launch Services, drag targets and status item clicks pass at this commit.	holds
+2026-12-09T02:01:40Z	windows-project-launch	run	9321280	659c924d347c0c2c	exit 0, 5.2 s	holds
+2026-12-09T02:02:06Z	windows-project-launch	sync	9321280	659c924d347c0c2c	Re-ran on Windows/GNU at 9321280; only the popover tools test module moved since adb0416, and all four launch integrations plus both rejections pass.	holds
