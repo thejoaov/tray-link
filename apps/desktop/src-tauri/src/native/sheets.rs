@@ -238,7 +238,7 @@ impl TagController {
             if let Some(layer) = button.layer() {
                 layer.setBorderWidth(if chosen { 2.0 } else { 0.0 });
                 let appearance: Retained<objc2_app_kit::NSAppearance> =
-                    unsafe { msg_send![&*button, effectiveAppearance] };
+                    unsafe { msg_send![button, effectiveAppearance] };
                 let dark = appearance.name().to_string().contains("Dark");
                 let ring = if dark {
                     objc2_app_kit::NSColor::whiteColor()
@@ -327,7 +327,7 @@ thread_local! {
 pub(crate) fn confirm_remove_tag(app: &AppHandle, tag: &str) {
     let message = t(app, "deleteTagConfirmation");
     let name = crate::popover::view::tag_parts(tag).0.to_owned();
-    if !confirm_with(&app, &message, Some(&name), &t(app, "remove"), &t(app, "cancel")) {
+    if !confirm_with(app, &message, Some(&name), &t(app, "remove"), &t(app, "cancel")) {
         return;
     }
     let store = app.state::<Store>();
@@ -442,9 +442,9 @@ pub(crate) fn tool_editor(
     content.addSubview(&heading);
     sheet.setContentView(Some(&content));
 
-    let name = ui::text_field(mtm, &value("name"), &kind.examples()[0]);
-    let binary = ui::text_field(mtm, &value("binary"), &kind.examples()[1]);
-    let command_field = ui::text_field(mtm, &value("command"), &kind.examples()[2]);
+    let name = ui::text_field(mtm, &value("name"), kind.examples()[0]);
+    let binary = ui::text_field(mtm, &value("binary"), kind.examples()[1]);
+    let command_field = ui::text_field(mtm, &value("command"), kind.examples()[2]);
     let flags = ui::text_field(mtm, &value("flags"), "--mode=desktop --log-level all");
     let editing = existing.is_some();
     let has_icon = !value("iconPath").is_empty();
@@ -467,12 +467,9 @@ pub(crate) fn tool_editor(
     y += 44.0;
     hint(mtm, &content, &t(app, "toolFlagsHint"), y, 440.0);
     y += 22.0;
+    let icon_y = y;
     field_row(mtm, &content, &t(app, "appIconSource"), &icon, y, 440.0);
-    y += 42.0;
-    if editing {
-        hint(mtm, &content, &t(app, "keepCustomToolIcon"), y, 440.0);
-    }
-    y += 6.0;
+    y += 48.0;
 
     let controller = {
         let this = ToolController::alloc(mtm).set_ivars(ToolIvars {
@@ -493,8 +490,8 @@ pub(crate) fn tool_editor(
     };
     let choose = ui::button(mtm, &t(app, "chooseAppIcon"));
     let choose_width = (choose.frame().size.width + 24.0).max(132.0);
-    ui::place(&choose, 418.0 - choose_width, y - 36.0, choose_width, 30.0);
-    ui::place(&icon, 22.0, y - 34.0, 418.0 - choose_width - 34.0, 24.0);
+    ui::place(&choose, 418.0 - choose_width, icon_y + 15.0, choose_width, 30.0);
+    ui::place(&icon, 22.0, icon_y + 18.0, 418.0 - choose_width - 34.0, 24.0);
     unsafe {
         choose.setTag(0);
         choose.setTarget(Some(&controller));

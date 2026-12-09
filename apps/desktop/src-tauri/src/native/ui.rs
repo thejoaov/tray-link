@@ -150,7 +150,7 @@ pub fn swatch(mtm: MainThreadMarker, hex: &str, selected: bool) -> Retained<NSBu
         }
         layer.setCornerRadius(12.0);
         layer.setBorderWidth(if selected { 2.0 } else { 0.0 });
-        layer.setBorderColor(Some(&NSColor::labelColor().CGColor()));
+        layer.setBorderColor(Some(&NSColor::separatorColor().CGColor()));
     }
     if selected
         && let Some(image) = image(mtm, "checkmark")

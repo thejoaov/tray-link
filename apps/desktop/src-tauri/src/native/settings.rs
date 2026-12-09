@@ -1084,7 +1084,7 @@ impl<'a> Builder<'a> {
             ));
         }
         self.in_card = false;
-        self.y = self.card_top + height + 18.0;
+        self.y = self.card_top + height + 10.0;
     }
 
     fn register(&mut self, action: Action, control: &NSControl, popup: bool, toggle: bool) {
@@ -1208,11 +1208,10 @@ impl<'a> Builder<'a> {
             items.extend(edit_tools.iter().cloned());
             let popup = ui::popup(self.mtm, &items, 0);
             popup.setPullsDown(true);
-            if let Some(image) = ui::image(self.mtm, "pencil") {
-                if let Some(item) = popup.itemAtIndex(0) {
+            if let Some(image) = ui::image(self.mtm, "pencil")
+                && let Some(item) = popup.itemAtIndex(0) {
                     item.setImage(Some(&image));
                 }
-            }
             popup.setToolTip(Some(&NSString::from_str(edit_label)));
             let _: () = unsafe {
                 msg_send![&*popup, setAccessibilityLabel: &*NSString::from_str(edit_label)]
