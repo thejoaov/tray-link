@@ -650,3 +650,12 @@ ts	id	event	commit	hash	note	result
 2026-12-09T00:30:46Z	native-localization	sync	b321089	76e97e7907beaf02	Re-ran on the round-four fixes; the gate and both tests pass on this code.	holds
 2026-12-09T00:30:46Z	native-system-colors	run	b321089	6c4068df6a12d7db	exit 0, 0.2 s	holds
 2026-12-09T00:30:46Z	native-system-colors	sync	b321089	6c4068df6a12d7db	Re-ran on the round-four fixes; the gate and both tests pass on this code.	holds
+2026-12-09T01:14:00Z	native-favorite-draft	run	a8c5b5d	da88f332bab60096	exit 0, 1.8 s	holds
+2026-12-09T01:14:02Z	native-favorite-draft	sync	a8c5b5d	da88f332bab60096	Re-ran on the ship-test fixes; the gate and both native tests pass at this commit.	holds
+2026-12-09T01:14:02Z	native-localization	run	a8c5b5d	95b9abc7d8388f36	exit 0, 3 s	holds
+2026-12-09T01:14:05Z	native-localization	sync	a8c5b5d	95b9abc7d8388f36	Re-ran on the ship-test fixes; the gate and both native tests pass at this commit.	holds
+2026-12-09T01:14:05Z	native-system-colors	run	a8c5b5d	b34b361437157525	exit 0, 0.2 s	holds
+2026-12-09T01:14:05Z	native-system-colors	sync	a8c5b5d	b34b361437157525	Re-ran on the ship-test fixes; the gate and both native tests pass at this commit.	holds
+2026-12-09T01:14:52Z	macos-native-inputs	run	a8c5b5d	81facf35db9edb09	exit 127, 0 s	broken
+2026-12-09T01:15:03Z	macos-native-inputs	run	a8c5b5d	81facf35db9edb09	exit 0, 8.6 s	holds
+2026-12-09T01:15:23Z	macos-native-inputs	sync	a8c5b5d	81facf35db9edb09	Built the input QA bundle and ran the runtime check; Launch Services, drag targets and status item clicks pass at this commit.	holds
