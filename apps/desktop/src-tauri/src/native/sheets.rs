@@ -260,9 +260,9 @@ pub(crate) fn tag_editor(app: &AppHandle, tag: &str) {
     }
     let (name, color) = crate::popover::view::tag_parts(tag);
     let label = t(app, "editTag");
-    let sheet = sheet_window(mtm, &label, 380.0, 250.0);
+    let sheet = sheet_window(mtm, &label, 380.0, 210.0);
     let content = FlippedView::new(mtm);
-    ui::place(&content, 0.0, 0.0, 380.0, 250.0);
+    ui::place(&content, 0.0, 0.0, 380.0, 210.0);
     let heading = ui::label(mtm, &label, 15.0, true, false);
     ui::place(&heading, 22.0, 14.0, 336.0, 20.0);
     content.addSubview(&heading);
@@ -276,7 +276,7 @@ pub(crate) fn tag_editor(app: &AppHandle, tag: &str) {
     let mut x = 22.0;
     for hex in PRESET_COLORS {
         let swatch = ui::swatch(mtm, hex, hex == current);
-        ui::place(&swatch, x, 118.0, 22.0, 22.0);
+        ui::place(&swatch, x, 118.0, 24.0, 24.0);
         content.addSubview(&swatch);
         swatches.push((hex.to_string(), swatch));
         x += 30.0;
@@ -303,10 +303,10 @@ pub(crate) fn tag_editor(app: &AppHandle, tag: &str) {
     }
     let save = ui::button(mtm, &t(app, "save"));
     save.setKeyEquivalent(&NSString::from_str("\r"));
-    ui::place(&save, 380.0 - 22.0 - 90.0, 192.0, 90.0, 32.0);
+    ui::place(&save, 380.0 - 22.0 - 90.0, 156.0, 90.0, 32.0);
     let cancel = ui::button(mtm, &t(app, "cancel"));
     cancel.setKeyEquivalent(&NSString::from_str("\u{1b}"));
-    ui::place(&cancel, 380.0 - 22.0 - 90.0 - 8.0 - 90.0, 192.0, 90.0, 32.0);
+    ui::place(&cancel, 380.0 - 22.0 - 90.0 - 8.0 - 90.0, 156.0, 90.0, 32.0);
     for (button, tag) in [(&save, 0isize), (&cancel, 1)] {
         unsafe {
             button.setTag(tag);
@@ -447,7 +447,8 @@ pub(crate) fn tool_editor(
     let command_field = ui::text_field(mtm, &value("command"), &kind.examples()[2]);
     let flags = ui::text_field(mtm, &value("flags"), "--mode=desktop --log-level all");
     let editing = existing.is_some();
-    let icon_placeholder = if editing {
+    let has_icon = !value("iconPath").is_empty();
+    let icon_placeholder = if editing && has_icon {
         t(app, "keepCustomToolIcon")
     } else {
         kind.examples()[3].to_string()
@@ -491,8 +492,9 @@ pub(crate) fn tool_editor(
         controller
     };
     let choose = ui::button(mtm, &t(app, "chooseAppIcon"));
-    ui::place(&icon, 22.0, y - 34.0, 250.0, 24.0);
-    ui::place(&choose, 282.0, y - 36.0, 136.0, 30.0);
+    let choose_width = (choose.frame().size.width + 24.0).max(132.0);
+    ui::place(&choose, 418.0 - choose_width, y - 36.0, choose_width, 30.0);
+    ui::place(&icon, 22.0, y - 34.0, 418.0 - choose_width - 34.0, 24.0);
     unsafe {
         choose.setTag(0);
         choose.setTarget(Some(&controller));
@@ -600,7 +602,7 @@ pub(crate) fn remote_project(app: &AppHandle) {
     content.addSubview(&heading);
     sheet.setContentView(Some(&content));
 
-    let name = ui::text_field(mtm, "", "Prod Box");
+    let name = ui::text_field(mtm, "", "");
     let target = ui::text_field(mtm, "", "dev-server");
     let path = ui::text_field(mtm, "", "/home/dev/project");
     let mut transports = vec![("SSH".to_string(), "ssh".to_string())];
@@ -646,10 +648,10 @@ pub(crate) fn remote_project(app: &AppHandle) {
     }
     let save = ui::button(mtm, &t(app, "save"));
     save.setKeyEquivalent(&NSString::from_str("\r"));
-    ui::place(&save, 440.0 - 22.0 - 90.0, 330.0, 90.0, 32.0);
+    ui::place(&save, 440.0 - 22.0 - 90.0, 286.0, 90.0, 32.0);
     let cancel = ui::button(mtm, &t(app, "cancel"));
     cancel.setKeyEquivalent(&NSString::from_str("\u{1b}"));
-    ui::place(&cancel, 440.0 - 22.0 - 90.0 - 8.0 - 90.0, 330.0, 90.0, 32.0);
+    ui::place(&cancel, 440.0 - 22.0 - 90.0 - 8.0 - 90.0, 286.0, 90.0, 32.0);
     for (button, tag) in [(&save, 0isize), (&cancel, 1)] {
         unsafe {
             button.setTag(tag);
@@ -785,7 +787,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
     });
     let filename_text = state.filename.as_str();
     let filename = ui::label(mtm, filename_text, 11.0, false, true);
-    ui::place(&filename, 22.0, 80.0, 330.0, 16.0);
+    ui::place(&filename, 22.0, 82.0, 330.0, 16.0);
     content.addSubview(&filename);
 
     let controller = {
@@ -802,7 +804,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
 
     let choose = ui::button(mtm, &t(app, "chooseBackup"));
     let choose_width = choose.frame().size.width.max(110.0) + 20.0;
-    ui::place(&choose, 538.0 - choose_width, 80.0, choose_width, 30.0);
+    ui::place(&choose, 538.0 - choose_width, 76.0, choose_width, 30.0);
     unsafe {
         choose.setTag(0);
         choose.setTarget(Some(&controller));
@@ -813,12 +815,12 @@ pub(crate) fn backup_restore(app: &AppHandle) {
     let mut switches = Vec::new();
     if has_preview {
         let counts = ui::label(mtm, &state.count_text, 12.0, false, false);
-        ui::place(&counts, 22.0, 80.0, 300.0, 16.0);
+        ui::place(&counts, 22.0, 112.0, 300.0, 16.0);
         content.addSubview(&counts);
         *controller.ivars().counts.borrow_mut() = Some(counts.clone());
 
         let scroll = NSScrollView::new(mtm);
-        ui::place(&scroll, 22.0, 104.0, 516.0, 330.0);
+        ui::place(&scroll, 22.0, 134.0, 516.0, 300.0);
         scroll.setHasVerticalScroller(true);
         scroll.setAutohidesScrollers(true);
         scroll.setBorderType(objc2_app_kit::NSBorderType::BezelBorder);
@@ -888,6 +890,9 @@ pub(crate) fn backup_restore(app: &AppHandle) {
             let skip_label = ui::label(mtm, &t(app, "skipBackupProject"), 10.0, false, true);
             ui::place(&skip_label, 428.0, y + 22.0, 38.0, 14.0);
             list.addSubview(&skip_label);
+            if index > 0 {
+                ui::separator(mtm, &list, 30.0, y - 0.5, 476.0);
+            }
             rows_ui.push(BackupRowUi {
                 path,
                 missing,
@@ -1134,6 +1139,7 @@ impl BackupController {
                     } else {
                         String::new()
                     };
+                    missing.setTextColor(Some(&objc2_app_kit::NSColor::secondaryLabelColor()));
                     missing.setStringValue(&NSString::from_str(&badge));
                 }
                 self.update_counts();

@@ -638,3 +638,9 @@ ts	id	event	commit	hash	note	result
 2026-12-08T23:32:50Z	native-localization	sync	dd515ab	31d5a1def614ba3c	Re-ran on the round-two fixes at this commit; the covered check passes.	holds
 2026-12-08T23:32:50Z	native-system-colors	run	dd515ab	b79086f9a5e15281	exit 0, 0.7 s	holds
 2026-12-08T23:32:51Z	native-system-colors	sync	dd515ab	b79086f9a5e15281	Re-ran on the round-two fixes at this commit; the covered check passes.	holds
+2026-12-09T00:06:37Z	native-favorite-draft	run	be61c23	135abfa37078112c	exit 0, 2 s	holds
+2026-12-09T00:06:39Z	native-favorite-draft	sync	be61c23	135abfa37078112c	Re-ran on the round-three fixes; the gate and both tests pass on this code.	holds
+2026-12-09T00:06:39Z	native-localization	run	be61c23	6fb9963d44002025	exit 0, 10.1 s	holds
+2026-12-09T00:06:49Z	native-localization	sync	be61c23	6fb9963d44002025	Re-ran on the round-three fixes; the gate and both tests pass on this code.	holds
+2026-12-09T00:06:49Z	native-system-colors	run	be61c23	63ba590c0c3282bb	exit 0, 0.2 s	holds
+2026-12-09T00:06:49Z	native-system-colors	sync	be61c23	63ba590c0c3282bb	Re-ran on the round-three fixes; the gate and both tests pass on this code.	holds

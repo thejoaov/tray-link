@@ -1027,9 +1027,16 @@ impl<'a> Builder<'a> {
 
     fn note(&mut self, text: &str) {
         let label = ui::wrapping_label(self.mtm, text, 12.0, true);
-        ui::place(&label, ui::SIDE + 16.0, self.y + 6.0, self.width() - 32.0, 32.0);
+        let single = !text.contains('\n') && text.chars().count() < 70;
+        ui::place(
+            &label,
+            ui::SIDE + 16.0,
+            self.y + if single { 13.0 } else { 6.0 },
+            self.width() - 32.0,
+            if single { 20.0 } else { 32.0 },
+        );
         self.add(&label);
-        self.y += 36.0;
+        self.y += if single { 40.0 } else { 38.0 };
     }
 
     fn note_outside(&mut self, text: &str) {
@@ -1310,7 +1317,7 @@ impl<'a> Builder<'a> {
             self.add(&button);
             x -= 8.0;
         }
-        self.y += 46.0;
+        self.y += 40.0;
     }
 
     fn favorite_row(
