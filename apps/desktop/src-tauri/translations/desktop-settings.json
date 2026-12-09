@@ -20,7 +20,7 @@
     "removeFavorite": "Remove from favorites",
     "removeFavoriteName": "Remove {{name}} from favorites",
     "discardFavorites": "Discard changes",
-    "listGrouping": "List Grouping",
+    "listGrouping": "List grouping",
     "manageTags": "Manage Tags",
     "editTag": "Edit Tag",
     "deleteTagConfirmation": "Are you sure you want to delete this tag? This will remove the tag from all associated projects.",
@@ -57,7 +57,17 @@
     "updateInstallLocationFailed": "Install Tray Link in a writable Applications folder to update it automatically.",
     "updateFailed": "Could not install the update. Try checking again.",
     "updateRestartUnavailable": "The update is not ready to restart yet.",
-    "updaterUnconfigured": "Download the latest release to enable automatic updates."
+    "updaterUnconfigured": "Download the latest release to enable automatic updates.",
+    "tagNameRequired": "Tag name is required.",
+    "favoritesDescriptionNative": "Use the arrows to reorder or the star to remove a favorite. Click Save to apply changes.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "general": "General",
+    "tools": "Tools",
+    "behavior": "Behavior",
+    "open": "Open",
+    "createdBy": "Created by @thejoaov",
+    "releasesLink": "Releases"
   },
   "pt": {
     "language": "Idioma",
@@ -80,7 +90,7 @@
     "removeFavorite": "Remover dos favoritos",
     "removeFavoriteName": "Remover {{name}} dos favoritos",
     "discardFavorites": "Descartar alterações",
-    "listGrouping": "Agrupamento da Lista",
+    "listGrouping": "Agrupamento da lista",
     "manageTags": "Gerenciar Tags",
     "editTag": "Editar Tag",
     "deleteTagConfirmation": "Tem certeza que deseja excluir esta tag? Isso removerá a tag de todos os projetos associados.",
@@ -117,7 +127,17 @@
     "updateInstallLocationFailed": "Instale o Tray Link em uma pasta Aplicativos com permissão de gravação para atualizar automaticamente.",
     "updateFailed": "Não foi possível instalar a atualização. Tente verificar novamente.",
     "updateRestartUnavailable": "A atualização ainda não está pronta para reiniciar.",
-    "updaterUnconfigured": "Baixe a release mais recente para ativar as atualizações automáticas."
+    "updaterUnconfigured": "Baixe a release mais recente para ativar as atualizações automáticas.",
+    "tagNameRequired": "O nome da tag é obrigatório.",
+    "favoritesDescriptionNative": "Use as setas para reordenar ou a estrela para remover um favorito. Clique em Salvar para aplicar as mudanças.",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo",
+    "general": "Geral",
+    "tools": "Ferramentas",
+    "behavior": "Comportamento",
+    "open": "Abrir",
+    "createdBy": "Criado por @thejoaov",
+    "releasesLink": "Versões"
   },
   "es": {
     "language": "Idioma",
@@ -177,6 +197,16 @@
     "updateInstallLocationFailed": "Instala Tray Link en una carpeta Aplicaciones con permiso de escritura para actualizarlo automáticamente.",
     "updateFailed": "No se pudo instalar la actualización. Vuelve a buscar actualizaciones.",
     "updateRestartUnavailable": "La actualización todavía no está lista para reiniciar.",
-    "updaterUnconfigured": "Descarga la última versión para activar las actualizaciones automáticas."
+    "updaterUnconfigured": "Descarga la última versión para activar las actualizaciones automáticas.",
+    "tagNameRequired": "El nombre de la etiqueta es obligatorio.",
+    "favoritesDescriptionNative": "Usa las flechas para reordenar o la estrella para quitar un favorito. Haz clic en Guardar para aplicar los cambios.",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "general": "General",
+    "tools": "Herramientas",
+    "behavior": "Comportamiento",
+    "open": "Abrir",
+    "createdBy": "Creado por @thejoaov",
+    "releasesLink": "Versiones"
   }
 }

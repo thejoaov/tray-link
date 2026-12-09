@@ -1,0 +1,83 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-08T22:39:24Z",
+  "port": "01ecb20ecc17938e",
+  "crate_name": "screen-logic",
+  "unit": "verify/reference/settings-draft.ts",
+  "language": "TypeScript/JavaScript",
+  "language_id": "ts",
+  "functions": [
+    "visibleOrder",
+    "draftDirty",
+    "moveFavorite",
+    "savePayload",
+    "backupMappings",
+    "backupUnavailable",
+    "restoreEnabled"
+  ],
+  "cases": 1424,
+  "matched": 1424,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "notes": [
+    "error messages not compared: 21 recorded errors checked by class only (`record --messages` compares the text too)"
+  ],
+  "speedup": 0.0980398433481845,
+  "bench": [
+    {
+      "fn": "visibleOrder",
+      "cases": 202,
+      "original_ns": 42.433226433183165,
+      "rust_ns": 514.2038647790014,
+      "speedup": 0.08252218495366707
+    },
+    {
+      "fn": "draftDirty",
+      "cases": 206,
+      "original_ns": 19.813416528253935,
+      "rust_ns": 518.7385045846819,
+      "speedup": 0.03819538428927147
+    },
+    {
+      "fn": "moveFavorite",
+      "cases": 212,
+      "original_ns": 56.82265196446651,
+      "rust_ns": 498.9035924887505,
+      "speedup": 0.11389505471590239
+    },
+    {
+      "fn": "savePayload",
+      "cases": 204,
+      "original_ns": 48.34399703175155,
+      "rust_ns": 904.2589093701994,
+      "speedup": 0.05346256092231627
+    },
+    {
+      "fn": "backupMappings",
+      "cases": 200,
+      "original_ns": 226.77267573696147,
+      "rust_ns": 1671.2211352253769,
+      "speedup": 0.13569280028664757
+    },
+    {
+      "fn": "backupUnavailable",
+      "cases": 200,
+      "original_ns": 185.31749953677956,
+      "rust_ns": 894.1100714924042,
+      "speedup": 0.20726474898941333
+    },
+    {
+      "fn": "restoreEnabled",
+      "cases": 200,
+      "original_ns": 175.88008529722148,
+      "rust_ns": 1090.4779411764728,
+      "speedup": 0.16128715552693484
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "Apple M5 Pro, 15 cores, macOS",
+  "markdown": "/Users/thejoaov/Projects/Github/tray-link/rust/screen-logic/report/REPORT.md",
+  "svg": "/Users/thejoaov/Projects/Github/tray-link/rust/screen-logic/report/card.svg"
+}

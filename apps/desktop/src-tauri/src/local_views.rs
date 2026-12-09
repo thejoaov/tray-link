@@ -83,6 +83,7 @@ pub fn register(app: &AppHandle, label: &str, document: Markup) -> Result<(), St
     Ok(())
 }
 
+#[allow(dead_code)]
 pub fn open(
     app: &AppHandle,
     label: &str,
@@ -121,6 +122,7 @@ pub fn open(
     Ok(window)
 }
 
+#[allow(dead_code)]
 fn remove_document(app: &AppHandle, label: &str) {
     if let Ok(mut documents) = app.state::<Documents>().0.lock() {
         documents.remove(label);

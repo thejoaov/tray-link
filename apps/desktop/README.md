@@ -1,6 +1,8 @@
 # Tray Link desktop
 
-Tray Link uses Rust with Tauri and the system WebView on macOS, Windows and Linux. Rust renders the project popover, Settings, custom-tool forms and the project removal dialog.
+Tray Link uses Rust with Tauri. On macOS the internal screens are native AppKit windows drawn by Rust, and the project popover still uses the system WebView inside an `NSPopover`. On Windows and Linux every screen uses the system WebView. Rust renders the project popover, Settings, custom-tool forms and the project removal dialog.
+
+See [docs/native-settings](../docs/native-settings/README.md) for the native macOS screens, the debug-only QA variables and what is deliberately left on the webview path.
 
 ## Run locally
 

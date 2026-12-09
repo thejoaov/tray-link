@@ -4,10 +4,13 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+#[cfg(not(target_os = "macos"))]
 use maud::html;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use tauri::{AppHandle, Manager, State, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
+#[cfg(not(target_os = "macos"))]
+use tauri::WindowEvent;
 use tauri_plugin_dialog::DialogExt;
 use tray_core::project_list::Project;
 use tray_core::storage::Store;
@@ -43,40 +46,40 @@ pub struct PendingBackup(Mutex<Option<(String, Backup)>>);
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Preview {
-    token: String,
-    filename: String,
-    projects: Vec<PreviewProject>,
+    pub(crate) token: String,
+    pub(crate) filename: String,
+    pub(crate) projects: Vec<PreviewProject>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct PreviewProject {
-    id: String,
-    name: String,
-    path: String,
-    remote: bool,
-    available: bool,
-    duplicate: bool,
+pub(crate) struct PreviewProject {
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) path: String,
+    pub(crate) remote: bool,
+    pub(crate) available: bool,
+    pub(crate) duplicate: bool,
 }
 
 #[derive(Serialize)]
 pub struct ChosenFolder {
-    path: String,
-    duplicate: bool,
+    pub(crate) path: String,
+    pub(crate) duplicate: bool,
 }
 
 #[derive(Deserialize)]
 pub struct Mapping {
-    id: String,
-    path: Option<PathBuf>,
-    skip: bool,
+    pub(crate) id: String,
+    pub(crate) path: Option<PathBuf>,
+    pub(crate) skip: bool,
 }
 
 #[derive(Default, Serialize)]
 pub struct RestoreResult {
-    added: usize,
-    duplicates: usize,
-    skipped: usize,
+    pub(crate) added: usize,
+    pub(crate) duplicates: usize,
+    pub(crate) skipped: usize,
 }
 
 impl Backup {
@@ -428,6 +431,171 @@ fn extend_section(
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
+pub(crate) fn native_cancel(app: &AppHandle) {
+    if let Ok(mut pending) = app.state::<PendingBackup>().0.lock() {
+        pending.take();
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn native_export(app: &AppHandle) -> Result<Option<String>, String> {
+    let store = app.state::<Store>();
+    let profile = store.read()?;
+    let language = local_views::locale(profile.get(PREFERENCES));
+    let t = |key: &str| text(language, key);
+    let backup = Backup::from_profile(&profile).map_err(|_| t("invalidExportProfile"))?;
+    let contents = serde_json::to_vec_pretty(&backup).map_err(|error| error.to_string())?;
+    if contents.len() as u64 > MAX_SIZE {
+        return Err(t("backupTooLarge").into());
+    }
+    let Some(directory) = app
+        .dialog()
+        .file()
+        .set_title(t("chooseExportFolder"))
+        .blocking_pick_folder()
+    else {
+        return Ok(None);
+    };
+    let directory = directory.into_path().map_err(|error| error.to_string())?;
+    let stamp = data::date().replace(':', "-");
+    let path = directory.join(format!("tray-link-library-{stamp}.json"));
+    let mut file =
+        tempfile::NamedTempFile::new_in(&directory).map_err(|_| t("backupWriteFailed"))?;
+    file.write_all(&contents)
+        .and_then(|()| file.as_file().sync_all())
+        .map_err(|_| t("backupWriteFailed"))?;
+    file.persist_noclobber(&path)
+        .map_err(|_| t("backupWriteFailed"))?;
+    Ok(Some(
+        t("backupExported").replace("{path}", &path.to_string_lossy()),
+    ))
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn native_preview(app: &AppHandle) -> Result<Option<Preview>, String> {
+    let store = app.state::<Store>();
+    let pending = app.state::<PendingBackup>();
+    let language = local_views::locale(store.read()?.get(PREFERENCES));
+    let t = |key: &str| text(language, key);
+    #[cfg(debug_assertions)]
+    let chosen = std::env::var_os("TRAY_LINK_PREVIEW_BACKUP_FILE").map(std::path::PathBuf::from);
+    #[cfg(not(debug_assertions))]
+    let chosen: Option<std::path::PathBuf> = None;
+    let path = match chosen {
+        Some(path) => path,
+        None => {
+            let Some(path) = app
+                .dialog()
+                .file()
+                .set_title(t("chooseBackup"))
+                .add_filter("JSON", &["json"])
+                .blocking_pick_file()
+            else {
+                return Ok(None);
+            };
+            path.into_path().map_err(|error| error.to_string())?
+        }
+    };
+    let filename = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let mut contents = Vec::new();
+    File::open(path)
+        .and_then(|file| file.take(MAX_SIZE + 1).read_to_end(&mut contents))
+        .map_err(|_| t("invalidBackup"))?;
+    if contents.len() as u64 > MAX_SIZE {
+        return Err(t("backupTooLarge").into());
+    }
+    let mut backup: Backup = serde_json::from_slice(&contents).map_err(|_| t("invalidBackup"))?;
+    backup.validate().map_err(|key| t(&key))?;
+    let current = store.read()?;
+    let existing = current
+        .get("projects")
+        .and_then(Value::as_array)
+        .map(|projects| known_paths(projects))
+        .unwrap_or_default();
+    let projects = backup
+        .projects
+        .iter()
+        .map(|project| {
+            let path = project["path"].as_str().unwrap_or_default();
+            let remote = !project["remote"].is_null();
+            PreviewProject {
+                id: project["id"].as_str().unwrap_or_default().into(),
+                name: project["name"].as_str().unwrap_or_default().into(),
+                path: path.into(),
+                remote,
+                available: remote || original_folder_available(Path::new(path)),
+                duplicate: existing.contains(&path_key(path)),
+            }
+        })
+        .collect();
+    let token = uuid::Uuid::new_v4().to_string();
+    *pending.0.lock().map_err(|error| error.to_string())? = Some((token.clone(), backup));
+    Ok(Some(Preview {
+        token,
+        filename,
+        projects,
+    }))
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn native_choose_folder(app: &AppHandle) -> Result<Option<ChosenFolder>, String> {
+    let store = app.state::<Store>();
+    let language = local_views::locale(store.read()?.get(PREFERENCES));
+    app.dialog()
+        .file()
+        .set_title(text(language, "chooseBackupFolder"))
+        .blocking_pick_folder()
+        .map(|path| {
+            let path = path
+                .into_path()
+                .map_err(|error| error.to_string())?
+                .into_os_string()
+                .into_string()
+                .map_err(|_| text(language, "invalidBackupMapping"))?;
+            let duplicate = store
+                .read()?
+                .get("projects")
+                .and_then(Value::as_array)
+                .is_some_and(|projects| known_paths(projects).contains(&path_key(&path)));
+            Ok(ChosenFolder { path, duplicate })
+        })
+        .transpose()
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn native_restore(
+    app: &AppHandle,
+    token: String,
+    mappings: Vec<Mapping>,
+    preferences: bool,
+    custom_tools: bool,
+) -> Result<RestoreResult, String> {
+    let store = app.state::<Store>();
+    let pending = app.state::<PendingBackup>();
+    let language = local_views::locale(store.read()?.get(PREFERENCES));
+    let mut pending = pending.0.lock().map_err(|error| error.to_string())?;
+    let (_, backup) = pending
+        .as_ref()
+        .filter(|(active, _)| active == &token)
+        .ok_or_else(|| text(language, "invalidBackup"))?;
+    let result = backup
+        .merge(&store, mappings, preferences, custom_tools)
+        .map_err(|key| match key.as_str() {
+            "invalidBackup" | "invalidBackupMapping" | "invalidBackupProfile" => {
+                text(language, &key).into()
+            }
+            _ => key,
+        })?;
+    pending.take();
+    drop(pending);
+    let _ = crate::settings::preferences_changed(app);
+    Ok(result)
+}
+
 #[tauri::command]
 pub async fn export_library_backup(
     window: WebviewWindow,
@@ -469,6 +637,15 @@ pub async fn export_library_backup(
 }
 
 pub fn open(app: &AppHandle, store: &Store) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = store;
+        let handle = app.clone();
+        app.run_on_main_thread(move || crate::native::sheets::backup_restore(&handle))
+            .map_err(|error| error.to_string())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
     if let Some(window) = app.get_webview_window(WINDOW) {
         return window.set_focus().map_err(|error| error.to_string());
     }
@@ -533,6 +710,7 @@ pub fn open(app: &AppHandle, store: &Store) -> Result<(), String> {
         }
     });
     window.set_focus().map_err(|error| error.to_string())
+    }
 }
 
 #[tauri::command]

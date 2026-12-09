@@ -1,8 +1,8 @@
 pub(crate) mod cli;
-mod data;
-mod legacy;
+pub(crate) mod data;
+pub(crate) mod legacy;
 pub(crate) mod updates;
-mod view;
+pub(crate) mod view;
 
 #[cfg(not(target_os = "linux"))]
 pub(crate) use view::text;
@@ -22,24 +22,32 @@ use crate::{
 const LABEL: &str = "settings";
 
 pub fn open(app: &AppHandle, width: f64, height: f64) -> Result<(), String> {
-    let config = app.state::<Store>().read()?;
-    let language = local_views::locale(config.get(local_views::PREFERENCES));
-    let title = view::text(language, "settings");
-    local_views::open(
-        app,
-        LABEL,
-        title,
-        (width, height),
-        local_views::document(
-            language,
+    #[cfg(target_os = "macos")]
+    {
+        let _ = (width, height);
+        crate::native::settings::open(app)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let config = app.state::<Store>().read()?;
+        let language = local_views::locale(config.get(local_views::PREFERENCES));
+        let title = view::text(language, "settings");
+        local_views::open(
+            app,
+            LABEL,
             title,
-            "./settings.css",
-            "./settings.js",
-            view::shell(),
-        ),
-    )?
-    .set_focus()
-    .map_err(|error| error.to_string())
+            (width, height),
+            local_views::document(
+                language,
+                title,
+                "./settings.css",
+                "./settings.js",
+                view::shell(),
+            ),
+        )?
+        .set_focus()
+        .map_err(|error| error.to_string())
+    }
 }
 
 #[derive(Deserialize)]

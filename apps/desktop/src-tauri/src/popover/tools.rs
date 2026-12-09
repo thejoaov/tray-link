@@ -199,29 +199,6 @@ fn catalog_definitions(kind: Kind, cached: Option<&str>) -> Vec<Value> {
     entries
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn retains_t3_with_an_older_cached_catalog() {
-        assert!(valid_catalog(&serde_json::from_str(BUNDLED).unwrap()));
-        let cache = serde_json::json!({
-            "aiTools": {
-                "darwin": [{"command": "cached"}],
-                "linux": [{"command": "cached"}],
-                "win32": [{"command": "cached"}],
-            }
-        })
-        .to_string();
-        let entries = catalog_definitions(Kind::AiTool, Some(&cache));
-        assert_eq!(entries[0]["command"], "cached");
-        assert_eq!(entries[1]["command"], "t3");
-        assert_eq!(entries[1]["name"], "T3 Code");
-        assert_eq!(entries.len(), 2);
-    }
-}
-
 fn installation_paths(definition: &Value) -> impl Iterator<Item = PathBuf> {
     definition["commonFilepaths"]
         .as_array()
@@ -366,4 +343,27 @@ pub fn valid_catalog(catalog: &Value) -> bool {
             })
         })
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retains_t3_with_an_older_cached_catalog() {
+        assert!(valid_catalog(&serde_json::from_str(BUNDLED).unwrap()));
+        let cache = serde_json::json!({
+            "aiTools": {
+                "darwin": [{"command": "cached"}],
+                "linux": [{"command": "cached"}],
+                "win32": [{"command": "cached"}],
+            }
+        })
+        .to_string();
+        let entries = catalog_definitions(Kind::AiTool, Some(&cache));
+        assert_eq!(entries[0]["command"], "cached");
+        assert_eq!(entries[1]["command"], "t3");
+        assert_eq!(entries[1]["name"], "T3 Code");
+        assert_eq!(entries.len(), 2);
+    }
 }

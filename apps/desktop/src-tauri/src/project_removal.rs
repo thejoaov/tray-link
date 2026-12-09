@@ -6,7 +6,9 @@ use std::sync::Mutex;
 use maud::{Markup, html};
 use serde::Deserialize;
 use serde_json::Value;
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+#[cfg(not(target_os = "macos"))]
+use tauri::WindowEvent;
 use tauri_plugin_dialog::DialogExt;
 use tray_core::storage::Store;
 
@@ -19,6 +21,7 @@ const REMOVED: &str = "projectRemoved";
 pub struct PendingRemoval(Mutex<Option<Project>>);
 
 #[derive(Deserialize)]
+#[derive(Clone)]
 struct Project {
     id: String,
     name: String,
@@ -75,28 +78,45 @@ pub fn request(app: &AppHandle, id: &str) -> Result<(), String> {
     );
     *pending = Some(project);
     drop(pending);
-    let window = match local_views::open(app, WINDOW, title, (420., 260.), document) {
-        Ok(window) => window,
-        Err(error) => {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = (title, document);
+        let handle = app.clone();
+        if let Err(error) = app.run_on_main_thread(move || {
+            crate::native::sheets::confirm_removal(&handle)
+        }) {
             clear_pending(app);
-            return Err(error);
+            return Err(error.to_string());
         }
-    };
-    let handle = app.clone();
-    window.on_window_event(move |event| {
-        if matches!(event, WindowEvent::Destroyed) {
-            clear_pending(&handle);
-        }
-    });
-    window.set_focus().map_err(|error| error.to_string())
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let window = match local_views::open(app, WINDOW, title, (420., 260.), document) {
+            Ok(window) => window,
+            Err(error) => {
+                clear_pending(app);
+                return Err(error);
+            }
+        };
+        let handle = app.clone();
+        window.on_window_event(move |event| {
+            if matches!(event, WindowEvent::Destroyed) {
+                clear_pending(&handle);
+            }
+        });
+        window.set_focus().map_err(|error| error.to_string())
+    }
 }
 
+#[allow(dead_code)]
 fn clear_pending(app: &AppHandle) {
     if let Ok(mut pending) = app.state::<PendingRemoval>().0.lock() {
         pending.take();
     }
 }
 
+#[allow(dead_code)]
 fn render(locale: &str, name: &str, local: bool, delete_files: bool) -> Markup {
     let title = text(locale, "removeProjectTitle");
     let content = html! {
@@ -123,6 +143,58 @@ fn render(locale: &str, name: &str, local: bool, delete_files: bool) -> Markup {
         "./project-removal.js",
         content,
     )
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn native_confirm(app: &AppHandle, delete_from_disk: bool) -> Result<(), String> {
+    let store = app.state::<Store>();
+    let state = app.state::<PendingRemoval>();
+    let mut pending = state.0.lock().map_err(|error| error.to_string())?;
+    let project = pending.as_ref().ok_or("No project removal is pending")?.clone();
+    pending.take();
+    drop(pending);
+    match remove(&store, &project, delete_from_disk) {
+        Ok(()) => {
+            notify_removed(app, &project.id);
+            Ok(())
+        }
+        Err(RemovalError::Disk(_)) => {
+            let language = local_views::locale(
+                store
+                    .read()
+                    .ok()
+                    .as_ref()
+                    .and_then(|data| data.get(PREFERENCES)),
+            );
+            Err(text(language, "couldNotDeleteFromDisk")
+                .replace("{{path}}", &project.path.to_string_lossy())
+                .to_owned())
+        }
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn pending_summary(app: &AppHandle) -> Option<(String, bool, bool)> {
+    let state = app.state::<PendingRemoval>();
+    let pending = state.0.lock().ok()?;
+    let project = pending.as_ref()?;
+    let prefs = app
+        .state::<Store>()
+        .read()
+        .ok()
+        .and_then(|config| config.get(PREFERENCES).cloned())
+        .unwrap_or(Value::Null);
+    let delete = project.remote.is_none()
+        && prefs["removeFromDiskByDefault"].as_bool().unwrap_or(false);
+    Some((project.name.clone(), project.remote.is_none(), delete))
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn native_cancel(app: &AppHandle) {
+    if let Ok(mut pending) = app.state::<PendingRemoval>().0.lock() {
+        pending.take();
+    }
 }
 
 #[tauri::command]

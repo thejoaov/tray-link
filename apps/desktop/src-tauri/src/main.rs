@@ -11,6 +11,8 @@ mod icons;
 mod links;
 mod local_views;
 #[cfg(target_os = "macos")]
+mod native;
+#[cfg(target_os = "macos")]
 mod macos_inputs;
 #[cfg(target_os = "macos")]
 mod macos_popover;
@@ -97,7 +99,15 @@ fn main() -> tauri::Result<()> {
                     .build(),
             )?;
             #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            {
+                let regular =
+                    cfg!(debug_assertions) && std::env::var_os("TRAY_LINK_PREVIEW_OPEN").is_some();
+                app.set_activation_policy(if regular {
+                    tauri::ActivationPolicy::Regular
+                } else {
+                    tauri::ActivationPolicy::Accessory
+                });
+            }
 
             local_views::register(app.handle(), POPOVER, popover::document())?;
             let url = WebviewUrl::App("index.html?view=popover".into());
@@ -147,6 +157,27 @@ fn main() -> tauri::Result<()> {
             tray::install(app.handle())?;
             #[cfg(target_os = "macos")]
             macos_popover::install(popover)?;
+            #[cfg(debug_assertions)]
+            if std::env::var("TRAY_LINK_PREVIEW_OPEN").as_deref() == Ok("settings") {
+                settings::open(app.handle(), 640.0, 700.0)?;
+                if let Ok(id) = std::env::var("TRAY_LINK_PREVIEW_REMOVE") {
+                    project_removal::request(app.handle(), &id)?;
+                }
+                if let Ok(id) = std::env::var("TRAY_LINK_PREVIEW_REMOVE_THREAD") {
+                    let handle = app.handle().clone();
+                    std::thread::spawn(move || {
+                        if let Err(error) = project_removal::request(&handle, &id) {
+                            eprintln!("Background removal failed: {error}");
+                        }
+                    });
+                }
+                if std::env::var_os("TRAY_LINK_PREVIEW_REMOTE").is_some() {
+                    remote_projects::open(app.handle())?;
+                }
+                if std::env::var_os("TRAY_LINK_PREVIEW_BACKUP").is_some() {
+                    backup::open(app.handle(), &app.state::<Store>())?;
+                }
+            }
             links::install(app.handle())?;
             #[cfg(any(target_os = "macos", windows))]
             if settings::updates::configured(app.handle()) {
