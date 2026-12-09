@@ -98,14 +98,25 @@ pub(crate) fn notice(app: &AppHandle, message: &str) {
     alert(app, message);
 }
 
-fn confirm(_app: &AppHandle, message: &str, ok: &str, cancel: &str) -> bool {
+fn confirm_with(
+    _app: &AppHandle,
+    message: &str,
+    detail: Option<&str>,
+    ok: &str,
+    cancel: &str,
+) -> bool {
     let Some(mtm) = MainThreadMarker::new() else {
         return false;
     };
     activate();
     let alert = NSAlert::new(mtm);
     alert.setMessageText(&NSString::from_str(message));
-    alert.addButtonWithTitle(&NSString::from_str(ok));
+    if let Some(detail) = detail {
+        alert.setInformativeText(&NSString::from_str(detail));
+    }
+    alert.setAlertStyle(objc2_app_kit::NSAlertStyle::Critical);
+    let button = alert.addButtonWithTitle(&NSString::from_str(ok));
+    button.setHasDestructiveAction(true);
     alert.addButtonWithTitle(&NSString::from_str(cancel));
     alert.runModal() == 1000
 }
@@ -226,7 +237,15 @@ impl TagController {
             button.setContentTintColor(Some(&objc2_app_kit::NSColor::whiteColor()));
             if let Some(layer) = button.layer() {
                 layer.setBorderWidth(if chosen { 2.0 } else { 0.0 });
-                layer.setBorderColor(Some(&objc2_app_kit::NSColor::labelColor().CGColor()));
+                let appearance: Retained<objc2_app_kit::NSAppearance> =
+                    unsafe { msg_send![&*button, effectiveAppearance] };
+                let dark = appearance.name().to_string().contains("Dark");
+                let ring = if dark {
+                    objc2_app_kit::NSColor::whiteColor()
+                } else {
+                    objc2_app_kit::NSColor::blackColor()
+                };
+                layer.setBorderColor(Some(&ring.CGColor()));
             }
         }
     }
@@ -249,7 +268,7 @@ pub(crate) fn tag_editor(app: &AppHandle, tag: &str) {
     content.addSubview(&heading);
     sheet.setContentView(Some(&content));
 
-    let field = ui::text_field(mtm, name);
+    let field = ui::text_field(mtm, name, "");
     field_row(mtm, &content, &t(app, "tagName"), &field, 44.0, 380.0);
 
     let mut swatches = Vec::new();
@@ -307,7 +326,8 @@ thread_local! {
 
 pub(crate) fn confirm_remove_tag(app: &AppHandle, tag: &str) {
     let message = t(app, "deleteTagConfirmation");
-    if !confirm(app, &message, &t(app, "remove"), &t(app, "cancel")) {
+    let name = crate::popover::view::tag_parts(tag).0.to_owned();
+    if !confirm_with(&app, &message, Some(&name), &t(app, "remove"), &t(app, "cancel")) {
         return;
     }
     let store = app.state::<Store>();
@@ -414,31 +434,26 @@ pub(crate) fn tool_editor(
         (crate::tool_forms::ToolKind::Ai, true) => "editCustomAiTool",
     };
     let title = t(app, key);
-    let sheet = sheet_window(mtm, &title, 440.0, 440.0);
+    let sheet = sheet_window(mtm, &title, 440.0, 400.0);
     let content = FlippedView::new(mtm);
-    ui::place(&content, 0.0, 0.0, 440.0, 440.0);
+    ui::place(&content, 0.0, 0.0, 440.0, 400.0);
     let heading = ui::label(mtm, &title, 15.0, true, false);
     ui::place(&heading, 22.0, 14.0, 396.0, 20.0);
     content.addSubview(&heading);
-    let examples = kind.examples();
-    let example = ui::label(
-        mtm,
-        &format!("Ex.: {} · {} · {}", examples[0], examples[1], examples[3]),
-        11.0,
-        false,
-        true,
-    );
-    ui::place(&example, 22.0, 40.0, 396.0, 16.0);
-    content.addSubview(&example);
     sheet.setContentView(Some(&content));
 
-    let name = ui::text_field(mtm, &value("name"));
-    let binary = ui::text_field(mtm, &value("binary"));
-    let command_field = ui::text_field(mtm, &value("command"));
-    let flags = ui::text_field(mtm, &value("flags"));
+    let name = ui::text_field(mtm, &value("name"), &kind.examples()[0]);
+    let binary = ui::text_field(mtm, &value("binary"), &kind.examples()[1]);
+    let command_field = ui::text_field(mtm, &value("command"), &kind.examples()[2]);
+    let flags = ui::text_field(mtm, &value("flags"), "--mode=desktop --log-level all");
     let editing = existing.is_some();
-    let icon = ui::text_field(mtm, "");
-    let mut y = 68.0;
+    let icon_placeholder = if editing {
+        t(app, "keepCustomToolIcon")
+    } else {
+        kind.examples()[3].to_string()
+    };
+    let icon = ui::text_field(mtm, "", &icon_placeholder);
+    let mut y = 46.0;
     for (label, field) in [
         (t(app, "name"), &name),
         (t(app, "binary"), &binary),
@@ -456,7 +471,7 @@ pub(crate) fn tool_editor(
     if editing {
         hint(mtm, &content, &t(app, "keepCustomToolIcon"), y, 440.0);
     }
-    y += 24.0;
+    y += 6.0;
 
     let controller = {
         let this = ToolController::alloc(mtm).set_ivars(ToolIvars {
@@ -466,7 +481,7 @@ pub(crate) fn tool_editor(
             binary,
             command: command_field,
             flags,
-            icon,
+            icon: icon.clone(),
             original: existing
                 .as_ref()
                 .and_then(|entry| entry["command"].as_str())
@@ -476,7 +491,8 @@ pub(crate) fn tool_editor(
         controller
     };
     let choose = ui::button(mtm, &t(app, "chooseAppIcon"));
-    ui::place(&choose, 22.0, y + 6.0, 160.0, 32.0);
+    ui::place(&icon, 22.0, y - 34.0, 250.0, 24.0);
+    ui::place(&choose, 282.0, y - 36.0, 136.0, 30.0);
     unsafe {
         choose.setTag(0);
         choose.setTarget(Some(&controller));
@@ -584,9 +600,9 @@ pub(crate) fn remote_project(app: &AppHandle) {
     content.addSubview(&heading);
     sheet.setContentView(Some(&content));
 
-    let name = ui::text_field(mtm, "");
-    let target = ui::text_field(mtm, "");
-    let path = ui::text_field(mtm, "");
+    let name = ui::text_field(mtm, "", "Prod Box");
+    let target = ui::text_field(mtm, "", "dev-server");
+    let path = ui::text_field(mtm, "", "/home/dev/project");
     let mut transports = vec![("SSH".to_string(), "ssh".to_string())];
     if cfg!(windows) {
         transports.push(("WSL".into(), "wsl".into()));
@@ -656,12 +672,11 @@ pub(crate) fn confirm_removal(app: &AppHandle) {
     };
     activate();
     let dialog = NSAlert::new(mtm);
-    dialog.setMessageText(&NSString::from_str(&format!(
-        "{}\n{}",
-        t(app, "removeProjectTitle"),
-        name
-    )));
-    dialog.addButtonWithTitle(&NSString::from_str(&t(app, "remove")));
+    dialog.setMessageText(&NSString::from_str(&t(app, "removeProjectTitle")));
+    dialog.setInformativeText(&NSString::from_str(&name));
+    dialog.setAlertStyle(objc2_app_kit::NSAlertStyle::Critical);
+    let remove = dialog.addButtonWithTitle(&NSString::from_str(&t(app, "remove")));
+    remove.setHasDestructiveAction(true);
     dialog.addButtonWithTitle(&NSString::from_str(&t(app, "cancel")));
     let delete = ui::switch(mtm, default_delete, true);
     if local {
@@ -732,14 +747,18 @@ pub(crate) fn backup_restore(app: &AppHandle) {
     let title = t(app, "restoreLibrary");
     let state = BACKUP.with_borrow(|state| state.token.clone());
     let has_preview = !state.is_empty();
-    let height = if has_preview { 600.0 } else { 300.0 };
+    let height = if has_preview { 600.0 } else { 220.0 };
+    let sheet_title = title.clone();
     let sheet = sheet_window(mtm, &title, 560.0, height);
     let content = FlippedView::new(mtm);
     ui::place(&content, 0.0, 0.0, 560.0, height);
     sheet.setContentView(Some(&content));
 
+    let heading = ui::label(mtm, &sheet_title, 15.0, true, false);
+    ui::place(&heading, 22.0, 14.0, 516.0, 20.0);
+    content.addSubview(&heading);
     let hint = ui::wrapping_label(mtm, &t(app, "backupRestoreHint"), 12.0, true);
-    ui::place(&hint, 22.0, 18.0, 516.0, 32.0);
+    ui::place(&hint, 22.0, 42.0, 516.0, 32.0);
     content.addSubview(&hint);
 
     let state = BACKUP.with_borrow(|state| BackupState {
@@ -766,7 +785,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
     });
     let filename_text = state.filename.as_str();
     let filename = ui::label(mtm, filename_text, 11.0, false, true);
-    ui::place(&filename, 22.0, 56.0, 330.0, 16.0);
+    ui::place(&filename, 22.0, 80.0, 330.0, 16.0);
     content.addSubview(&filename);
 
     let controller = {
@@ -783,7 +802,7 @@ pub(crate) fn backup_restore(app: &AppHandle) {
 
     let choose = ui::button(mtm, &t(app, "chooseBackup"));
     let choose_width = choose.frame().size.width.max(110.0) + 20.0;
-    ui::place(&choose, 538.0 - choose_width, 56.0, choose_width, 30.0);
+    ui::place(&choose, 538.0 - choose_width, 80.0, choose_width, 30.0);
     unsafe {
         choose.setTag(0);
         choose.setTarget(Some(&controller));
@@ -820,10 +839,16 @@ pub(crate) fn backup_restore(app: &AppHandle) {
             ui::place(&number, 8.0, y + 10.0, 20.0, 14.0);
             list.addSubview(&number);
             let name = ui::label(mtm, &row.name, 12.0, true, false);
-            ui::place(&name, 30.0, y + 6.0, 260.0, 16.0);
+            if let Some(cell) = name.cell() {
+                cell.setLineBreakMode(objc2_app_kit::NSLineBreakMode::ByTruncatingTail);
+            }
+            ui::place(&name, 30.0, y + 6.0, 232.0, 16.0);
             list.addSubview(&name);
             let path = ui::label(mtm, &row.path, 10.0, false, true);
-            ui::place(&path, 30.0, y + 24.0, 260.0, 14.0);
+            if let Some(cell) = path.cell() {
+                cell.setLineBreakMode(objc2_app_kit::NSLineBreakMode::ByTruncatingMiddle);
+            }
+            ui::place(&path, 30.0, y + 24.0, 232.0, 14.0);
             list.addSubview(&path);
             let missing_text = t(app, "backupMissingFolder");
             let duplicate_text = t(app, "backupDuplicate");
@@ -837,6 +862,9 @@ pub(crate) fn backup_restore(app: &AppHandle) {
                 missing_text.as_str()
             };
             let missing = ui::label(mtm, missing_value, 10.0, false, true);
+            if !missing_value.is_empty() && !row.duplicate {
+                missing.setTextColor(Some(&objc2_app_kit::NSColor::systemOrangeColor()));
+            }
             ui::place(&missing, 30.0, y + 40.0, 230.0, 14.0);
             list.addSubview(&missing);
             let choose = ui::button(mtm, &t(app, "chooseBackupFolder"));
@@ -1005,8 +1033,11 @@ define_class!(
                     })
                 }) {
                     let _ = row;
+                    let remote = BACKUP.with_borrow(|state| {
+                        state.rows.get(index).map(|row| row.remote).unwrap_or(false)
+                    });
                     if let Some(row) = BACKUP_UI.with_borrow(|ui| ui.get(index).map(|row| row._choose.clone())) {
-                        row.setEnabled(!on);
+                        row.setEnabled(!on && !remote);
                     }
                     self.update_counts();
                     self.update_restore();
@@ -1057,7 +1088,10 @@ impl BackupController {
                 backup_restore(&app);
             }
             Ok(None) => backup_restore(&app),
-            Err(error) => alert(&app, &error),
+            Err(error) => {
+                alert(&app, &error);
+                backup_restore(&app);
+            }
         }
     }
 
@@ -1092,7 +1126,15 @@ impl BackupController {
                             .unwrap_or_default()
                     });
                     path.setStringValue(&NSString::from_str(&value));
-                    missing.setStringValue(&NSString::from_str(""));
+                    let duplicate = BACKUP.with_borrow(|state| {
+                        state.rows.get(index).map(|row| row.duplicate).unwrap_or(false)
+                    });
+                    let badge = if duplicate {
+                        t(&app, "backupDuplicate")
+                    } else {
+                        String::new()
+                    };
+                    missing.setStringValue(&NSString::from_str(&badge));
                 }
                 self.update_counts();
                 self.update_restore();

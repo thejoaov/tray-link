@@ -120,9 +120,16 @@ pub fn popup(mtm: MainThreadMarker, items: &[(String, String)], selected: usize)
     popup
 }
 
-pub fn text_field(mtm: MainThreadMarker, value: &str) -> Retained<NSTextField> {
+pub fn text_field(
+    mtm: MainThreadMarker,
+    value: &str,
+    placeholder: &str,
+) -> Retained<NSTextField> {
     let field = NSTextField::new(mtm);
     field.setStringValue(&NSString::from_str(value));
+    if !placeholder.is_empty() {
+        field.setPlaceholderString(Some(&NSString::from_str(placeholder)));
+    }
     field.setFont(Some(&NSFont::systemFontOfSize(13.0)));
     field.setTextColor(Some(&NSColor::labelColor()));
     field.setFrame(NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(240.0, 24.0)));
@@ -135,6 +142,8 @@ pub fn swatch(mtm: MainThreadMarker, hex: &str, selected: bool) -> Retained<NSBu
     button.setTitle(&NSString::from_str(""));
     button.setFrame(NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(24.0, 24.0)));
     button.setWantsLayer(true);
+    button.setToolTip(Some(&NSString::from_str(hex)));
+    let _: () = unsafe { msg_send![&*button, setAccessibilityLabel: &*NSString::from_str(hex)] };
     if let Some(layer) = button.layer() {
         if let Some(color) = ns_color(hex) {
             layer.setBackgroundColor(Some(&color.CGColor()));

@@ -39,7 +39,7 @@ tauri = { version = "~2.13.0", features = ["tray-icon"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAlert", "NSApplication", "objc2-core-graphics", "NSBox", "NSButton", "NSButtonCell", "NSCell", "NSColor", "NSClipView", "NSControl", "NSDragging", "NSEvent", "NSFont", "NSImage", "NSPasteboard", "NSPopUpButton", "NSPopover", "NSScreen", "NSScrollView", "NSSegmentedControl", "NSStackView", "NSStatusBarButton", "NSStatusItem", "NSSwitch", "NSTextField", "NSView", "NSViewController", "NSWindow"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAlert", "NSApplication", "objc2-core-graphics", "NSBox", "NSButton", "NSButtonCell", "NSCell", "NSColor", "NSClipView", "NSControl", "NSDragging", "NSEvent", "NSFont", "NSImage", "NSPasteboard", "NSParagraphStyle", "NSPopUpButton", "NSPopover", "NSScreen", "NSScrollView", "NSSegmentedControl", "NSStackView", "NSStatusBarButton", "NSStatusItem", "NSSwitch", "NSTextField", "NSView", "NSViewController", "NSWindow"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["NSFileManager", "NSGeometry", "NSNotification", "NSString", "NSURL"] }
 objc2-quartz-core = { version = "0.3", features = ["CALayer"] }
 plist = "1"

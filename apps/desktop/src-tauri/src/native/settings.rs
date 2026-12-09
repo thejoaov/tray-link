@@ -882,12 +882,6 @@ fn rebuild(app: &AppHandle) {
         data.updater_latest.as_deref()
     };
     builder.info_row(&data.t("latestVersion"), latest.or(Some("—")));
-    builder.buttons_row(&[(
-        data.t("viewReleaseNotes"),
-        Action::Link(view::Link::LatestRelease),
-        latest.is_some(),
-        false,
-    )]);
     if !data.signed {
         builder.note(&data.t("updaterUnconfigured"));
     }
@@ -924,12 +918,20 @@ fn rebuild(app: &AppHandle) {
             false,
         )]);
     }
-    builder.buttons_row(&[(
-        data.t("checkForUpdates"),
-        Action::CheckUpdates,
-        !data.update.phase.busy() || !data.signed,
-        false,
-    )]);
+    builder.buttons_row(&[
+        (
+            data.t("checkForUpdates"),
+            Action::CheckUpdates,
+            !data.update.phase.busy() || !data.signed,
+            false,
+        ),
+        (
+            data.t("viewReleaseNotes"),
+            Action::Link(view::Link::LatestRelease),
+            latest.is_some(),
+            false,
+        ),
+    ]);
     builder.end_card();
 
     builder.section(&data.t("libraryBackup"));
@@ -960,7 +962,7 @@ fn rebuild(app: &AppHandle) {
         }),
         &data.t("migrateLegacyData"),
         Action::Migrate,
-        !data.migrated,
+        data.legacy > 0 && !data.migrated,
     );
     builder.end_card();
 
@@ -1200,7 +1202,9 @@ impl<'a> Builder<'a> {
             let popup = ui::popup(self.mtm, &items, 0);
             popup.setPullsDown(true);
             if let Some(image) = ui::image(self.mtm, "pencil") {
-                popup.setImage(Some(&image));
+                if let Some(item) = popup.itemAtIndex(0) {
+                    item.setImage(Some(&image));
+                }
             }
             popup.setToolTip(Some(&NSString::from_str(edit_label)));
             let _: () = unsafe {
@@ -1322,26 +1326,33 @@ impl<'a> Builder<'a> {
         let top = self.y;
         let height = 56.0;
         let name = ui::label(self.mtm, &favorite.name, 13.0, true, false);
+        if let Some(cell) = name.cell() {
+            cell.setLineBreakMode(objc2_app_kit::NSLineBreakMode::ByTruncatingTail);
+        }
         ui::place(
             &name,
-            ui::SIDE + 32.0,
+            ui::SIDE + 44.0,
             top + 10.0,
-            self.width() - 190.0,
+            self.width() - 200.0,
             18.0,
         );
         self.add(&name);
         let path = ui::label(self.mtm, &favorite.path, 11.0, false, true);
+        if let Some(cell) = path.cell() {
+            cell.setLineBreakMode(objc2_app_kit::NSLineBreakMode::ByTruncatingMiddle);
+        }
         ui::place(
             &path,
-            ui::SIDE + 32.0,
+            ui::SIDE + 44.0,
             top + 30.0,
-            self.width() - 190.0,
+            self.width() - 200.0,
             15.0,
         );
         self.add(&path);
         let remove = ui::icon_button(self.mtm, "star.fill", remove_label);
+        remove.setBordered(false);
         remove.setContentTintColor(Some(&objc2_app_kit::NSColor::systemOrangeColor()));
-        ui::place(&remove, ui::SIDE + 8.0, top + 16.0, 20.0, 20.0);
+        ui::place(&remove, ui::SIDE + 14.0, top + 14.0, 24.0, 24.0);
         self.register(Action::RemoveFavorite(favorite.id.clone()), &remove, false, false);
         self.add(&remove);
         let up = ui::icon_button(self.mtm, "chevron.up", up_label);
@@ -1406,6 +1417,7 @@ impl<'a> Builder<'a> {
         for (title, target) in links {
             let button = ui::button(self.mtm, title);
             button.setBordered(false);
+            button.setContentTintColor(Some(&objc2_app_kit::NSColor::linkColor()));
             let width = button.frame().size.width + 20.0;
             ui::place(&button, x, self.y, width, 28.0);
             self.register(Action::Link(match target {
