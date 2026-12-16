@@ -1,7 +1,10 @@
 ;(() => {
   const { core, event } = window.__TAURI__
-  const settings = document.querySelector('#settings')
+  const navigation = document.querySelector('#settings-navigation')
+  const content = document.querySelector('#settings-content')
+  const settings = document.querySelector('#settings-pages')
   const status = document.querySelector('#status')
+  let activePage = 'general'
   let version = 0
   let pending = false
   let drag
@@ -10,6 +13,57 @@
   let pageRefresh = Promise.resolve()
   let updateRequest = 0
   const removedFavorites = new Set()
+
+  const tabs = () => [...navigation.querySelectorAll('[data-page]')]
+  const selectPage = (page, focus = false) => {
+    const items = tabs()
+    const tab = items.find((item) => item.dataset.page === page)
+    if (!tab) return
+    if (activePage !== page) {
+      content.scrollTop = 0
+      status.hidden = true
+    }
+    activePage = page
+    for (const item of items) {
+      const current = item === tab
+      item.setAttribute('aria-selected', String(current))
+      item.tabIndex = current ? 0 : -1
+    }
+    for (const panel of settings.querySelectorAll('[data-page-panel]')) {
+      panel.hidden = panel.dataset.pagePanel !== page
+    }
+    if (focus) tab.focus()
+  }
+
+  navigation.addEventListener('click', ({ target }) => {
+    const tab = target.closest('[data-page]')
+    if (tab) selectPage(tab.dataset.page, true)
+  })
+
+  navigation.addEventListener('keydown', (event) => {
+    const items = tabs()
+    const index = items.indexOf(event.target)
+    if (index === -1) return
+    let next
+    switch (event.key) {
+      case 'ArrowUp':
+        next = (index - 1 + items.length) % items.length
+        break
+      case 'ArrowDown':
+        next = (index + 1) % items.length
+        break
+      case 'Home':
+        next = 0
+        break
+      case 'End':
+        next = items.length - 1
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+    selectPage(items[next].dataset.page, true)
+  })
 
   const favoriteRows = () => [...settings.querySelectorAll('.favorite')]
   const favoriteOrder = () => favoriteRows().map((row) => row.dataset.id)
@@ -63,8 +117,14 @@
         color: editor.elements.color.value,
         field: editor.contains(document.activeElement) ? document.activeElement.name : null,
       }
+      const focusTab = navigation.contains(document.activeElement)
+      const scrollPosition = content.scrollTop
       document.documentElement.lang = fragment.language
+      navigation.setAttribute('aria-label', fragment.title)
+      navigation.innerHTML = fragment.navigation
       settings.innerHTML = fragment.content
+      selectPage(activePage, focusTab)
+      content.scrollTop = scrollPosition
       const rows = new Map(favoriteRows().map((row) => [row.dataset.id, row]))
       savedFavoriteOrder = [...rows.keys()]
       for (const id of removedFavorites) {
@@ -97,7 +157,7 @@
           form.elements.name.value = draft.name
           form.elements.color.value = draft.color
           updateColor(form)
-          if (draft.field) form.elements[draft.field]?.focus()
+          if (draft.field && activePage === 'tags') form.elements[draft.field]?.focus({ preventScroll: true })
         }
       }
     } catch (error) {
@@ -326,9 +386,9 @@
   settings.addEventListener('pointermove', ({ pointerId, clientY }) => {
     if (drag?.pointer !== pointerId) return
     const list = drag.row.parentElement
-    const { top, bottom } = list.getBoundingClientRect()
-    if (clientY < Math.max(top, 28)) window.scrollBy(0, -12)
-    if (clientY > Math.min(bottom, window.innerHeight - 28)) window.scrollBy(0, 12)
+    const { top, bottom } = content.getBoundingClientRect()
+    if (clientY < top + 28) content.scrollBy(0, -12)
+    if (clientY > bottom - 28) content.scrollBy(0, 12)
     const before = favoriteRows().find((row) => {
       const { top, height } = row.getBoundingClientRect()
       return clientY < top + height / 2 && row !== drag.row

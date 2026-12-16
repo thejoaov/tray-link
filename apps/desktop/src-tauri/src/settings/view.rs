@@ -1,14 +1,19 @@
 use std::sync::LazyLock;
 
+#[cfg(any(target_os = "linux", test))]
 use maud::{Markup, html};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
+#[cfg(any(target_os = "linux", test))]
+use serde::Serialize;
 use serde_json::{Map, Value};
 
+#[cfg(any(target_os = "linux", test))]
 use super::{
     cli,
     data::{self, Toggle},
     updates::{Phase, Snapshot},
 };
+#[cfg(any(target_os = "linux", test))]
 use crate::{
     local_views::{PREFERENCES, locale},
     popover::{
@@ -22,6 +27,7 @@ static TRANSLATIONS: LazyLock<Value> = LazyLock::new(|| {
         .expect("desktop settings translations must be valid JSON")
 });
 
+#[cfg(any(target_os = "linux", test))]
 const GROUPS: [(&str, &str); 4] = [
     ("none", "groupNone"),
     ("tag", "groupTag"),
@@ -67,20 +73,92 @@ pub fn text(language: &str, key: &str) -> &'static str {
         .unwrap_or_else(|| crate::popover::view::text(language, key))
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum Page {
+    General,
+    Tools,
+    Favorites,
+    Tags,
+    Cli,
+    Updates,
+    Backup,
+    Advanced,
+}
+
+impl Page {
+    #[cfg(any(target_os = "linux", test))]
+    const ALL: [Self; 8] = [
+        Self::General,
+        Self::Tools,
+        Self::Favorites,
+        Self::Tags,
+        Self::Cli,
+        Self::Updates,
+        Self::Backup,
+        Self::Advanced,
+    ];
+
+    pub(crate) fn id(self) -> &'static str {
+        match self {
+            Self::General => "general",
+            Self::Tools => "tools",
+            Self::Favorites => "favorites",
+            Self::Tags => "tags",
+            Self::Cli => "cli",
+            Self::Updates => "updates",
+            Self::Backup => "backup",
+            Self::Advanced => "advanced",
+        }
+    }
+
+    pub(crate) fn title(self, language: &str) -> &'static str {
+        let key = match self {
+            Self::Tags => "manageTags",
+            Self::Backup => "libraryBackup",
+            _ => self.id(),
+        };
+        text(language, key)
+    }
+
+    #[cfg(any(target_os = "linux", test))]
+    fn glyph(self) -> &'static str {
+        match self {
+            Self::General => "list-outline",
+            Self::Tools => "code-slash-outline",
+            Self::Favorites => "star-outline",
+            Self::Tags => "pricetag-outline",
+            Self::Cli => "terminal-outline",
+            Self::Updates => "refresh",
+            Self::Backup => "save-outline",
+            Self::Advanced => "swap-vertical-outline",
+        }
+    }
+}
+
+#[cfg(any(target_os = "linux", test))]
 #[derive(Serialize)]
 pub struct Fragment {
     pub language: &'static str,
+    pub title: &'static str,
+    pub navigation: String,
     pub content: String,
 }
 
 #[allow(dead_code)]
+#[cfg(any(target_os = "linux", test))]
 pub fn shell() -> Markup {
     html! {
-        main id="settings" {}
-        p id="status" role="alert" hidden {}
+        main id="settings" {
+            div id="settings-navigation" role="tablist" aria-orientation="vertical" {}
+            div id="settings-content" {
+                div id="settings-pages" {}
+                p id="status" role="alert" hidden {}
+            }
+        }
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
 pub fn render(
     config: &Map<String, Value>,
     legacy_count: usize,
@@ -99,15 +177,25 @@ pub fn render(
     let tags = data::tags(projects, language)?;
     let group = prefs["groupingMode"].as_str().unwrap_or("none");
     let migrated = config.get(super::legacy::MIGRATED).and_then(Value::as_bool) == Some(true);
+    let navigation = html! {
+        @for page in Page::ALL {
+            @let id = page.id();
+            @let active = id == "general";
+            button type="button" role="tab" data-page=(id) id=(format!("settings-tab-{id}"))
+                aria-controls=(format!("settings-page-{id}"))
+                aria-selected=(if active { "true" } else { "false" }) tabindex=(if active { "0" } else { "-1" }) {
+                (icon(page.glyph())) span { (page.title(language)) }
+            }
+        }
+    };
     let content = html! {
-        section {
-            h1 { (t("settings")) }
+        (panel(Page::General, language, html! {
             div class="card" {
                 label class="row" {
                     span { (t("language")) }
                     select data-select="locale" {
                         @for (value, label) in [
-                            ("en", "🇺🇸 English"), ("pt", "🇧🇷 Portuguese"), ("es", "🇪🇸 Spanish"),
+                            ("en", "🇺🇸 English"), ("pt", "🇧🇷 Português"), ("es", "🇪🇸 Español"),
                         ] {
                             option value=(value) selected[value == language] { (label) }
                         }
@@ -120,16 +208,6 @@ pub fn render(
                             option value=(value) selected[value == group] { (t(label)) }
                         }
                     }
-                }
-                @for kind in Kind::ALL {
-                    (tool_row(language, kind, prefs, &tools))
-                }
-                div class="row config-row" {
-                    span class="item-text" {
-                        (t("openConfigFile"))
-                        small { (t("openConfigFileDescription")) }
-                    }
-                    button type="button" data-action="openConfig" { (icon("document-text-outline")) (t("openConfigFile")) }
                 }
                 label class="row" {
                     span { (t("openOnStartup")) }
@@ -144,10 +222,18 @@ pub fn render(
                     }
                 }
             }
-        }
-        @if !favorites.is_empty() {
-            section {
-                h2 { (t("favorites")) }
+        }))
+        (panel(Page::Tools, language, html! {
+            div class="card" {
+                @for kind in Kind::ALL {
+                    (tool_row(language, kind, prefs, &tools))
+                }
+            }
+        }))
+        (panel(Page::Favorites, language, html! {
+            @if favorites.is_empty() {
+                div class="card" { p class="row muted" { (t("noFavoritesYet")) } }
+            } @else {
                 p class="description" { (t("favoritesDescription")) }
                 div class="card" id="favorites" {
                     @for (index, project) in favorites.into_iter().enumerate() {
@@ -181,9 +267,8 @@ pub fn render(
                     button type="button" data-action="discardFavorites" disabled { (t("discardFavorites")) }
                 }
             }
-        }
-        section {
-            h2 { (t("manageTags")) }
+        }))
+        (panel(Page::Tags, language, html! {
             div class="card" {
                 @if tags.is_empty() {
                     p class="row muted" { (t("noTagsYet")) }
@@ -192,11 +277,10 @@ pub fn render(
                     (tag_row(language, tag, &tags))
                 }
             }
-        }
-        (cli_section(language, prefs, cli_status))
-        (updates_section(language, config, current_version, signed_updates, update))
-        section {
-            h2 { (t("libraryBackup")) }
+        }))
+        (panel(Page::Cli, language, cli_section(language, prefs, cli_status)))
+        (panel(Page::Updates, language, updates_section(language, config, current_version, signed_updates, update)))
+        (panel(Page::Backup, language, html! {
             div class="card" {
                 p class="row muted" { (t("backupSettingsHint")) }
                 div class="row" {
@@ -204,10 +288,16 @@ pub fn render(
                     button type="button" data-action="restoreLibrary" { (icon("download-outline")) (t("restoreLibrary")) }
                 }
             }
-        }
-        section {
-            h2 { (t("advanced")) }
+        }))
+        (panel(Page::Advanced, language, html! {
             div class="card" {
+                div class="row config-row" {
+                    span class="item-text" {
+                        (t("openConfigFile"))
+                        small { (t("openConfigFileDescription")) }
+                    }
+                    button type="button" data-action="openConfig" { (icon("document-text-outline")) (t("openConfigFile")) }
+                }
                 div class="row" {
                     span { (t("reloadToolList")) }
                     button type="button" data-action="reloadTools" { (icon("refresh")) (t("reload")) }
@@ -228,25 +318,40 @@ pub fn render(
                     }
                 }
             }
-        }
-        footer {
-            button class="footer-link" type="button" data-action="openLink" data-target="repository" {
-                "github.com/thejoaov/tray-link"
+            footer {
+                button class="footer-link" type="button" data-action="openLink" data-target="repository" {
+                    "github.com/thejoaov/tray-link"
+                }
+                button class="footer-subtle" type="button" data-action="openLink" data-target="creator" {
+                    (t("createdBy"))
+                }
+                button class="release" type="button" data-action="openLink" data-target="releases" {
+                    (icon("rocket-outline")) (t("releasesLink"))
+                }
             }
-            button class="footer-subtle" type="button" data-action="openLink" data-target="creator" {
-                "Created by @thejoaov"
-            }
-            button class="release" type="button" data-action="openLink" data-target="releases" {
-                (icon("rocket-outline")) "Releases"
-            }
-        }
+        }))
     };
     Ok(Fragment {
         language,
+        title: t("settings"),
+        navigation: navigation.into_string(),
         content: content.into_string(),
     })
 }
 
+#[cfg(any(target_os = "linux", test))]
+fn panel(page: Page, language: &str, content: Markup) -> Markup {
+    let id = page.id();
+    html! {
+        section id=(format!("settings-page-{id}")) data-page-panel=(id) role="tabpanel"
+            aria-labelledby=(format!("settings-tab-{id}")) tabindex="0" hidden[id != "general"] {
+            h1 { (page.title(language)) }
+            (content)
+        }
+    }
+}
+
+#[cfg(any(target_os = "linux", test))]
 fn cli_section(language: &str, prefs: &Value, status: cli::Status) -> Markup {
     let t = |key| text(language, key);
     let install = if prefs["hasInstalledCli"].as_bool() == Some(true) {
@@ -255,25 +360,23 @@ fn cli_section(language: &str, prefs: &Value, status: cli::Status) -> Markup {
         "installCli"
     };
     html! {
-        section {
-            h2 { (t("cli")) }
-            div class="card" {
-                div class="row" {
-                    span class="item-text" {
-                        (t(install)) " CLI"
-                        small { (t(if status.installed { "cliInstalled" } else { "cliNotInstalled" })) }
-                    }
-                    button type="button" data-action="installCli" disabled[!status.available] { (icon("terminal-outline")) (t(install)) }
+        div class="card" {
+            div class="row" {
+                span class="item-text" {
+                    (t(install)) " CLI"
+                    small { (t(if status.installed { "cliInstalled" } else { "cliNotInstalled" })) }
                 }
-                div class="row" {
-                    span { (t("uninstallCli")) " CLI" }
-                    button type="button" data-action="uninstallCli" disabled[!status.owned] { (icon("trash-outline")) (t("uninstallCli")) }
-                }
+                button type="button" data-action="installCli" disabled[!status.available] { (icon("terminal-outline")) (t(install)) }
+            }
+            div class="row" {
+                span { (t("uninstallCli")) " CLI" }
+                button type="button" data-action="uninstallCli" disabled[!status.owned] { (icon("trash-outline")) (t("uninstallCli")) }
             }
         }
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn updates_section(
     language: &str,
     config: &Map<String, Value>,
@@ -297,68 +400,65 @@ fn updates_section(
     let periodic = Toggle::CheckUpdatesInBackground;
     let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
     html! {
-        section id="updates" {
-            h2 { (t("updates")) }
-            div class="card" {
-                div class="row" {
-                    span class="item-text" {
-                        (t("currentVersion"))
-                        small { (current_version) }
-                    }
+        div id="updates" class="card" {
+            div class="row" {
+                span class="item-text" {
+                    (t("currentVersion"))
+                    small { (current_version) }
                 }
-                div class="row" {
-                    span class="item-text" {
-                        (t("latestVersion"))
-                        small data-update-version { (latest.unwrap_or("—")) }
-                    }
-                    button type="button" data-action="openLink" data-target="latestRelease" {
-                        (icon("open-outline")) (t("viewReleaseNotes"))
-                    }
+            }
+            div class="row" {
+                span class="item-text" {
+                    (t("latestVersion"))
+                    small data-update-version { (latest.unwrap_or("—")) }
                 }
-                @if signed {
-                    label class="row" {
-                        span { (t(periodic.label())) }
-                        input type="checkbox" role="switch" data-toggle=(periodic.key()) class="switch" checked[periodic.value(prefs)];
-                    }
+                button type="button" data-action="openLink" data-target="latestRelease" {
+                    (icon("open-outline")) (t("viewReleaseNotes"))
                 }
-                div class="row update-actions" {
-                    div class="item-text" role="status" {
-                        @if let Some(version) = ready {
-                            strong { (t("updateReady").replace("{{version}}", version)) }
-                        }
-                        @if signed {
-                            @match &update.phase {
-                                Phase::Checking => { small { (t("updateChecking")) } }
-                                Phase::Downloading => { small { (t("updateDownloading")) } }
-                                Phase::Installing => { small { (t("updateInstalling")) } }
-                                Phase::Failed(reason) => {
-                                    p class="update-error" { (t(reason.message_key())) }
-                                }
-                                Phase::UpToDate => {
-                                    @if ready.is_none() {
-                                        small { (t("updateUpToDate")) }
-                                    }
-                                }
-                                Phase::Idle | Phase::Restarting => {}
+            }
+            @if signed {
+                label class="row" {
+                    span { (t(periodic.label())) }
+                    input type="checkbox" role="switch" data-toggle=(periodic.key()) class="switch" checked[periodic.value(prefs)];
+                }
+            }
+            div class="row update-actions" {
+                div class="item-text" role="status" {
+                    @if let Some(version) = ready {
+                        strong { (t("updateReady").replace("{{version}}", version)) }
+                    }
+                    @if signed {
+                        @match &update.phase {
+                            Phase::Checking => { small { (t("updateChecking")) } }
+                            Phase::Downloading => { small { (t("updateDownloading")) } }
+                            Phase::Installing => { small { (t("updateInstalling")) } }
+                            Phase::Failed(reason) => {
+                                p class="update-error" { (t(reason.message_key())) }
                             }
-                        } @else if supported {
-                            small { (t("updaterUnconfigured")) }
-                        } @else {
-                            small { (t("updaterUnsupported")) }
+                            Phase::UpToDate => {
+                                @if ready.is_none() {
+                                    small { (t("updateUpToDate")) }
+                                }
+                            }
+                            Phase::Idle | Phase::Restarting => {}
                         }
+                    } @else if supported {
+                        small { (t("updaterUnconfigured")) }
+                    } @else {
+                        small { (t("updaterUnsupported")) }
                     }
-                    div class="controls" {
+                }
+                div class="controls" {
                     @if ready.is_some() {
-                            button type="button" class="primary" data-action="restartToUpdate"
-                                aria-disabled=[(!update.can_restart()).then_some("true")] {
-                                (t("restartToUpdate"))
-                            }
+                        button type="button" class="primary" data-action="restartToUpdate"
+                            aria-disabled=[(!update.can_restart()).then_some("true")] {
+                            (t("restartToUpdate"))
                         }
-                        button type="button" data-action="checkUpdates"
-                            data-release-metadata[supported && !signed] disabled[!supported && !signed]
-                            aria-disabled=[update.phase.busy().then_some("true")] {
-                            (icon("refresh")) (t("checkForUpdates"))
-                        }
+                    }
+                    button type="button" data-action="checkUpdates"
+                        data-release-metadata[supported && !signed] disabled[!supported && !signed]
+                        aria-disabled=[update.phase.busy().then_some("true")] {
+                        (icon("refresh")) (t("checkForUpdates"))
                     }
                 }
             }
@@ -366,6 +466,7 @@ fn updates_section(
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn tool_row(language: &str, kind: Kind, prefs: &Value, tools: &Tools) -> Markup {
     let key = kind.preference();
     let current = prefs[key].as_str().unwrap_or_default();
@@ -413,6 +514,7 @@ fn tool_row(language: &str, kind: Kind, prefs: &Value, tools: &Tools) -> Markup 
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn tag_row(language: &str, tag: &str, tags: &[&str]) -> Markup {
     let t = |key| text(language, key);
     let (name, color) = tag_parts(tag);
@@ -488,7 +590,34 @@ mod tests {
         )
         .unwrap();
         assert_eq!(fragment.language, "pt");
-        assert!(fragment.content.contains("Configurações"));
+        assert_eq!(fragment.title, "Configurações");
+        assert!(fragment.navigation.contains("Geral"));
+        assert!(fragment.navigation.contains("Ferramentas"));
+        assert_eq!(
+            fragment.navigation.matches("role=\"tab\"").count(),
+            Page::ALL.len()
+        );
+        assert_eq!(
+            fragment.content.matches("role=\"tabpanel\"").count(),
+            Page::ALL.len()
+        );
+        assert!(
+            fragment
+                .content
+                .contains("data-page-panel=\"tools\" role=\"tabpanel\"")
+        );
+        assert!(
+            fragment
+                .navigation
+                .contains("id=\"settings-tab-tools\" aria-controls=\"settings-page-tools\"")
+        );
+        assert_eq!(
+            fragment
+                .navigation
+                .matches("aria-selected=\"true\"")
+                .count(),
+            1
+        );
         assert!(fragment.content.contains("&lt;script&gt;Favorite"));
         assert!(
             fragment

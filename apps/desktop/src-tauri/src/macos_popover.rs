@@ -108,6 +108,16 @@ pub fn show(app: &AppHandle) {
     });
 }
 
+pub(crate) fn hide(app: &AppHandle) {
+    let _ = app.run_on_main_thread(|| {
+        NATIVE_POPOVER.with_borrow(|state| {
+            if let Some(state) = state {
+                state.popover.close();
+            }
+        });
+    });
+}
+
 pub fn content_loaded(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {

@@ -116,6 +116,13 @@ input {
   --tlink-window-background: transparent;
 }
 
+@media (forced-colors: none) {
+  :root[data-tray-popover-material="windows"] {
+    /* Let Desktop Window Manager supply the tint and blur. */
+    --popover-background: transparent;
+  }
+}
+
 /* Fonts */
 @font-face {
   src: url("./fonts/Inter/Inter-Regular.otf");

@@ -1,16 +1,22 @@
 # Tray Link desktop
 
-Tray Link uses Rust with Tauri. On macOS the internal screens are native AppKit windows drawn by Rust, and the project popover still uses the system WebView inside an `NSPopover`. On Windows and Linux every screen uses the system WebView. Rust renders the project popover, Settings, custom-tool forms and the project removal dialog.
-
-See [docs/native-settings](../docs/native-settings/README.md) for the native macOS screens, the debug-only QA variables and what is deliberately left on the webview path.
+Tray Link uses Rust with Tauri for its tray lifecycle and shared project, preference, and library operations. The project list keeps its existing appearance with AppKit material on macOS and Desktop Acrylic on Windows. On those platforms Settings and secondary surfaces use SwiftUI and WinUI 3 respectively. Linux renders its interface in WebKitGTK. On all three platforms, a sidebar groups Settings by section.
 
 ## Run locally
 
-Use a Rust toolchain compatible with the checked-in lockfile. The preview was built on Apple Silicon with Rust 1.99.1. On Linux or Windows, install the [Tauri platform prerequisites](https://v2.tauri.app/start/prerequisites/).
+Use Rust 1.99.1 and the [Tauri platform prerequisites](https://v2.tauri.app/start/prerequisites/). The SwiftUI interface needs Xcode to build and runs on macOS 13 or later. Building the Windows interface also requires the .NET 10 SDK on Windows.
 
 Run from the repository root.
 
 ```sh
+cargo run --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+```
+
+On Windows, first publish the Fluent host and point the debug build to its executable. Run these commands in PowerShell from the repository root.
+
+```powershell
+dotnet publish apps/desktop/native/windows/TrayLink.Fluent.csproj -c Release -r win-x64 -p:Platform=x64 -o apps/desktop/src-tauri/binaries/windows-ui
+$env:TRAY_LINK_FLUENT_UI = (Resolve-Path apps/desktop/src-tauri/binaries/windows-ui/TrayLink.Fluent.exe).Path
 cargo run --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
 
@@ -79,14 +85,11 @@ npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --bundles deb,rpm
 
 The Linux packages install the bundled CLI into the app resources. Settings can then install the command on the system PATH. Distribution packages also keep the previous Electron CLI entry point so existing `tlink` wrappers can call the bundled Rust command. On Debian, `bash verify/linux-package.sh PACKAGE.deb` from the repository root checks the registered protocol, private executable path and CLI behavior in a temporary profile. Add `--installed` to check the distribution layout and previous CLI entry point.
 
-Use the Windows sidecar profile with NSIS on a Windows builder.
+Build the Windows NSIS package on Windows. The package script builds the Rust CLI and publishes the WinUI host with its runtime and resource files.
 
-```powershell
-node build-cli.mjs
-npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --bundles nsis --config src-tauri/tauri.cli.conf.json
+```sh
+bash apps/desktop/package-desktop.sh artifacts x86_64-pc-windows-msvc
 ```
-
-Use the same target triple for the CLI and app when cross-building. Cross-building the Windows installer also needs a current NSIS SDK with `Win/RestartManager.nsh`. The cross-builder's installer should be exercised on Windows before distribution.
 
 Build distribution packages from the repository root with `bash apps/desktop/package-desktop.sh artifacts` on Linux or in Git Bash on Windows. These packages read the existing `TrayLink/config.json`. The Debian and RPM packages use the `tray-link` package name, `/usr/bin/tray-link`, and `tray-link.desktop`. The desktop entry registers both `tlink:` and `tray-link:` and displays **Tray Link**. The Windows NSIS installer keeps the published `Tray Link-VERSION Setup.exe` filename and installs `tray-link.exe` and `tlink.exe`. It uses its own installer records. Upgrading an existing Squirrel installation still needs interactive validation.
 

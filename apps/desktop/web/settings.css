@@ -35,20 +35,86 @@
 
 body {
   margin: 0;
-  padding: 12px 16px 16px;
   font-size: 13px;
+  overflow: hidden;
+  background: var(--tlink-window-background);
 }
 
-h1,
-h2 {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 18px;
-  margin: 0 0 4px 4px;
+#settings {
+  display: grid;
+  grid-template-columns: clamp(156px, 27vw, 208px) minmax(0, 1fr);
+  height: 100vh;
 }
 
-section + section {
-  margin-top: 20px;
+#settings-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+  padding: 16px 10px;
+  background: var(--window-background-color);
+  border-inline-end: 1px solid var(--line);
+}
+
+#settings-navigation [role="tab"] {
+  flex-shrink: 0;
+  justify-content: flex-start;
+  min-height: 36px;
+  padding: 8px 10px;
+  gap: 10px;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: start;
+}
+
+#settings-navigation [role="tab"][aria-selected="false"]:hover {
+  background: var(--control);
+}
+
+#settings-navigation [role="tab"][aria-selected="true"] {
+  background: var(--selected-content-background);
+  color: var(--selected-menu-item-text-color);
+}
+
+#settings-navigation [role="tab"]:focus-visible {
+  outline: 2px solid var(--keyboard-focus-indicator-color);
+  outline-offset: -2px;
+}
+
+#settings-content {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 22px clamp(12px, 3.2vw, 26px);
+  overscroll-behavior: contain;
+}
+
+[role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--keyboard-focus-indicator-color);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+h1 {
+  font-size: 21px;
+  font-weight: 650;
+  margin: 0 0 18px;
+}
+
+@media (max-width: 560px) {
+  #settings {
+    grid-template-columns: minmax(122px, 30vw) minmax(0, 1fr);
+  }
+
+  #settings .row {
+    flex-wrap: wrap;
+    padding-inline: 12px;
+  }
+
+  #settings .controls {
+    flex-wrap: wrap;
+  }
 }
 
 p {

@@ -2,7 +2,7 @@
 use std::sync::Mutex;
 #[cfg(not(target_os = "linux"))]
 use tauri::image::Image;
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
 use tauri::menu::{Menu, MenuItem};
 #[cfg(target_os = "windows")]
 use tauri::tray::MouseButtonState;
@@ -46,6 +46,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         builder.icon(icon)
     };
 
+    #[cfg(target_os = "macos")]
     let language = {
         use crate::local_views::{PREFERENCES, locale};
         use tray_core::storage::Store;
@@ -54,10 +55,9 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         locale(config.as_ref().and_then(|data| data.get(PREFERENCES)))
     };
 
-    builder
-        .tooltip("Tray Link")
+    #[cfg(target_os = "macos")]
+    let builder = builder
         .menu(&menu(app, language, None)?)
-        .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "settings" => open_settings(app),
             "restart-to-update" => {
@@ -67,8 +67,30 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             }
             "quit" => app.exit(0),
             _ => {}
-        })
+        });
+    builder
+        .tooltip("Tray Link")
+        .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
+            #[cfg(windows)]
+            if let TrayIconEvent::Click {
+                button: MouseButton::Right,
+                button_state: MouseButtonState::Up,
+                rect,
+                ..
+            } = event
+            {
+                let anchor = match (rect.position, rect.size) {
+                    (Position::Physical(point), Size::Physical(size)) => Some(serde_json::json!({
+                        "x": point.x, "y": point.y, "width": size.width, "height": size.height
+                    })),
+                    _ => None,
+                };
+                if let Err(error) = crate::system_ui::show_context(tray.app_handle(), anchor) {
+                    eprintln!("Could not open the tray menu: {error}");
+                }
+                return;
+            }
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state,
@@ -92,7 +114,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
 fn menu(app: &AppHandle, language: &str, restart: Option<bool>) -> tauri::Result<Menu<tauri::Wry>> {
     let t = |key| crate::settings::text(language, key);
     let settings = MenuItem::with_id(
@@ -125,8 +147,11 @@ pub fn refresh_menu(
     update: &crate::settings::updates::Snapshot,
 ) -> tauri::Result<()> {
     if let Some(tray) = app.tray_by_id("tray-link") {
-        let restart = update.ready_version.as_ref().map(|_| update.can_restart());
-        tray.set_menu(Some(menu(app, language, restart)?))?;
+        #[cfg(target_os = "macos")]
+        {
+            let restart = update.ready_version.as_ref().map(|_| update.can_restart());
+            tray.set_menu(Some(menu(app, language, restart)?))?;
+        }
         if let Some(version) = &update.ready_version {
             #[cfg(target_os = "macos")]
             tray.set_icon_templated(Some(Image::from_bytes(UPDATE_ICON)?))?;
@@ -171,6 +196,7 @@ fn update_icon(icon: Image<'static>) -> Image<'static> {
     Image::new_owned(rgba, icon.width(), icon.height())
 }
 
+#[cfg(not(windows))]
 fn open_settings(app: &AppHandle) {
     if let Err(error) = crate::settings::open(app, 600.0, 640.0) {
         eprintln!("{error}");
