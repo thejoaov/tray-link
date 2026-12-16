@@ -5,6 +5,7 @@ dist
 
 out/
 build/
+.build/
 .turbo
 tsconfig.tsbuildinfo
 docs/*
