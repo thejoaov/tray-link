@@ -102,6 +102,12 @@ h1 {
   margin: 0 0 18px;
 }
 
+#settings-content h2 {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
 @media (max-width: 560px) {
   #settings {
     grid-template-columns: minmax(122px, 30vw) minmax(0, 1fr);
@@ -370,23 +376,29 @@ button:enabled:not([aria-disabled="true"]):is(:hover, :focus-visible) {
   min-width: 0;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   overflow-wrap: anywhere;
-  padding: 3px 6px;
-  color: var(--tag-color);
-  background: color-mix(in srgb, var(--tag-color) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tag-color) 28%, transparent);
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.tag-chip::before {
+  content: "";
+  inline-size: 10px;
+  block-size: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tag-color);
 }
 
 .tag-chip .glyph {
-  font-size: 10px;
+  display: none;
 }
 
 .tag-editor {
-  padding: 12px 16px;
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px 16px;
+  border-block-start: 1px solid var(--line);
 }
 
 .tag-editor input {
@@ -394,8 +406,14 @@ button:enabled:not([aria-disabled="true"]):is(:hover, :focus-visible) {
   padding: 6px 8px;
 }
 
-.tag-editor input[name="name"] {
-  flex: 1;
+.tag-field {
+  display: grid;
+  gap: 5px;
+  max-width: 300px;
+}
+
+.tag-actions {
+  justify-content: flex-end;
 }
 
 .colors {
@@ -403,16 +421,11 @@ button:enabled:not([aria-disabled="true"]):is(:hover, :focus-visible) {
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  margin-top: 8px;
-}
-
-.colors input {
-  max-width: 104px;
 }
 
 .swatch {
-  width: 20px;
-  min-height: 20px;
+  width: 24px;
+  min-height: 24px;
   padding: 0;
   border-radius: 50%;
   color: #fff;
@@ -423,8 +436,9 @@ button:enabled:not([aria-disabled="true"]):is(:hover, :focus-visible) {
   font-size: 10px;
 }
 
-.swatch[aria-pressed="true"] .glyph {
-  visibility: visible;
+.swatch[aria-pressed="true"] {
+  outline: 2px solid var(--keyboard-focus-indicator-color);
+  outline-offset: 2px;
 }
 
 #status {

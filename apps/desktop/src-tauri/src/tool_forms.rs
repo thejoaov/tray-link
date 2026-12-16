@@ -195,17 +195,25 @@ fn render(kind: ToolKind, locale: &str, existing: Option<&Value>) -> Markup {
             ("command", "openCommandTemplate"),
         ].into_iter().zip(&fields.examples[..3]) {
             label for=(name) { (text(locale, label)) }
-            input id=(name) name=(name) type="text" value=(value(name)) placeholder=(example) autocomplete="off" spellcheck="false";
+            input id=(name) name=(name) type="text" value=(value(name))
+                aria-describedby=(format!("{name}-example")) autocomplete="off" spellcheck="false";
+            small id=(format!("{name}-example")) class="field-help" {
+                (crate::settings::view::text(locale, "toolExample")) " · " (example)
+            }
         }
         label for="flags" { (text(locale, "toolFlags")) }
         input id="flags" name="flags" type="text" value=(value("flags"))
             placeholder="--mode=desktop --log-level all" aria-describedby="tool-flags-hint" autocomplete="off" spellcheck="false";
         p id="tool-flags-hint" { (text(locale, "toolFlagsHint")) }
         label for="iconSource" { (text(locale, "appIconSource")) }
-        input id="iconSource" name="iconSource" type="text" placeholder=(icon_placeholder) autocomplete="off" spellcheck="false";
+        div class="icon-source" {
+            input id="iconSource" name="iconSource" type="text" aria-describedby="icon-source-hint" autocomplete="off" spellcheck="false";
+            button id="choose-icon" type="button" { (text(locale, "chooseAppIcon")) }
+        }
+        small id="icon-source-hint" class="field-help" { (icon_placeholder) }
         p id="tool-form-error" role="alert" hidden {}
         div class="tool-form-actions" {
-            button id="choose-icon" type="button" { (text(locale, "chooseAppIcon")) }
+            button id="cancel-tool" type="button" { (text(locale, "cancel")) }
             button id="save-tool" type="submit" { (text(locale, fields.save)) }
         }
     }
@@ -392,6 +400,13 @@ pub async fn choose_tool_icon(webview: WebviewWindow) -> Result<Option<String>, 
         .add_filter("Apps", ICON_EXTENSIONS)
         .blocking_pick_file()
         .map(|path| path.to_string()))
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+pub fn cancel_custom_tool(webview: WebviewWindow) -> Result<(), String> {
+    ToolKind::from_window(webview.label()).ok_or("Not a custom tool window")?;
+    webview.close().map_err(|error| error.to_string())
 }
 
 #[cfg(target_os = "linux")]
@@ -616,7 +631,9 @@ mod tests {
         let page = render(ToolKind::Ai, "es", None).into_string();
         assert!(page.contains("Herramienta de IA personalizada"));
         assert!(page.contains("Guardar herramienta de IA personalizada"));
-        assert!(page.contains("placeholder=\"Claude Code\""));
+        assert!(page.contains("aria-describedby=\"name-example\""));
+        assert!(page.contains("Ejemplo · Claude Code"));
+        assert!(!page.contains("placeholder=\"Claude Code\""));
         assert!(!page.contains("_expo"));
     }
 }

@@ -17,61 +17,70 @@ use crate::{
     },
 };
 
-use super::{Result, action, button, choice, picker, row, text, toggle};
+use super::{Result, State, action, button, choice, picker, row, section, text, toggle};
 
 pub(super) fn screen(app: &AppHandle) -> Result<Value> {
     let config = app.state::<Store>().read()?;
     let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
     let language = crate::local_views::locale(Some(prefs));
     let t = |key: &str| view::text(language, key);
-    let mut general = vec![
-        live(
-            picker(
-                "locale",
-                t("language"),
-                language,
-                vec![
-                    choice("en", "English"),
-                    choice("pt", "Português"),
-                    choice("es", "Español"),
-                ],
-            ),
-            json!({"type": "locale"}),
+    let language_picker = live(
+        picker(
+            "locale",
+            t("language"),
+            language,
+            vec![
+                choice("en", "English"),
+                choice("pt", "Português"),
+                choice("es", "Español"),
+            ],
         ),
-        live(
-            picker(
-                "mode",
-                t("listGrouping"),
-                prefs["groupingMode"].as_str().unwrap_or("none"),
-                [
-                    ("none", "groupNone"),
-                    ("tag", "groupTag"),
-                    ("parentFolder", "groupParentFolder"),
-                    ("alphabetical", "groupAlphabetical"),
-                ]
-                .into_iter()
-                .map(|(value, label)| choice(value, t(label)))
+        json!({"type": "locale"}),
+    );
+    let startup = live(
+        toggle(
+            "enabled",
+            t("openOnStartup"),
+            prefs["launchOnLogin"].as_bool() == Some(true),
+        ),
+        json!({"type": "startup"}),
+    );
+    let grouping = live(
+        picker(
+            "mode",
+            t("listGrouping"),
+            prefs["groupingMode"].as_str().unwrap_or("none"),
+            [
+                ("none", "groupNone"),
+                ("tag", "groupTag"),
+                ("parentFolder", "groupParentFolder"),
+                ("alphabetical", "groupAlphabetical"),
+            ]
+            .into_iter()
+            .map(|(value, label)| choice(value, t(label)))
+            .collect(),
+        ),
+        json!({"type": "grouping"}),
+    );
+    let controls = |setting: Toggle| {
+        disabled(
+            live(
+                toggle("value", t(setting.label()), setting.value(prefs)),
+                json!({"type": "toggle", "key": setting.key()}),
+            ),
+            setting.locked(prefs),
+        )
+    };
+    let general = vec![
+        section(t("startupAndLanguage"), vec![language_picker, startup]),
+        section(
+            t("projectList"),
+            std::iter::once(grouping)
+                .chain(Toggle::PROJECT_LIST.map(controls))
                 .collect(),
-            ),
-            json!({"type": "grouping"}),
         ),
-        live(
-            toggle(
-                "enabled",
-                t("openOnStartup"),
-                prefs["launchOnLogin"].as_bool() == Some(true),
-            ),
-            json!({"type": "startup"}),
-        ),
+        section(t("projectDeletion"), Toggle::DELETION.map(controls).into()),
     ];
-    general.extend(Toggle::ALL.map(|setting| {
-        let mut node = live(
-            toggle("value", t(setting.label()), setting.value(prefs)),
-            json!({"type": "toggle", "key": setting.key()}),
-        );
-        node["disabled"] = json!(setting.locked(prefs));
-        node
-    }));
     let tools = Tools::read(&config, prefs, false);
     let mut tool_controls = Vec::new();
     for kind in Kind::ALL {
@@ -82,7 +91,7 @@ pub(super) fn screen(app: &AppHandle) -> Result<Value> {
                 .iter()
                 .map(|tool| choice(&tool.command, &tool.name)),
         );
-        tool_controls.push(live(
+        let default_tool = live(
             picker(
                 "command",
                 t(kind.preference()),
@@ -90,34 +99,37 @@ pub(super) fn screen(app: &AppHandle) -> Result<Value> {
                 options,
             ),
             json!({"type": "defaultTool", "kind": kind.value()}),
-        ));
+        );
         let add_key = match kind {
             Kind::Editor => "addCustomEditor",
             Kind::Terminal => "addCustomTerminal",
             Kind::AiTool => "addCustomAiTool",
         };
-        let edit_key = match kind {
-            Kind::Editor => "editCustomEditor",
-            Kind::Terminal => "editCustomTerminal",
-            Kind::AiTool => "editCustomAiTool",
-        };
-        let mut commands = vec![button(
+        let mut rows = vec![default_tool];
+        if let Some(custom) = prefs[kind.custom_key()].as_array() {
+            rows.extend(custom.iter().filter_map(|item| {
+                let name = item["name"].as_str()?;
+                let command = item["command"].as_str()?;
+                Some(setting_row(
+                    name,
+                    s(item, "binary"),
+                    vec![button(
+                        t("edit"),
+                        set(json!({"type": "addTool", "kind": kind.value(), "command": command})),
+                    )],
+                ))
+            }));
+        }
+        rows.push(button(
             t(add_key),
             set(json!({"type": "addTool", "kind": kind.value()})),
-        )];
-        if let Some(custom) = prefs[kind.custom_key()].as_array() {
-            for item in custom {
-                if let (Some(name), Some(command)) =
-                    (item["name"].as_str(), item["command"].as_str())
-                {
-                    commands.push(button(
-                        format!("{} · {name}", t(edit_key)),
-                        set(json!({"type": "addTool", "kind": kind.value(), "command": command})),
-                    ));
-                }
-            }
-        }
-        tool_controls.extend(commands);
+        ));
+        let group = match kind {
+            Kind::Editor => t("editorTools"),
+            Kind::Terminal => t("terminalTools"),
+            Kind::AiTool => t("aiTools"),
+        };
+        tool_controls.push(section(group, rows));
     }
 
     let tags = data::tags(data::projects(&config), language)?;
@@ -127,44 +139,56 @@ pub(super) fn screen(app: &AppHandle) -> Result<Value> {
         tags.into_iter()
             .map(|tag| {
                 let (name, color) = tag_parts(tag);
-                let mut detail = text(name);
-                detail["color"] = json!(color);
-                row(vec![
-                    detail,
-                    button(t("editTag"), action("editTag", json!(tag))),
-                    button(t("deleteTag"), action("confirmTag", json!(tag))),
-                ])
+                let mut node = setting_row(
+                    name,
+                    "",
+                    vec![button(t("edit"), action("editTag", json!(tag)))],
+                );
+                node["color"] = json!(color.and_then(super::forms::native_color));
+                node["menu"] = json!(button(t("deleteTag"), action("confirmTag", json!(tag))));
+                node["menuLabel"] = json!(t("tagActions"));
+                node
             })
             .collect()
     };
     let cli = cli::status(app, &config);
-    let install = if cli.installed {
+    let install = if cli.owned {
         "reinstallCli"
     } else {
         "installCli"
     };
-    let mut cli_controls = vec![text(t(if cli.installed {
-        "cliInstalled"
-    } else {
-        "cliNotInstalled"
-    }))];
-    cli_controls.push(disabled(
-        button(t(install), set(json!({"type": "installCli"}))),
-        !cli.available,
-    ));
-    cli_controls.push(disabled(
-        button(t("uninstallCli"), set(json!({"type": "uninstallCli"}))),
-        !cli.owned,
-    ));
+    let cli_controls = vec![setting_row(
+        "tlink",
+        t(cli.description_key()),
+        vec![
+            disabled(
+                button(t(install), set(json!({"type": "installCli"}))),
+                !cli.available,
+            ),
+            disabled(
+                button(t("uninstallCli"), set(json!({"type": "uninstallCli"}))),
+                !cli.owned,
+            ),
+        ],
+    )];
 
-    let favorites = if data::favorites(data::projects(&config)).is_empty() {
+    let draft = app.state::<State>();
+    let draft = draft.favorites.lock().map_err(|e| e.to_string())?;
+    let stored_favorites = data::favorites(data::projects(&config));
+    let favorites = draft.visible(&stored_favorites).into_iter().map(|project| {
+        json!({"id": s(project, "id"), "name": s(project, "name"), "path": s(project, "path")})
+    }).collect::<Vec<_>>();
+    let favorite_nodes = if favorites.is_empty() && !draft.changed() {
         vec![text(t("noFavoritesYet"))]
     } else {
-        vec![
-            text(t("favoritesDescriptionNative")),
-            button(t("reorder"), action("editFavorites", Value::Null)),
-        ]
+        vec![json!({
+            "kind": "favoriteList", "items": favorites, "changed": draft.changed(),
+            "save": t("save"), "discard": t("discardFavorites"), "remove": t("removeFavorite"),
+            "up": t("moveUp"), "down": t("moveDown"), "empty": t("favoritesEmptyDraft"),
+            "label": t("favorites"), "hint": t("favoritesDragHint")
+        })]
     };
+    drop(draft);
     let count = legacy::count(legacy::read(app).as_ref());
     let migrated = config.get(legacy::MIGRATED).and_then(Value::as_bool) == Some(true);
     let migration = if count != 0 && !migrated {
@@ -175,30 +199,57 @@ pub(super) fn screen(app: &AppHandle) -> Result<Value> {
     let nodes = vec![
         page(Page::General, language, general),
         page(Page::Tools, language, tool_controls),
-        page(Page::Favorites, language, favorites),
+        page(Page::Favorites, language, favorite_nodes),
         page(Page::Tags, language, tag_controls),
         page(Page::Cli, language, cli_controls),
-        page(Page::Updates, language, update_controls(app, prefs, t)),
+        page(
+            Page::Updates,
+            language,
+            update_controls(app, &config, prefs, t),
+        ),
         page(
             Page::Backup,
             language,
             vec![
-                text(t("backupSettingsHint")),
-                button(t("exportLibrary"), action("backupExport", Value::Null)),
-                button(t("restoreLibrary"), set(json!({"type": "restoreLibrary"}))),
+                setting_row(
+                    t("exportLibrary"),
+                    t("backupExportDetail"),
+                    vec![button(
+                        t("exportAction"),
+                        action("backupExport", Value::Null),
+                    )],
+                ),
+                setting_row(
+                    t("restoreLibrary"),
+                    t("backupRestoreDetail"),
+                    vec![button(
+                        t("restoreAction"),
+                        action("backupPreview", Value::Null),
+                    )],
+                ),
             ],
         ),
         page(
             Page::Advanced,
             language,
             vec![
-                text(t("openConfigFileDescription")),
-                button(t("openConfigFile"), set(json!({"type": "openConfig"}))),
-                button(t("reloadToolList"), action("reloadTools", Value::Null)),
-                text(migration),
-                disabled(
-                    button(t("migrateLegacyData"), set(json!({"type": "migrate"}))),
-                    count == 0 || migrated,
+                setting_row(
+                    t("openConfigFile"),
+                    t("openConfigFileDescription"),
+                    vec![button(t("open"), set(json!({"type": "openConfig"})))],
+                ),
+                setting_row(
+                    t("reloadToolList"),
+                    "",
+                    vec![button(t("reload"), action("reloadTools", Value::Null))],
+                ),
+                setting_row(
+                    t("migrateLegacyData"),
+                    &migration,
+                    vec![disabled(
+                        button(t("migrate"), set(json!({"type": "migrate"}))),
+                        count == 0 || migrated,
+                    )],
                 ),
                 row(vec![
                     button(
@@ -217,38 +268,59 @@ pub(super) fn screen(app: &AppHandle) -> Result<Value> {
             ],
         ),
     ];
-    Ok(json!({"id": "settings", "title": t("settings"), "nodes": nodes}))
+    Ok(
+        json!({"id": "settings", "title": t("settings"), "nodes": nodes,
+        "close": action("discardFavoritesOnClose", Value::Null)}),
+    )
 }
 
 fn page(page: Page, language: &str, children: Vec<Value>) -> Value {
     json!({"id": page.id(), "label": page.title(language), "children": children})
 }
 
-fn update_controls(app: &AppHandle, prefs: &Value, t: impl Fn(&str) -> &'static str) -> Vec<Value> {
+fn update_controls(
+    app: &AppHandle,
+    config: &serde_json::Map<String, Value>,
+    prefs: &Value,
+    t: impl Fn(&str) -> &'static str,
+) -> Vec<Value> {
     let update = updates::snapshot(app);
-    let mut nodes = vec![text(format!(
-        "{} · {}",
+    let mut versions = vec![setting_row(
         t("currentVersion"),
-        app.package_info().version
-    ))];
-    if let Some(version) = update.offered_version.as_ref() {
-        nodes.push(text(format!("{} · {version}", t("latestVersion"))));
+        &app.package_info().version.to_string(),
+        vec![],
+    )];
+    let mut nodes = Vec::new();
+    let configured = updates::configured(app);
+    let cached_version = config
+        .get("app-updater-state")
+        .and_then(|state| state["latestVersion"].as_str());
+    let latest = if configured {
+        update
+            .offered_version
+            .as_deref()
+            .or(update.ready_version.as_deref())
+    } else {
+        cached_version
+    };
+    if let Some(version) = latest {
+        versions.push(setting_row(t("latestVersion"), version, vec![]));
+    }
+    if let Some(version) = update.ready_version.as_deref() {
+        versions.push(text(t("updateReady").replace("{{version}}", version)));
     }
     let status = match update.phase {
-        Phase::Idle => update
-            .ready_version
-            .as_ref()
-            .map(|version| t("updateReady").replace("{{version}}", version)),
-        Phase::Checking => Some(t("updateChecking").into()),
-        Phase::Downloading => Some(t("updateDownloading").into()),
-        Phase::Installing | Phase::Restarting => Some(t("updateInstalling").into()),
-        Phase::UpToDate => Some(t("updateUpToDate").into()),
-        Phase::Failed(error) => Some(t(error.message_key()).into()),
+        Phase::Idle => None,
+        Phase::Checking => Some(t("updateChecking")),
+        Phase::Downloading => Some(t("updateDownloading")),
+        Phase::Installing | Phase::Restarting => Some(t("updateInstalling")),
+        Phase::UpToDate => Some(t("updateUpToDate")),
+        Phase::Failed(error) => Some(t(error.message_key())),
     };
     if let Some(status) = status {
-        nodes.push(text(status));
+        versions.push(text(status));
     }
-    if updates::configured(app) {
+    if configured {
         let check = Toggle::CheckUpdatesInBackground;
         nodes.push(live(
             toggle("value", t(check.label()), check.value(prefs)),
@@ -279,7 +351,18 @@ fn update_controls(app: &AppHandle, prefs: &Value, t: impl Fn(&str) -> &'static 
         t("viewReleaseNotes"),
         set(json!({"type": "openLink", "target": "latestRelease"})),
     ));
-    nodes
+    vec![
+        section(t("versionStatus"), versions),
+        section(t("updates"), nodes),
+    ]
+}
+
+fn s<'a>(value: &'a Value, key: &str) -> &'a str {
+    value[key].as_str().unwrap_or_default()
+}
+
+fn setting_row(label: &str, detail: &str, actions: Vec<Value>) -> Value {
+    json!({"kind": "settingRow", "label": label, "detail": detail, "children": actions})
 }
 
 fn set(payload: Value) -> Value {

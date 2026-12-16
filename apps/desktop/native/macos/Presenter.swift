@@ -4,11 +4,12 @@ import SwiftUI
 typealias Payload = [String: Any]
 typealias ActionCallback = @convention(c) (UnsafePointer<CChar>) -> Void
 
-final class Surface: ObservableObject {
+final class Surface: ObservableObject, Identifiable {
     @Published private(set) var definition: Payload
     @Published private(set) var fields: Payload = [:]
     @Published var message = ""
     @Published var failed = false
+    @Published var editor: Surface?
 
     init(_ definition: Payload) {
         self.definition = definition
@@ -67,15 +68,32 @@ final class DesktopPresenter: NSObject, NSWindowDelegate {
     func receive(_ message: Payload) {
         var id = message.string("id")
         switch message.string("kind") {
+        case "settingsEditor":
+            guard let parent = surfaces["settings"], let definition = message["surface"] as? Payload else { return }
+            if let editor = parent.editor, editor.id == definition.string("id") {
+                editor.replace(definition)
+            } else {
+                parent.editor = Surface(definition)
+            }
         case "close":
+            if let parent = surfaces["settings"], parent.editor?.id == id {
+                parent.editor = nil
+                return
+            }
             let window = windows.removeValue(forKey: id)
             surfaces.removeValue(forKey: id)
             window?.close()
         case "message":
-            surfaces[id]?.message = message.string("message")
-            surfaces[id]?.failed = message.bool("error")
+            let surface = surfaces[id] ?? surfaces["settings"]?.editor
+            if surface?.id == id {
+                surface?.message = message.string("message")
+                surface?.failed = message.bool("error")
+            }
         case "field":
-            surfaces[id]?.set(message.string("key"), to: message.string("value"))
+            let surface = surfaces[id] ?? surfaces["settings"]?.editor
+            if surface?.id == id {
+                surface?.set(message.string("key"), to: message.string("value"))
+            }
         case "show", "update":
             guard let definition = message["surface"] as? Payload else { return }
             id = definition.string("id")
@@ -113,6 +131,8 @@ final class DesktopPresenter: NSObject, NSWindowDelegate {
             window.collectionBehavior.insert(.moveToActiveSpace)
             window.contentMinSize = isSettings ? NSSize(width: 590, height: 360) : NSSize(width: 380, height: 240)
             if isSettings {
+                window.styleMask.insert(.fullSizeContentView)
+                window.toolbarStyle = .unified
                 window.contentViewController = NSHostingController(rootView: SettingsView(surface: surface))
             } else {
                 window.contentViewController = NSHostingController(rootView: SurfaceView(surface: surface))
@@ -122,7 +142,7 @@ final class DesktopPresenter: NSObject, NSWindowDelegate {
             window.center()
             windows[surface.id] = window
         }
-        window.title = surface.title
+        if surface.id != "settings" { window.title = surface.title }
         activate()
         window.orderFrontRegardless()
         window.makeKeyAndOrderFront(nil)

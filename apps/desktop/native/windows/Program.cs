@@ -65,6 +65,10 @@ public sealed partial class DesktopApp : Application
         var id = message.String("id");
         switch (message.String("kind"))
         {
+            case "settingsEditor":
+                if (windows.TryGetValue("settings", out var parent))
+                    parent.ShowSettingsEditor(message.Property("surface"));
+                break;
             case "show":
             case "update":
                 var definition = message.Property("surface");
@@ -81,12 +85,17 @@ public sealed partial class DesktopApp : Application
                 break;
             case "close":
                 if (windows.TryGetValue(id, out var close)) close.Dismiss(notify: false);
+                else if (windows.TryGetValue("settings", out var owner)) owner.CloseSettingsEditor(id);
                 break;
             case "field":
                 if (windows.TryGetValue(id, out var field)) field.SetField(message.String("key"), message.String("value"));
+                else if (windows.TryGetValue("settings", out var fieldOwner) && fieldOwner.Edits(id))
+                    fieldOwner.SetField(message.String("key"), message.String("value"));
                 break;
             case "message":
                 if (windows.TryGetValue(id, out var notice)) notice.ShowMessage(message.String("message"), message.Flag("error"));
+                else if (windows.TryGetValue("settings", out var messageOwner) && messageOwner.Edits(id))
+                    messageOwner.ShowMessage(message.String("message"), message.Flag("error"));
                 break;
         }
     }

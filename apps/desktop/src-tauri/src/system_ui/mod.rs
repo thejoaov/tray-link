@@ -203,6 +203,27 @@ fn dialog(
     )
 }
 
+fn settings_editor(
+    app: &AppHandle,
+    id: &str,
+    title: &str,
+    nodes: Vec<Value>,
+    primary: Option<Value>,
+    close: Option<Value>,
+) -> Result {
+    let close = close.unwrap_or_else(|| action("dismiss", Value::Null));
+    let cancel = button(
+        crate::local_views::text(locale(app), "cancel"),
+        close.clone(),
+    );
+    platform::send(
+        app,
+        json!({"kind": "settingsEditor", "id": "settings", "surface": {
+            "id": id, "title": title, "nodes": nodes, "primary": primary, "cancel": cancel, "close": close
+        }}),
+    )
+}
+
 fn close(app: &AppHandle, id: &str) -> Result {
     platform::send(app, json!({"kind": "close", "id": id}))
 }

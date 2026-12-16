@@ -25,6 +25,17 @@ pub struct Status {
     pub owned: bool,
 }
 
+impl Status {
+    pub fn description_key(&self) -> &'static str {
+        match (self.owned, self.installed, self.available) {
+            (true, _, _) => "cliInstalled",
+            (false, true, _) => "cliUnmanaged",
+            (false, false, true) => "cliNotInstalled",
+            (false, false, false) => "cliUnavailable",
+        }
+    }
+}
+
 pub fn status(app: &AppHandle, config: &Map<String, Value>) -> Status {
     let owned = install_path(app)
         .is_ok_and(|path| ownership(&path, config).unwrap_or(false) || legacy_install(&path));
