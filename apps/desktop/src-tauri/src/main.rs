@@ -11,17 +11,19 @@ mod icons;
 mod links;
 mod local_views;
 #[cfg(target_os = "macos")]
-mod native;
-#[cfg(target_os = "macos")]
 mod macos_inputs;
 #[cfg(target_os = "macos")]
 mod macos_popover;
+#[cfg(target_os = "macos")]
+mod native;
 mod popover;
 mod project_removal;
 mod remote_projects;
 mod settings;
 mod tool_forms;
 mod tray;
+#[cfg(windows)]
+mod windows_popover;
 
 const POPOVER: &str = "popover";
 #[cfg(target_os = "macos")]
@@ -131,6 +133,16 @@ fn main() -> tauri::Result<()> {
                 .on_page_load(|window, payload| {
                     if payload.event() == tauri::webview::PageLoadEvent::Finished {
                         macos_popover::content_loaded(window.app_handle());
+                    }
+                });
+            #[cfg(windows)]
+            let builder = builder
+                .transparent(true)
+                // The undecorated shadow reserves a non-client frame that shows up white.
+                .shadow(false)
+                .on_page_load(|window, payload| {
+                    if payload.event() == tauri::webview::PageLoadEvent::Finished {
+                        windows_popover::apply_acrylic(&window);
                     }
                 });
             let popover = builder.build()?;

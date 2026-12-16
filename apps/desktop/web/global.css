@@ -116,6 +116,16 @@ input {
   --tlink-window-background: transparent;
 }
 
+@media (forced-colors: none) {
+  :root[data-tray-popover-material="windows"] {
+    --popover-background: color-mix(
+      in srgb,
+      var(--tlink-window-background) 70%,
+      transparent
+    );
+  }
+}
+
 /* Fonts */
 @font-face {
   src: url("./fonts/Inter/Inter-Regular.otf");

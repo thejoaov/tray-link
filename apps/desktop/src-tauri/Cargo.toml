@@ -62,7 +62,7 @@ semver = "1"
 tauri-plugin-updater = "2.14.1"
 tokio = { version = "1", features = ["sync", "time"] }
 windows-registry = "0.6"
-windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 freedesktop-icons = "0.4"
