@@ -22,10 +22,13 @@ pub enum Toggle {
 }
 
 impl Toggle {
-    pub const ALL: [Self; 5] = [
+    pub const PROJECT_LIST: [Self; 3] = [
         Self::ShowAppIcons,
         Self::ShowProjectPositions,
         Self::ShowRecentProjects,
+    ];
+
+    pub const DELETION: [Self; 2] = [
         Self::RemoveFromDiskByDefault,
         Self::RequireProjectDeletionConfirmation,
     ];

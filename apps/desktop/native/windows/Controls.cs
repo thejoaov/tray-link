@@ -44,7 +44,8 @@ internal sealed partial class SurfaceWindow
         }
         else if (id == "settings")
         {
-            UpdateSettingsNavigation(nodes);
+            if (settingsEditor is null && !reorderingFavorites)
+                UpdateSettingsNavigation(nodes);
         }
         else
         {
@@ -99,6 +100,7 @@ internal sealed partial class SurfaceWindow
                 if (args.SelectedItem is NavigationViewItem { Tag: string selected } && selected != settingsPageId)
                 {
                     settingsPageId = selected;
+                    if (notice is not null) notice.IsOpen = false;
                     RenderSettingsPage(0);
                 }
             };
@@ -116,7 +118,10 @@ internal sealed partial class SurfaceWindow
     private void RenderSettingsPage(double offset)
     {
         var page = definition.Items("nodes").First(item => item.String("id") == settingsPageId);
-        settingsNavigation!.Content = BuildPage(page.Items("children"), offset, page.String("label"));
+        var nodes = page.Items("children");
+        settingsNavigation!.Content = nodes.Length == 1 && nodes[0].String("kind") == "favoriteList"
+            ? BuildFavorites(nodes[0])
+            : BuildPage(nodes, offset, page.String("label"));
     }
 
     private static string SettingsIcon(string page) => page switch
@@ -132,7 +137,7 @@ internal sealed partial class SurfaceWindow
         _ => "\uE713",
     };
 
-    private ScrollViewer BuildPage(JsonElement[] nodes, double offset, string? heading = null)
+    private ScrollViewer BuildPage(JsonElement[] nodes, double offset, string? heading = null, bool inlineNotice = true)
     {
         var message = notice?.Message;
         var severity = notice?.Severity ?? InfoBarSeverity.Informational;
@@ -155,7 +160,7 @@ internal sealed partial class SurfaceWindow
                 ? PreferenceRow(control, node.String("label"))
                 : control);
         }
-        content.Children.Add(notice);
+        if (inlineNotice) content.Children.Add(notice);
         var pageScroll = new ScrollViewer { Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         if (offset != 0) pageScroll.Loaded += (_, _) => pageScroll.ChangeView(null, offset, null, true);
         scroll = pageScroll;
@@ -182,7 +187,7 @@ internal sealed partial class SurfaceWindow
         if (action.ValueKind == JsonValueKind.Object)
         {
             if (notice is not null) notice.IsOpen = false;
-            app.Post(id, action, fields);
+            app.Post(settingsEditor is null ? id : editorDefinition.String("id"), action, fields);
             if (trayMenu) Dismiss();
         }
     }
@@ -196,10 +201,33 @@ internal sealed partial class SurfaceWindow
         FrameworkElement element;
         switch (node.String("kind"))
         {
+            case "settingRow":
+                element = BuildSettingRow(node);
+                break;
+            case "labeledField":
+                var input = BuildField(node);
+                input.Description = node.String("detail").Length == 0 ? node.String("example") : node.String("detail");
+                element = input;
+                break;
+            case "disclosure":
+                var content = new StackPanel { Spacing = 8 };
+                foreach (var child in children) content.Children.Add(Build(child));
+                element = new Expander { Header = label, Content = content, HorizontalAlignment = HorizontalAlignment.Stretch };
+                break;
+            case "swatches":
+                element = BuildSwatches(node);
+                break;
             case "section":
                 var section = new StackPanel { Spacing = 8, Margin = new Thickness(0, 8, 0, 8) };
                 section.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.SemiBold, FontSize = 18 });
-                foreach (var child in children) section.Children.Add(Build(child));
+                foreach (var child in children)
+                {
+                    var childControl = Build(child);
+                    section.Children.Add(id == "settings" && settingsEditor is null &&
+                        child.String("kind") is "toggle" or "picker"
+                        ? PreferenceRow(childControl, child.String("label"))
+                        : childControl);
+                }
                 element = section;
                 break;
             case "row":
@@ -208,16 +236,7 @@ internal sealed partial class SurfaceWindow
                 element = row;
                 break;
             case "field":
-                string value = node.String("value");
-                fields[key] = value;
-                var textbox = new TextBox { Text = value, Header = label };
-                textBoxes[key] = textbox;
-                textbox.TextChanged += (_, _) =>
-                {
-                    fields[key] = textbox.Text;
-                    Perform(action);
-                };
-                element = textbox;
+                element = BuildField(node);
                 break;
             case "picker":
                 string initial = node.String("value");
@@ -298,6 +317,21 @@ internal sealed partial class SurfaceWindow
             if (node.String("icon").Length != 0) ToolTipService.SetToolTip(element, label);
         }
         return element;
+    }
+
+    private TextBox BuildField(JsonElement node)
+    {
+        string key = node.String("key");
+        string value = node.String("value");
+        fields[key] = value;
+        var textbox = new TextBox { Text = value, Header = node.String("label") };
+        textBoxes[key] = textbox;
+        textbox.TextChanged += (_, _) =>
+        {
+            fields[key] = textbox.Text;
+            Perform(node.Property("action"));
+        };
+        return textbox;
     }
 
     private static object Label(JsonElement node)

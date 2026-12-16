@@ -169,7 +169,7 @@ pub fn render(
 ) -> Result<Fragment, String> {
     let prefs = config.get(PREFERENCES).unwrap_or(&Value::Null);
     let language = locale(Some(prefs));
-    let t = |key| text(language, key);
+    let t = |key: &str| text(language, key);
     let tools = Tools::read(config, prefs, false);
     let projects = data::projects(config);
     let favorites = data::favorites(projects);
@@ -190,6 +190,7 @@ pub fn render(
     };
     let content = html! {
         (panel(Page::General, language, html! {
+            h2 { (t("startupAndLanguage")) }
             div class="card" {
                 label class="row" {
                     span { (t("language")) }
@@ -202,6 +203,14 @@ pub fn render(
                     }
                 }
                 label class="row" {
+                    span { (t("openOnStartup")) }
+                    input type="checkbox" role="switch" class="switch" data-startup
+                        checked[prefs["launchOnLogin"].as_bool() == Some(true)];
+                }
+            }
+            h2 { (t("projectList")) }
+            div class="card" {
+                label class="row" {
                     span { (t("listGrouping")) }
                     select data-select="grouping" {
                         @for (value, label) in GROUPS {
@@ -209,32 +218,30 @@ pub fn render(
                         }
                     }
                 }
-                label class="row" {
-                    span { (t("openOnStartup")) }
-                    input type="checkbox" role="switch" class="switch" data-startup
-                        checked[prefs["launchOnLogin"].as_bool() == Some(true)];
-                }
-                @for toggle in Toggle::ALL {
-                    label class="row" {
-                        span { (t(toggle.label())) }
-                        input type="checkbox" role="switch" data-toggle=(toggle.key()) class="switch"
-                            checked[toggle.value(prefs)] disabled[toggle.locked(prefs)];
-                    }
-                }
+                (toggle_rows(&Toggle::PROJECT_LIST, prefs, t))
+            }
+            h2 { (t("projectDeletion")) }
+            div class="card" {
+                (toggle_rows(&Toggle::DELETION, prefs, t))
             }
         }))
         (panel(Page::Tools, language, html! {
-            div class="card" {
-                @for kind in Kind::ALL {
-                    (tool_row(language, kind, prefs, &tools))
+            @for kind in Kind::ALL {
+                h2 {
+                    (t(match kind {
+                        Kind::Editor => "editorTools",
+                        Kind::Terminal => "terminalTools",
+                        Kind::AiTool => "aiTools",
+                    }))
                 }
+                div class="card" { (tool_row(language, kind, prefs, &tools)) }
             }
         }))
         (panel(Page::Favorites, language, html! {
             @if favorites.is_empty() {
                 div class="card" { p class="row muted" { (t("noFavoritesYet")) } }
             } @else {
-                p class="description" { (t("favoritesDescription")) }
+                @if can_reorder { p class="description" { (t("favoritesDragHint")) } }
                 div class="card" id="favorites" {
                     @for (index, project) in favorites.into_iter().enumerate() {
                         @let name = project["name"].as_str().unwrap_or_default();
@@ -278,14 +285,17 @@ pub fn render(
                 }
             }
         }))
-        (panel(Page::Cli, language, cli_section(language, prefs, cli_status)))
+        (panel(Page::Cli, language, cli_section(language, cli_status)))
         (panel(Page::Updates, language, updates_section(language, config, current_version, signed_updates, update)))
         (panel(Page::Backup, language, html! {
             div class="card" {
-                p class="row muted" { (t("backupSettingsHint")) }
                 div class="row" {
-                    button type="button" data-action="exportLibrary" { (icon("save-outline")) (t("exportLibrary")) }
-                    button type="button" data-action="restoreLibrary" { (icon("download-outline")) (t("restoreLibrary")) }
+                    span class="item-text" { (t("exportLibrary")) small { (t("backupExportDetail")) } }
+                    button type="button" data-action="exportLibrary" { (t("exportAction")) }
+                }
+                div class="row" {
+                    span class="item-text" { (t("restoreLibrary")) small { (t("backupRestoreDetail")) } }
+                    button type="button" data-action="restoreLibrary" { (t("restoreAction")) }
                 }
             }
         }))
@@ -352,9 +362,22 @@ fn panel(page: Page, language: &str, content: Markup) -> Markup {
 }
 
 #[cfg(any(target_os = "linux", test))]
-fn cli_section(language: &str, prefs: &Value, status: cli::Status) -> Markup {
+fn toggle_rows(settings: &[Toggle], prefs: &Value, t: impl Fn(&str) -> &'static str) -> Markup {
+    html! {
+        @for &toggle in settings {
+            label class="row" {
+                span { (t(toggle.label())) }
+                input type="checkbox" role="switch" data-toggle=(toggle.key()) class="switch"
+                    checked[toggle.value(prefs)] disabled[toggle.locked(prefs)];
+            }
+        }
+    }
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn cli_section(language: &str, status: cli::Status) -> Markup {
     let t = |key| text(language, key);
-    let install = if prefs["hasInstalledCli"].as_bool() == Some(true) {
+    let install = if status.owned {
         "reinstallCli"
     } else {
         "installCli"
@@ -363,8 +386,8 @@ fn cli_section(language: &str, prefs: &Value, status: cli::Status) -> Markup {
         div class="card" {
             div class="row" {
                 span class="item-text" {
-                    (t(install)) " CLI"
-                    small { (t(if status.installed { "cliInstalled" } else { "cliNotInstalled" })) }
+                    "tlink"
+                    small { (t(status.description_key())) }
                 }
                 button type="button" data-action="installCli" disabled[!status.available] { (icon("terminal-outline")) (t(install)) }
             }
@@ -535,19 +558,25 @@ fn tag_row(language: &str, tag: &str, tags: &[&str]) -> Markup {
                 }
             }
             form class="tag-editor" hidden {
-                div class="controls" {
-                    input name="name" value=(name) required placeholder=(t("tagName")) aria-label=(t("tagName"));
-                    button class="primary" type="submit" { (t("save")) }
-                    button class="icon-button" type="button" data-action="cancelTag" aria-label=(t("cancel")) { (icon("close")) }
+                label class="tag-field" {
+                    span { (t("tagName")) }
+                    input name="name" value=(name) required;
                 }
-                div class="colors" {
+                div class="colors" role="group" aria-label=(t("tagColorOptions")) {
                     @for swatch in colors {
                         button type="button" class="swatch" data-action="chooseColor" data-color=(swatch)
                             aria-label=(swatch) style=(format!("background-color:{swatch}")) {
                             (icon("checkmark"))
                         }
                     }
-                    input name="color" value=(color.unwrap_or(PRESET_COLORS[0])) aria-label=(t("tagColor")) required;
+                }
+                label class="tag-field" {
+                    span { (t("tagColor")) }
+                    input name="color" value=(color.unwrap_or(PRESET_COLORS[0])) required;
+                }
+                div class="controls tag-actions" {
+                    button type="button" data-action="cancelTag" { (t("cancel")) }
+                    button class="primary" type="submit" { (t("save")) }
                 }
             }
         }

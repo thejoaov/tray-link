@@ -11,7 +11,7 @@ use crate::{
 
 use super::{
     Event, Result, State, action, button, choice, close, decode, dialog, field, locale, picker,
-    platform, refresh, row, section, text, toggle,
+    platform, refresh, row, section, settings_editor, text, toggle,
 };
 
 pub(super) fn dispatch(app: &AppHandle, event: &Event, scope: &str, payload: &Value) -> Result {
@@ -65,14 +65,12 @@ pub(super) fn dispatch(app: &AppHandle, event: &Event, scope: &str, payload: &Va
             close(app, &event.surface)?;
         }
         "confirmTag" => {
-            return dialog(
+            return settings_editor(
                 app,
                 "delete-tag",
                 t("deleteTag"),
-                vec![
-                    text(t("deleteTagConfirmation")),
-                    button(t("remove"), action("removeTag", payload.clone())),
-                ],
+                vec![text(t("deleteTagConfirmation"))],
+                Some(button(t("remove"), action("removeTag", payload.clone()))),
                 None,
             );
         }
@@ -142,18 +140,27 @@ pub(super) fn dispatch(app: &AppHandle, event: &Event, scope: &str, payload: &Va
             drop(draft);
             return backup_sheet(app);
         }
+        "backupPreferences" => {
+            let state = app.state::<State>();
+            let mut draft = state.backup.lock().map_err(|e| e.to_string())?;
+            draft.preferences = value("preferences").as_bool().unwrap_or_default();
+            draft.custom_tools = value("customTools").as_bool().unwrap_or_default();
+            drop(draft);
+            return backup_sheet(app);
+        }
         "backupRestore" => {
             let state = app.state::<State>();
-            let draft = state.backup.lock().map_err(|e| e.to_string())?;
+            let mut draft = state.backup.lock().map_err(|e| e.to_string())?;
             let preview = draft.preview.as_ref().ok_or_else(|| t("invalidBackup"))?;
+            if draft.unresolved(preview) > 0 {
+                return Err(t("backupMissingFolder").into());
+            }
             let mappings = preview
                 .projects
                 .iter()
                 .filter_map(|project| {
                     if let Some(path) = draft.mappings.get(&project.id) {
                         Some(json!({"id": project.id, "path": path, "skip": path.is_none()}))
-                    } else if !project.available && !project.duplicate {
-                        Some(json!({"id": project.id, "skip": true}))
                     } else {
                         None
                     }
@@ -166,6 +173,7 @@ pub(super) fn dispatch(app: &AppHandle, event: &Event, scope: &str, payload: &Va
                 value("preferences").as_bool() == Some(true),
                 value("customTools").as_bool() == Some(true),
             )?;
+            *draft = BackupDraft::default();
             drop(draft);
             close(app, &event.surface)?;
             platform::send(
@@ -184,43 +192,33 @@ pub(super) fn dispatch(app: &AppHandle, event: &Event, scope: &str, payload: &Va
                 .map_err(|e| e.to_string())? = BackupDraft::default();
             return close(app, &event.surface);
         }
-        "editFavorites" => {
-            let config = store.read()?;
-            let favorites = settings::data::favorites(settings::data::projects(&config));
+        "favoriteReorder"
+        | "favoriteMove"
+        | "favoriteRemove"
+        | "discardFavorites"
+        | "discardFavoritesOnClose"
+        | "saveFavorites" => {
             let state = app.state::<State>();
             let mut draft = state.favorites.lock().map_err(|e| e.to_string())?;
-            *draft = FavoritesDraft {
-                order: favorites.into_iter().map(|p| s(p, "id").into()).collect(),
-                removed: vec![],
-            };
-            drop(draft);
-            return favorites_sheet(app);
-        }
-        "favoriteMove" | "favoriteRemove" => {
-            let state = app.state::<State>();
-            let mut draft = state.favorites.lock().map_err(|e| e.to_string())?;
-            let id = s(payload, "id");
-            if let Some(index) = draft.order.iter().position(|value| value == id) {
-                if scope == "favoriteRemove" {
-                    let removed = draft.order.remove(index);
-                    draft.removed.push(removed);
-                } else if let Some(target) = index
-                    .checked_add_signed(payload["offset"].as_i64().unwrap_or(0) as isize)
-                    .filter(|&index| index < draft.order.len())
-                {
-                    draft.order.swap(index, target);
+            match scope {
+                "discardFavorites" | "discardFavoritesOnClose" => {
+                    *draft = FavoritesDraft::default()
+                }
+                "saveFavorites" => {
+                    settings(
+                        json!({"type": "saveFavorites", "order": draft.order, "removed": draft.removed}),
+                    )?;
+                    *draft = FavoritesDraft::default();
+                }
+                _ => {
+                    let config = store.read()?;
+                    let live = settings::data::favorites(settings::data::projects(&config));
+                    draft.change(&live, scope, payload)?;
                 }
             }
-            drop(draft);
-            return favorites_sheet(app);
-        }
-        "saveFavorites" => {
-            let state = app.state::<State>();
-            let draft = state.favorites.lock().map_err(|e| e.to_string())?;
-            settings(
-                json!({"type": "saveFavorites", "order": draft.order, "removed": draft.removed}),
-            )?;
-            close(app, &event.surface)?;
+            if scope == "discardFavoritesOnClose" {
+                return Ok(());
+            }
         }
         "reloadTools" => settings(json!({"type": "reloadTools"}))?,
         "checkLegacy" => settings(json!({"type": "checkUpdates"}))?,
@@ -300,30 +298,49 @@ pub(crate) fn tool(app: &AppHandle, kind: ToolKind, command: Option<&str>) -> Re
         ToolKind::Terminal => ("terminal", "addCustomTerminal", "editCustomTerminal"),
         ToolKind::Ai => ("aiTool", "addCustomAiTool", "editCustomAiTool"),
     };
-    let mut fields = [
-        ("name", "name"),
-        ("binary", "binary"),
-        ("command", "openCommandTemplate"),
-        ("flags", "toolFlags"),
-    ]
-    .into_iter()
-    .map(|(key, label)| field(key, t(label), s(entry, key)))
-    .collect::<Vec<_>>();
-    fields.push(text(t("toolFlagsHint")));
-    fields.push(field("iconSource", t("appIconSource"), ""));
-    fields.push(button(
-        t("chooseAppIcon"),
-        action("chooseIcon", Value::Null),
-    ));
-    fields.push(button(
-        t("save"),
-        action("saveTool", json!({"kind": name, "command": command})),
-    ));
-    dialog(
+    let label = |key| settings::view::text(locale, key);
+    let input = |key, title, example| {
+        json!({
+            "kind": "labeledField", "key": key, "label": t(title),
+            "value": s(entry, key), "example": example
+        })
+    };
+    let example = |value| format!("{} · {value}", label("toolExample"));
+    let binary = match kind {
+        ToolKind::Editor => "code",
+        ToolKind::Terminal if cfg!(windows) => "wt",
+        ToolKind::Terminal => "warp",
+        ToolKind::Ai => "claude",
+    };
+    let mut icon = input("iconSource", "appIconSource", String::new());
+    icon["detail"] = json!(t("keepCustomToolIcon"));
+    let fields = vec![
+        input("name", "name", String::new()),
+        section(
+            label("toolLaunch"),
+            vec![
+                input("binary", "binary", example(binary)),
+                input("command", "openCommandTemplate", example(binary)),
+            ],
+        ),
+        json!({"kind": "disclosure", "label": label("toolOptionalSettings"),
+            "children": [
+                json!({"kind": "labeledField", "key": "flags", "label": t("toolFlags"),
+                "value": s(entry, "flags"), "detail": t("toolFlagsHint")}),
+                icon,
+                button(t("chooseAppIcon"), action("chooseIcon", Value::Null)),
+            ]
+        }),
+    ];
+    settings_editor(
         app,
         "tool",
         t(if command.is_some() { edit } else { add }),
         fields,
+        Some(button(
+            t("save"),
+            action("saveTool", json!({"kind": name, "command": command})),
+        )),
         None,
     )
 }
@@ -340,15 +357,17 @@ fn tool_kind(name: &str) -> Result<ToolKind> {
 fn edit_tag(app: &AppHandle, tag: &str) -> Result {
     let t = |key| settings::view::text(locale(app), key);
     let (name, color) = popover::view::tag_parts(tag);
-    dialog(
+    let initial = color.unwrap_or("#007AFF");
+    settings_editor(
         app,
         "edit-tag",
         t("editTag"),
         vec![
-            field("name", t("tagName"), name),
-            json!({"kind": "color", "key": "color", "label": t("tagColor"), "value": color.unwrap_or("#007AFF")}),
-            button(t("save"), action("saveTag", json!(tag))),
+            json!({"kind": "labeledField", "key": "name", "label": t("tagName"), "value": name}),
+            json!({"kind": "swatches", "key": "color", "label": t("tagColor"), "value": initial, "displayColor": native_color(initial),
+                "presets": popover::view::PRESET_COLORS, "groupLabel": t("tagColorOptions")}),
         ],
+        Some(button(t("save"), action("saveTag", json!(tag)))),
         None,
     )
 }
@@ -359,52 +378,133 @@ pub(super) struct FavoritesDraft {
     removed: Vec<String>,
 }
 
-fn favorites_sheet(app: &AppHandle) -> Result {
-    let t = |key| settings::view::text(locale(app), key);
-    let config = app.state::<Store>().read()?;
-    let state = app.state::<State>();
-    let draft = state.favorites.lock().map_err(|e| e.to_string())?;
-    let mut nodes = draft
-        .order
-        .iter()
-        .enumerate()
-        .filter_map(|(index, id)| {
-            let project = popover::data::select_project(&config, id).ok()?;
-            let mut controls = Vec::new();
-            for (show, offset, key) in [
-                (index != 0, -1, "moveUp"),
-                (index + 1 < draft.order.len(), 1, "moveDown"),
-            ] {
-                if show {
-                    controls.push(button(
-                        t(key),
-                        action("favoriteMove", json!({"id": id, "offset": offset})),
-                    ));
-                }
-            }
-            controls.push(button(
-                t("removeFavorite"),
-                action("favoriteRemove", json!({"id": id})),
-            ));
-            Some(section(
-                s(project, "name"),
-                vec![text(s(project, "path")), row(controls)],
-            ))
-        })
-        .collect::<Vec<_>>();
-    if nodes.is_empty() {
-        nodes.push(text(t("favoritesEmptyDraft")));
+impl FavoritesDraft {
+    pub(super) fn visible<'a>(&self, live: &[&'a Value]) -> Vec<&'a Value> {
+        let by_id: HashMap<&str, &Value> = live.iter().map(|&p| (s(p, "id"), p)).collect();
+        self.order
+            .iter()
+            .filter_map(|id| by_id.get(id.as_str()).copied())
+            .chain(live.iter().copied().filter(|p| {
+                let id = s(p, "id");
+                !self.order.iter().any(|item| item == id)
+                    && !self.removed.iter().any(|item| item == id)
+            }))
+            .collect()
     }
-    nodes.push(button(t("save"), action("saveFavorites", Value::Null)));
-    dialog(app, "favorites", t("favorites"), nodes, None)
+
+    pub(super) fn changed(&self) -> bool {
+        !self.order.is_empty() || !self.removed.is_empty()
+    }
+
+    fn change(&mut self, live: &[&Value], scope: &str, payload: &Value) -> Result {
+        let mut order: Vec<String> = self
+            .visible(live)
+            .iter()
+            .map(|p| s(p, "id").into())
+            .collect();
+        let id = s(payload, "id");
+        if scope == "favoriteReorder" {
+            let requested: Vec<String> = decode(payload.clone())?;
+            let mut remaining = order;
+            order = requested
+                .into_iter()
+                .filter(|id| {
+                    remaining
+                        .iter()
+                        .position(|item| item == id)
+                        .map(|index| remaining.remove(index))
+                        .is_some()
+                })
+                .collect();
+            order.extend(remaining);
+        } else if let Some(index) = order.iter().position(|item| item == id) {
+            if scope == "favoriteRemove" {
+                self.removed.push(order.remove(index));
+            } else if let Some(target) = index
+                .checked_add_signed(payload["offset"].as_i64().unwrap_or(0) as isize)
+                .filter(|&index| index < order.len())
+            {
+                order.swap(index, target);
+            }
+        }
+        if self.removed.is_empty()
+            && order
+                .iter()
+                .map(String::as_str)
+                .eq(live.iter().map(|p| s(p, "id")))
+        {
+            order.clear();
+        }
+        self.order = order;
+        Ok(())
+    }
 }
 
-#[derive(Default)]
 pub(super) struct BackupDraft {
     preview: Option<backup::Preview>,
     mappings: HashMap<String, Option<String>>,
     preferences: bool,
     custom_tools: bool,
+}
+
+impl Default for BackupDraft {
+    fn default() -> Self {
+        Self {
+            preview: None,
+            mappings: HashMap::new(),
+            preferences: true,
+            custom_tools: false,
+        }
+    }
+}
+
+impl BackupDraft {
+    fn unresolved(&self, preview: &backup::Preview) -> usize {
+        preview
+            .projects
+            .iter()
+            .filter(|p| {
+                !p.available && !p.duplicate && !p.remote && !self.mappings.contains_key(&p.id)
+            })
+            .count()
+    }
+}
+
+pub(super) fn native_color(value: &str) -> Option<String> {
+    if let Some(hex) = value.strip_prefix('#') {
+        if !hex.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return None;
+        }
+        return match hex.len() {
+            3 | 4 => Some(format!(
+                "#{}",
+                hex.chars().take(3).flat_map(|c| [c, c]).collect::<String>()
+            )),
+            6 | 8 => Some(format!("#{}", &hex[..6])),
+            _ => None,
+        };
+    }
+    let rgb = value
+        .strip_prefix("rgb(")
+        .or_else(|| value.strip_prefix("rgba("))?
+        .strip_suffix(')')?;
+    let mut components = rgb
+        .split(|c: char| c == ',' || c.is_ascii_whitespace())
+        .filter(|c| !c.is_empty());
+    let mut channel = || {
+        let component = components.next()?;
+        let value = match component.strip_suffix('%') {
+            Some(value) => value.parse::<f64>().ok()? * 255.0 / 100.0,
+            None => component.parse::<f64>().ok()?,
+        };
+        Some(value.clamp(0.0, 255.0).round() as u8)
+    };
+    Some(format!(
+        "#{:02X}{:02X}{:02X}",
+        channel()?,
+        channel()?,
+        channel()?
+    ))
 }
 
 pub(crate) fn backup_sheet(app: &AppHandle) -> Result {
@@ -415,8 +515,14 @@ pub(crate) fn backup_sheet(app: &AppHandle) -> Result {
         text(t("backupRestoreHint")),
         button(t("chooseBackup"), action("backupPreview", Value::Null)),
     ];
-    if let Some(preview) = &draft.preview {
+    let primary = if let Some(preview) = &draft.preview {
         nodes.push(text(&preview.filename));
+        let unresolved = draft.unresolved(preview);
+        nodes.push(text(
+            crate::local_views::text(locale(app), "backupPreviewCount")
+                .replace("{total}", &preview.projects.len().to_string())
+                .replace("{missing}", &unresolved.to_string()),
+        ));
         for project in &preview.projects {
             let path = draft
                 .mappings
@@ -445,31 +551,86 @@ pub(crate) fn backup_sheet(app: &AppHandle) -> Result {
             }
             nodes.push(section(&project.name, project_nodes));
         }
-        nodes.push(toggle(
-            "preferences",
-            t("restorePreferences"),
-            draft.preferences,
-        ));
-        nodes.push(toggle(
+        let mut preferences = toggle("preferences", t("restorePreferences"), draft.preferences);
+        preferences["action"] = action("backupPreferences", Value::Null);
+        nodes.push(preferences);
+        let mut custom_tools = toggle(
             "customTools",
             t("restoreCustomTools"),
-            draft.custom_tools,
-        ));
+            draft.preferences && draft.custom_tools,
+        );
+        custom_tools["disabled"] = json!(!draft.preferences);
+        nodes.push(custom_tools);
         nodes.push(text(t("backupTrustHint")));
-        nodes.push(button(
-            t("restoreLibrary"),
-            action("backupRestore", Value::Null),
-        ));
-    }
-    dialog(
+        let mut restore = button(t("restoreLibrary"), action("backupRestore", Value::Null));
+        restore["disabled"] = json!(unresolved > 0);
+        Some(restore)
+    } else {
+        None
+    };
+    settings_editor(
         app,
         "backup",
         t("restoreLibrary"),
         nodes,
+        primary,
         Some(action("backupCancel", Value::Null)),
     )
 }
 
 fn s<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn favorites_draft_keeps_new_entries_and_ignores_stale_drag_ids() {
+        let a = json!({"id": "a"});
+        let b = json!({"id": "b"});
+        let c = json!({"id": "c"});
+        let d = json!({"id": "d"});
+        let mut draft = FavoritesDraft::default();
+        draft
+            .change(&[&a, &b, &c], "favoriteRemove", &json!({"id": "b"}))
+            .unwrap();
+        draft
+            .change(
+                &[&a, &b, &c, &d],
+                "favoriteReorder",
+                &json!(["c", "a", "b", "missing", "a"]),
+            )
+            .unwrap();
+        assert_eq!(draft.visible(&[&a, &b, &c, &d]), vec![&c, &a, &d]);
+        assert_eq!(draft.removed, ["b"]);
+        assert_eq!(draft.visible(&[&b, &c, &d]), vec![&c, &d]);
+        assert!(draft.changed());
+    }
+
+    #[test]
+    fn returning_to_original_favorite_order_clears_the_draft() {
+        let a = json!({"id": "a"});
+        let b = json!({"id": "b"});
+        let mut draft = FavoritesDraft::default();
+        draft
+            .change(&[&a, &b], "favoriteReorder", &json!(["b", "a"]))
+            .unwrap();
+        assert!(draft.changed());
+        draft
+            .change(&[&a, &b], "favoriteReorder", &json!(["a", "b"]))
+            .unwrap();
+        assert!(!draft.changed());
+    }
+
+    #[test]
+    fn existing_tag_colors_can_be_displayed_natively() {
+        assert_eq!(native_color("#f0ba").as_deref(), Some("#ff00bb"));
+        assert_eq!(native_color("#11335566").as_deref(), Some("#113355"));
+        assert_eq!(
+            native_color("rgba(255, 50%, 0, .5)").as_deref(),
+            Some("#FF8000")
+        );
+    }
 }

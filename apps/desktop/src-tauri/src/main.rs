@@ -62,6 +62,7 @@ fn main() -> tauri::Result<()> {
         settings::settings_view,
         settings::settings_action,
         tool_forms::choose_tool_icon,
+        tool_forms::cancel_custom_tool,
         tool_forms::save_custom_tool,
         project_removal::confirm_project_removal,
         project_removal::cancel_project_removal,

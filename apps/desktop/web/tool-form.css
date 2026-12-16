@@ -56,6 +56,18 @@ input::placeholder {
   opacity: 0.75;
 }
 
+.field-help {
+  margin-top: -4px;
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.icon-source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
 button {
   min-height: 32px;
   border: 1px solid var(--field-border);
@@ -84,7 +96,7 @@ button {
 
 .tool-form-actions {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
 }
