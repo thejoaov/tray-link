@@ -5,10 +5,12 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use maud::{Markup, html};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+#[cfg(target_os = "linux")]
+use tauri::WebviewWindow;
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tray_core::storage::Store;
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
 use tray_core::tools::custom_tool;
 
 use crate::local_views::{self, PREFERENCES, text};
@@ -25,6 +27,7 @@ pub enum ToolKind {
 }
 
 impl ToolKind {
+    #[cfg(any(target_os = "linux", test))]
     pub fn from_window(label: &str) -> Option<Self> {
         let label = match label.split_once("-edit-") {
             Some((kind, suffix))
@@ -74,12 +77,7 @@ impl ToolKind {
         }
     }
 
-    #[cfg(target_os = "macos")]
-    pub(crate) fn examples(self) -> [&'static str; 4] {
-        self.fields().examples
-    }
-
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     pub(crate) fn custom_key(self) -> &'static str {
         self.fields().key
     }
@@ -127,38 +125,34 @@ fn window_label(kind: ToolKind, command: Option<&str>) -> String {
 }
 
 pub fn open(app: &AppHandle, kind: ToolKind, command: Option<&str>) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     {
-        let command = command.map(str::to_owned);
-        let handle = app.clone();
-        app.run_on_main_thread(move || {
-            crate::native::sheets::tool_editor(&handle, kind, command)
-        })
-        .map_err(|error| error.to_string())
+        crate::system_ui::forms::tool(app, kind, command)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
     {
-    let label = window_label(kind, command);
-    let config = app.state::<Store>().read()?;
-    let prefs = config.get(PREFERENCES);
-    let locale = local_views::locale(prefs);
-    let existing = command
-        .map(|command| {
-            prefs
-                .and_then(|prefs| custom_tool(&prefs[kind.fields().key], command))
-                .ok_or_else(|| text(locale, "customToolUnavailable").to_owned())
-        })
-        .transpose()?;
-    let title = tool_form_title(kind, locale, existing);
-    local_views::open(
-        app,
-        &label,
-        &title,
-        (480.0, 516.0),
-        render(kind, locale, existing),
-    )?
-    .set_focus()
-    .map_err(|error| error.to_string())
+        let label = window_label(kind, command);
+        let config = app.state::<Store>().read()?;
+        let prefs = config.get(PREFERENCES);
+        let locale = local_views::locale(prefs);
+        let existing = command
+            .map(|command| {
+                prefs
+                    .and_then(|prefs| custom_tool(&prefs[kind.fields().key], command))
+                    .ok_or_else(|| text(locale, "customToolUnavailable").to_owned())
+            })
+            .transpose()?;
+        let title = tool_form_title(kind, locale, existing);
+        local_views::open(
+            app,
+            &label,
+            &title,
+            (480.0, 516.0),
+            None,
+            render(kind, locale, existing),
+        )?
+        .set_focus()
+        .map_err(|error| error.to_string())
     }
 }
 
@@ -238,7 +232,7 @@ pub struct ToolDraft {
 }
 
 impl ToolDraft {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     pub(crate) fn new(
         name: String,
         binary: String,
@@ -354,7 +348,7 @@ fn save(store: &Store, kind: ToolKind, draft: ToolDraft, id: &str) -> Result<(),
         .map_err(SaveError::Storage)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub(crate) fn native_pick_icon(app: &AppHandle) -> Option<String> {
     app.dialog()
         .file()
@@ -363,12 +357,8 @@ pub(crate) fn native_pick_icon(app: &AppHandle) -> Option<String> {
         .map(|path| path.to_string())
 }
 
-#[cfg(target_os = "macos")]
-pub(crate) fn native_save(
-    app: &AppHandle,
-    kind: ToolKind,
-    draft: ToolDraft,
-) -> Result<(), String> {
+#[cfg(any(target_os = "macos", windows))]
+pub(crate) fn native_save(app: &AppHandle, kind: ToolKind, draft: ToolDraft) -> Result<(), String> {
     let store = app.state::<Store>();
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -391,6 +381,7 @@ pub(crate) fn native_save(
         .map_err(|error| error.to_string())
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn choose_tool_icon(webview: WebviewWindow) -> Result<Option<String>, String> {
     ToolKind::from_window(webview.label()).ok_or("Not a custom tool window")?;
@@ -403,6 +394,7 @@ pub async fn choose_tool_icon(webview: WebviewWindow) -> Result<Option<String>, 
         .map(|path| path.to_string()))
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn save_custom_tool(webview: WebviewWindow, draft: ToolDraft) -> Result<(), String> {
     let kind = ToolKind::from_window(webview.label()).ok_or("Not a custom tool window")?;

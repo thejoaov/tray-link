@@ -5,8 +5,9 @@ use std::collections::BTreeSet;
 const SETTINGS_JSON: &str = include_str!("../../translations/desktop-settings.json");
 const POPOVER_JSON: &str = include_str!("../../translations/desktop-popover.json");
 const DIALOGS_JSON: &str = include_str!("../../translations/desktop-dialogs.json");
-const SETTINGS_SOURCE: &str = include_str!("settings.rs");
-const SHEETS_SOURCE: &str = include_str!("sheets.rs");
+const SETTINGS_SOURCE: &str = include_str!("preferences.rs");
+const SHEETS_SOURCE: &str = include_str!("forms.rs");
+const PROJECT_ACTIONS_SOURCE: &str = include_str!("project_actions.rs");
 
 fn translations() -> serde_json::Value {
     let settings: serde_json::Value = serde_json::from_str(SETTINGS_JSON).unwrap();
@@ -17,33 +18,24 @@ fn translations() -> serde_json::Value {
         .unwrap()
         .iter()
         .map(|(language, _)| {
-            let mut merged = dialogs[language]
-                .as_object()
-                .cloned()
-                .unwrap_or_default();
-            merged.extend(
-                popover[language]
-                    .as_object()
-                    .cloned()
-                    .unwrap_or_default(),
-            );
+            let mut merged = dialogs[language].as_object().cloned().unwrap_or_default();
+            merged.extend(popover[language].as_object().cloned().unwrap_or_default());
             merged.extend(settings[language].as_object().cloned().unwrap_or_default());
             (language.clone(), serde_json::Value::Object(merged))
         })
         .collect()
 }
 
-/// Every literal passed to the native text helper in the two screen modules.
+/// Every literal passed to the native text helper in the screen modules.
 fn used_keys() -> BTreeSet<String> {
     let mut keys = BTreeSet::new();
-    for source in [SETTINGS_SOURCE, SHEETS_SOURCE] {
-        for pattern in [".t(\"", "t(app, \"", "t(&app, \""] {
-            let mut rest = source;
-            while let Some(start) = rest.find(pattern) {
-                rest = &rest[start + pattern.len()..];
-                if let Some(end) = rest.find('"') {
-                    keys.insert(rest[..end].to_string());
-                }
+    for source in [SETTINGS_SOURCE, SHEETS_SOURCE, PROJECT_ACTIONS_SOURCE] {
+        for (start, _) in source.match_indices("t(\"") {
+            if source[..start].ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_') {
+                continue;
+            }
+            if let Some((key, _)) = source[start + 3..].split_once('"') {
+                keys.insert(key.to_string());
             }
         }
     }
@@ -108,18 +100,25 @@ fn every_native_string_exists_in_every_language() {
 }
 
 #[test]
-fn the_native_visual_code_uses_system_colors_only() {
-    let sources = [SETTINGS_SOURCE, SHEETS_SOURCE, include_str!("ui.rs")];
-    for source in sources {
-        for line in source.lines() {
-            let hex = line
-                .split('#')
-                .skip(1)
-                .any(|tail| tail.chars().take(6).all(|c| c.is_ascii_hexdigit()));
+fn native_renderers_use_platform_controls() {
+    let swift = include_str!("../../../native/macos/SurfaceView.swift");
+    let winui = include_str!("../../../native/windows/Controls.cs");
+    for (renderer, controls) in [
+        (swift, ["Form {", "Toggle(", "Menu {", "ColorPicker("]),
+        (
+            winui,
+            [
+                "new TitleBar",
+                "new ToggleSwitch",
+                "new MenuFlyout",
+                "new ColorPicker",
+            ],
+        ),
+    ] {
+        for control in controls {
             assert!(
-                !hex,
-                "fixed color literal in native code: {}",
-                line.trim()
+                renderer.contains(control),
+                "missing native control: {control}"
             );
         }
     }

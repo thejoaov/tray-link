@@ -78,6 +78,25 @@ p {
 #popover[data-platform="linux"] {
   background: var(--tlink-window-background);
 }
+
+:root[data-tray-popover-material^="linux-"] body {
+  background: transparent;
+}
+
+:root[data-tray-popover-material="linux-blur"] #popover {
+  background: color-mix(in srgb, var(--tlink-window-background) 72%, transparent);
+}
+
+:root[data-tray-popover-material="linux-tint"] #popover {
+  background: color-mix(in srgb, var(--tlink-window-background) 94%, transparent);
+}
+
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  :root[data-tray-popover-material^="linux-"] #popover {
+    background: var(--tlink-window-background);
+  }
+}
+
 #toolbar,
 .section-heading {
   height: var(--header-height);

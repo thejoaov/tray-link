@@ -89,6 +89,7 @@ pub fn open(
     label: &str,
     title: &str,
     (width, height): (f64, f64),
+    minimum_size: Option<(f64, f64)>,
     document: Markup,
 ) -> Result<WebviewWindow, String> {
     if let Some(window) = app.get_webview_window(label) {
@@ -97,7 +98,7 @@ pub fn open(
     let query = format!("view={label}");
     let url = WebviewUrl::App(format!("index.html?{query}").into());
     register(app, label, document)?;
-    let window = WebviewWindowBuilder::new(app, label, url)
+    let builder = WebviewWindowBuilder::new(app, label, url)
         .on_navigation(move |url| {
             crate::is_local_renderer(url)
                 && matches!(url.path(), "/" | "/index.html")
@@ -105,13 +106,15 @@ pub fn open(
         })
         .on_web_resource_request(responder(app))
         .title(title)
-        .inner_size(width, height)
-        .resizable(false)
-        .build()
-        .map_err(|error| {
-            remove_document(app, label);
-            error.to_string()
-        })?;
+        .inner_size(width, height);
+    let builder = match minimum_size {
+        Some((width, height)) => builder.min_inner_size(width, height),
+        None => builder.resizable(false),
+    };
+    let window = builder.build().map_err(|error| {
+        remove_document(app, label);
+        error.to_string()
+    })?;
     let app = app.clone();
     let label = label.to_owned();
     window.on_window_event(move |event| {

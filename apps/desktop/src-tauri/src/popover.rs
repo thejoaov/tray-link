@@ -103,7 +103,21 @@ pub async fn popover_action(
     action: Action,
 ) -> Result<bool, String> {
     require_popover(&webview)?;
-    let app = webview.app_handle();
+    perform(webview.app_handle(), &store, action)
+}
+
+#[cfg(any(target_os = "macos", windows))]
+#[tauri::command]
+pub async fn open_project_actions(webview: WebviewWindow, id: String) -> Result<(), String> {
+    require_popover(&webview)?;
+    crate::system_ui::project_actions(webview.app_handle(), &id)
+}
+
+pub(crate) fn perform(
+    app: &tauri::AppHandle,
+    store: &Store,
+    action: Action,
+) -> Result<bool, String> {
     match action {
         Action::Show => {
             if !std::env::args_os().any(|arg| arg == "--autostart") {
@@ -119,11 +133,11 @@ pub async fn popover_action(
                 .into_iter()
                 .filter_map(|path| path.into_path().ok())
                 .collect();
-            data::add_folders(&store, paths)
+            data::add_folders(store, paths)
         }
         Action::AddRemote => crate::remote_projects::open(app),
         Action::Group => {
-            data::cycle_group(&store)?;
+            data::cycle_group(store)?;
             if let Err(error) = app.emit("preferencesChanged", ()) {
                 eprintln!("{error}");
             }
@@ -134,7 +148,7 @@ pub async fn popover_action(
             app.exit(0);
             Ok(())
         }
-        Action::Favorite { id, favorite } => data::set_favorite(&store, &id, favorite),
+        Action::Favorite { id, favorite } => data::set_favorite(store, &id, favorite),
         Action::Remove { id } => project_removal::request(app, &id),
         Action::Folder { id } => {
             let config = store.read()?;
@@ -142,17 +156,17 @@ pub async fn popover_action(
             let path = project_path(project)?;
             open::that_detached(path).map_err(|error| error.to_string())
         }
-        Action::Recent { id } => return launch(&webview, &store, &id, None),
+        Action::Recent { id } => return launch(app, store, &id, None),
         Action::Launch { id, kind, command } => {
-            return launch(&webview, &store, &id, Some((kind, command)));
+            return launch(app, store, &id, Some((kind, command)));
         }
-        Action::Collapse { section, collapsed } => data::set_collapsed(&store, &section, collapsed),
+        Action::Collapse { section, collapsed } => data::set_collapsed(store, &section, collapsed),
         Action::Move {
             id,
             relative_to,
             before,
-        } => data::reorder(&store, &id, &relative_to, before),
-        Action::Tag { id, tag } => data::edit_project(&store, &id, |project| {
+        } => data::reorder(store, &id, &relative_to, before),
+        Action::Tag { id, tag } => data::edit_project(store, &id, |project| {
             if tag.trim().is_empty() {
                 if let Some(project) = project.as_object_mut() {
                     project.remove("tag");
@@ -171,7 +185,7 @@ pub async fn popover_action(
             {
                 return Err(view::text(locale(Some(prefs)), kind.error()).into());
             }
-            data::edit_project(&store, &id, |project| {
+            data::edit_project(store, &id, |project| {
                 project[kind.preference()] = json!(command);
                 Ok(())
             })
@@ -259,7 +273,7 @@ fn project_path(project: &Value) -> Result<&Path, String> {
 }
 
 fn launch(
-    webview: &WebviewWindow,
+    app: &tauri::AppHandle,
     store: &Store,
     id: &str,
     choice: Option<(Kind, Option<String>)>,
@@ -338,9 +352,7 @@ fn launch(
             return data::record_launch(store, id, path, kind.value(), command).map(|()| true);
         }
     }
-    webview
-        .app_handle()
-        .dialog()
+    app.dialog()
         .message(view::text(language, "invalidValues"))
         .title(view::text(language, kind.error()))
         .buttons(MessageDialogButtons::Ok)

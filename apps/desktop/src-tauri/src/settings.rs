@@ -9,7 +9,9 @@ pub(crate) use view::text;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, WebviewWindow};
+#[cfg(target_os = "linux")]
+use tauri::{Manager, State};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tray_core::storage::Store;
@@ -19,24 +21,26 @@ use crate::{
     popover::tools::{Kind, Tools},
 };
 
+#[cfg(target_os = "linux")]
 const LABEL: &str = "settings";
 
 pub fn open(app: &AppHandle, width: f64, height: f64) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     {
         let _ = (width, height);
-        crate::native::settings::open(app)
+        crate::system_ui::open_settings(app)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
     {
         let config = app.state::<Store>().read()?;
         let language = local_views::locale(config.get(local_views::PREFERENCES));
         let title = view::text(language, "settings");
-        local_views::open(
+        let window = local_views::open(
             app,
             LABEL,
             title,
-            (width, height),
+            (width.max(760.0), height.max(570.0)),
+            Some((420.0, 320.0)),
             local_views::document(
                 language,
                 title,
@@ -44,9 +48,8 @@ pub fn open(app: &AppHandle, width: f64, height: f64) -> Result<(), String> {
                 "./settings.js",
                 view::shell(),
             ),
-        )?
-        .set_focus()
-        .map_err(|error| error.to_string())
+        )?;
+        window.set_focus().map_err(|error| error.to_string())
     }
 }
 
@@ -108,6 +111,7 @@ pub enum Action {
     },
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn settings_view(
     window: WebviewWindow,
@@ -126,11 +130,12 @@ pub async fn settings_view(
         &updates::snapshot(app),
     )?;
     window
-        .set_title(view::text(rendered.language, "settings"))
+        .set_title(rendered.title)
         .map_err(|error| error.to_string())?;
     Ok(rendered)
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn settings_action(
     window: WebviewWindow,
@@ -139,6 +144,15 @@ pub async fn settings_action(
 ) -> Result<(), String> {
     require_settings(&window)?;
     let app = window.app_handle();
+    perform(app, &store, action, Some(&window))
+}
+
+pub(crate) fn perform(
+    app: &AppHandle,
+    store: &Store,
+    action: Action,
+    window: Option<&WebviewWindow>,
+) -> Result<(), String> {
     match action {
         Action::Locale { locale } => {
             if !matches!(locale.as_str(), "en" | "pt" | "es") {
@@ -269,13 +283,17 @@ pub async fn settings_action(
             return changed_projects(app);
         }
         Action::RemoveTag { tag } => {
+            let Some(window) = window else {
+                data::change_tag(store, &tag, None)?;
+                return changed_projects(app);
+            };
             let config = store.read()?;
             let language = local_views::locale(config.get(local_views::PREFERENCES));
             if app
                 .dialog()
                 .message(view::text(language, "deleteTagConfirmation"))
                 .title(view::text(language, "deleteTag"))
-                .parent(&window)
+                .parent(window)
                 .buttons(MessageDialogButtons::OkCancelCustom(
                     view::text(language, "remove").into(),
                     view::text(language, "cancel").into(),
@@ -303,6 +321,7 @@ fn changed_projects(app: &AppHandle) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
+#[cfg(target_os = "linux")]
 fn require_settings(window: &WebviewWindow) -> Result<(), String> {
     if window.label() != LABEL {
         return Err("This command is available from Settings".into());

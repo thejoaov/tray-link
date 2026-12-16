@@ -1,14 +1,17 @@
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
 use maud::html;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+#[cfg(target_os = "linux")]
+use tauri::WebviewWindow;
+use tauri::{AppHandle, Emitter, Manager};
 use tray_core::storage::Store;
 use tray_launcher::remote::Destination;
 
 use crate::local_views::{self, PREFERENCES, text};
 use crate::popover::data;
 
+#[cfg(target_os = "linux")]
 const WINDOW: &str = "remote-project";
 
 pub fn destination(project: &Value) -> Result<Destination<'_>, &'static str> {
@@ -21,56 +24,54 @@ pub fn destination(project: &Value) -> Result<Destination<'_>, &'static str> {
 }
 
 pub fn open(app: &AppHandle) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     {
-        let handle = app.clone();
-        app.run_on_main_thread(move || crate::native::sheets::remote_project(&handle))
-            .map_err(|error| error.to_string())
+        crate::system_ui::forms::remote(app)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
     {
-    let store = app.state::<Store>();
-    let config = store.read()?;
-    let language = local_views::locale(config.get(PREFERENCES));
-    let t = |key| text(language, key);
-    let title = t("addRemoteProject");
-    let content = html! {
-        main class="library-dialog" {
-            form id="remote-project" {
-                label { (t("remoteProjectName"))
-                    input name="name" autocomplete="off" maxlength="120" required autofocus;
-                }
-                label { (t("remoteConnection"))
-                    select name="transport" {
-                        option value="ssh" { "SSH" }
-                        option value="wsl" disabled[!cfg!(windows)] { "WSL" }
+        let store = app.state::<Store>();
+        let config = store.read()?;
+        let language = local_views::locale(config.get(PREFERENCES));
+        let t = |key| text(language, key);
+        let title = t("addRemoteProject");
+        let content = html! {
+            main class="library-dialog" {
+                form id="remote-project" {
+                    label { (t("remoteProjectName"))
+                        input name="name" autocomplete="off" maxlength="120" required autofocus;
+                    }
+                    label { (t("remoteConnection"))
+                        select name="transport" {
+                            option value="ssh" { "SSH" }
+                            option value="wsl" disabled[!cfg!(windows)] { "WSL" }
+                        }
+                    }
+                    label { span data-ssh=(t("sshTarget")) data-wsl=(t("wslTarget")) { (t("sshTarget")) }
+                        input name="target" autocomplete="off" spellcheck="false" maxlength="255" placeholder="dev-server" required;
+                    }
+                    p class="hint" data-ssh=(t("sshHint")) data-wsl=(t("wslHint")) { (t("sshHint")) }
+                    label { (t("remoteFolder"))
+                        input name="path" autocomplete="off" spellcheck="false" maxlength="4096" placeholder="/home/dev/project" required;
+                    }
+                    p class="dialog-status" role="alert" hidden {}
+                    div class="dialog-actions" {
+                        button type="button" id="cancel" { (t("cancel")) }
+                        button type="submit" class="primary" { (t("save")) }
                     }
                 }
-                label { span data-ssh=(t("sshTarget")) data-wsl=(t("wslTarget")) { (t("sshTarget")) }
-                    input name="target" autocomplete="off" spellcheck="false" maxlength="255" placeholder="dev-server" required;
-                }
-                p class="hint" data-ssh=(t("sshHint")) data-wsl=(t("wslHint")) { (t("sshHint")) }
-                label { (t("remoteFolder"))
-                    input name="path" autocomplete="off" spellcheck="false" maxlength="4096" placeholder="/home/dev/project" required;
-                }
-                p class="dialog-status" role="alert" hidden {}
-                div class="dialog-actions" {
-                    button type="button" id="cancel" { (t("cancel")) }
-                    button type="submit" class="primary" { (t("save")) }
-                }
             }
-        }
-    };
-    let document = local_views::document(
-        language,
-        title,
-        "./library-dialog.css",
-        "./remote-project.js",
-        content,
-    );
-    local_views::open(app, WINDOW, title, (420., 450.), document)?
-        .set_focus()
-        .map_err(|error| error.to_string())
+        };
+        let document = local_views::document(
+            language,
+            title,
+            "./library-dialog.css",
+            "./remote-project.js",
+            content,
+        );
+        local_views::open(app, WINDOW, title, (420., 450.), None, document)?
+            .set_focus()
+            .map_err(|error| error.to_string())
     }
 }
 
@@ -82,24 +83,7 @@ pub struct Draft {
     pub(crate) path: String,
 }
 
-impl Draft {
-    #[cfg(target_os = "macos")]
-    pub(crate) fn new(
-        name: String,
-        transport: String,
-        target: String,
-        path: String,
-    ) -> Self {
-        Self {
-            name,
-            transport,
-            target,
-            path,
-        }
-    }
-}
-
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub(crate) fn native_save(app: &AppHandle, draft: Draft) -> Result<(), String> {
     let store = app.state::<Store>();
     let config = store.read()?;
@@ -149,6 +133,7 @@ pub(crate) fn native_save(app: &AppHandle, draft: Draft) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn save_remote_project(window: WebviewWindow, draft: Draft) -> Result<(), String> {
     require_window(&window)?;
@@ -201,12 +186,14 @@ pub async fn save_remote_project(window: WebviewWindow, draft: Draft) -> Result<
     window.destroy().map_err(|error| error.to_string())
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub fn cancel_remote_project(window: WebviewWindow) -> Result<(), String> {
     require_window(&window)?;
     window.destroy().map_err(|error| error.to_string())
 }
 
+#[cfg(target_os = "linux")]
 fn require_window(window: &WebviewWindow) -> Result<(), String> {
     if window.label() != WINDOW {
         return Err("Only the remote project form can use this command".into());

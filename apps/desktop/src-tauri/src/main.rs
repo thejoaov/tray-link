@@ -9,17 +9,19 @@ mod backup;
 mod git_status;
 mod icons;
 mod links;
+#[cfg(target_os = "linux")]
+mod linux_popover;
 mod local_views;
 #[cfg(target_os = "macos")]
 mod macos_inputs;
 #[cfg(target_os = "macos")]
 mod macos_popover;
-#[cfg(target_os = "macos")]
-mod native;
 mod popover;
 mod project_removal;
 mod remote_projects;
 mod settings;
+#[cfg(any(target_os = "macos", windows))]
+mod system_ui;
 mod tool_forms;
 mod tray;
 #[cfg(windows)]
@@ -46,31 +48,44 @@ fn main() -> tauri::Result<()> {
     let builder = builder.manage(tray::TrayBounds::default());
     #[cfg(target_os = "macos")]
     let builder = builder.plugin(macos_inputs::plugin());
-    builder
+    let builder = builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(local_views::Documents::default())
         .manage(project_removal::PendingRemoval::default())
-        .manage(backup::PendingBackup::default())
-        .invoke_handler(tauri::generate_handler![
-            popover::popover_view,
-            popover::popover_action,
-            popover::resize_popover,
-            settings::settings_view,
-            settings::settings_action,
-            tool_forms::choose_tool_icon,
-            tool_forms::save_custom_tool,
-            project_removal::confirm_project_removal,
-            project_removal::cancel_project_removal,
-            git_status::project_git_status,
-            remote_projects::save_remote_project,
-            remote_projects::cancel_remote_project,
-            backup::export_library_backup,
-            backup::preview_library_backup,
-            backup::choose_library_folder,
-            backup::restore_library_backup,
-            backup::close_library_backup,
-        ])
+        .manage(backup::PendingBackup::default());
+    #[cfg(target_os = "linux")]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        popover::popover_view,
+        popover::popover_action,
+        popover::resize_popover,
+        settings::settings_view,
+        settings::settings_action,
+        tool_forms::choose_tool_icon,
+        tool_forms::save_custom_tool,
+        project_removal::confirm_project_removal,
+        project_removal::cancel_project_removal,
+        git_status::project_git_status,
+        remote_projects::save_remote_project,
+        remote_projects::cancel_remote_project,
+        backup::export_library_backup,
+        backup::preview_library_backup,
+        backup::choose_library_folder,
+        backup::restore_library_backup,
+        backup::close_library_backup,
+    ]);
+    #[cfg(any(target_os = "macos", windows))]
+    let builder =
+        builder
+            .manage(system_ui::State::default())
+            .invoke_handler(tauri::generate_handler![
+                popover::popover_view,
+                popover::popover_action,
+                popover::resize_popover,
+                git_status::project_git_status,
+                popover::open_project_actions,
+            ]);
+    builder
         .setup(|app| {
             app.manage(Store::open_preview(
                 || {
@@ -145,14 +160,16 @@ fn main() -> tauri::Result<()> {
                         windows_popover::apply_acrylic(&window);
                     }
                 });
+            #[cfg(target_os = "linux")]
+            let builder = builder.transparent(true).on_page_load(|window, payload| {
+                if payload.event() == tauri::webview::PageLoadEvent::Finished {
+                    linux_popover::sync_material(&window);
+                }
+            });
             let popover = builder.build()?;
 
             #[cfg(target_os = "linux")]
-            // Tiling window managers use this hint to keep the tray window floating.
-            gtk::prelude::GtkWindowExt::set_type_hint(
-                &popover.gtk_window()?,
-                gtk::gdk::WindowTypeHint::Utility,
-            );
+            linux_popover::install(&popover)?;
 
             #[cfg(not(target_os = "macos"))]
             {
@@ -169,6 +186,8 @@ fn main() -> tauri::Result<()> {
             tray::install(app.handle())?;
             #[cfg(target_os = "macos")]
             macos_popover::install(popover)?;
+            #[cfg(any(target_os = "macos", windows))]
+            system_ui::install(app.handle())?;
             #[cfg(debug_assertions)]
             if std::env::var("TRAY_LINK_PREVIEW_OPEN").as_deref() == Ok("settings") {
                 settings::open(app.handle(), 640.0, 700.0)?;

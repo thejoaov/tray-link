@@ -104,6 +104,10 @@ jobs:
       - name: Install Rust
         run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
       - name: Build the Windows installer
         shell: bash
         run: bash apps/desktop/package-desktop.sh artifacts x86_64-pc-windows-msvc

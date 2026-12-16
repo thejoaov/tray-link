@@ -6,9 +6,12 @@ use std::sync::Mutex;
 use maud::{Markup, html};
 use serde::Deserialize;
 use serde_json::Value;
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+use tauri::WebviewWindow;
+#[cfg(target_os = "linux")]
 use tauri::WindowEvent;
+use tauri::{AppHandle, Emitter, Manager};
+#[cfg(target_os = "linux")]
 use tauri_plugin_dialog::DialogExt;
 use tray_core::storage::Store;
 
@@ -20,8 +23,7 @@ const REMOVED: &str = "projectRemoved";
 #[derive(Default)]
 pub struct PendingRemoval(Mutex<Option<Project>>);
 
-#[derive(Deserialize)]
-#[derive(Clone)]
+#[derive(Deserialize, Clone)]
 struct Project {
     id: String,
     name: String,
@@ -78,21 +80,18 @@ pub fn request(app: &AppHandle, id: &str) -> Result<(), String> {
     );
     *pending = Some(project);
     drop(pending);
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     {
         let _ = (title, document);
-        let handle = app.clone();
-        if let Err(error) = app.run_on_main_thread(move || {
-            crate::native::sheets::confirm_removal(&handle)
-        }) {
+        let result = crate::system_ui::forms::removal(app);
+        if result.is_err() {
             clear_pending(app);
-            return Err(error.to_string());
         }
-        Ok(())
+        result
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
     {
-        let window = match local_views::open(app, WINDOW, title, (420., 260.), document) {
+        let window = match local_views::open(app, WINDOW, title, (420., 260.), None, document) {
             Ok(window) => window,
             Err(error) => {
                 clear_pending(app);
@@ -145,16 +144,19 @@ fn render(locale: &str, name: &str, local: bool, delete_files: bool) -> Markup {
     )
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub(crate) fn native_confirm(app: &AppHandle, delete_from_disk: bool) -> Result<(), String> {
     let store = app.state::<Store>();
     let state = app.state::<PendingRemoval>();
     let mut pending = state.0.lock().map_err(|error| error.to_string())?;
-    let project = pending.as_ref().ok_or("No project removal is pending")?.clone();
-    pending.take();
-    drop(pending);
+    let project = pending
+        .as_ref()
+        .ok_or("No project removal is pending")?
+        .clone();
     match remove(&store, &project, delete_from_disk) {
         Ok(()) => {
+            pending.take();
+            drop(pending);
             notify_removed(app, &project.id);
             Ok(())
         }
@@ -174,7 +176,7 @@ pub(crate) fn native_confirm(app: &AppHandle, delete_from_disk: bool) -> Result<
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub(crate) fn pending_summary(app: &AppHandle) -> Option<(String, bool, bool)> {
     let state = app.state::<PendingRemoval>();
     let pending = state.0.lock().ok()?;
@@ -185,18 +187,19 @@ pub(crate) fn pending_summary(app: &AppHandle) -> Option<(String, bool, bool)> {
         .ok()
         .and_then(|config| config.get(PREFERENCES).cloned())
         .unwrap_or(Value::Null);
-    let delete = project.remote.is_none()
-        && prefs["removeFromDiskByDefault"].as_bool().unwrap_or(false);
+    let delete =
+        project.remote.is_none() && prefs["removeFromDiskByDefault"].as_bool().unwrap_or(false);
     Some((project.name.clone(), project.remote.is_none(), delete))
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub(crate) fn native_cancel(app: &AppHandle) {
     if let Ok(mut pending) = app.state::<PendingRemoval>().0.lock() {
         pending.take();
     }
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn confirm_project_removal(
     webview: WebviewWindow,
@@ -237,6 +240,7 @@ pub async fn confirm_project_removal(
     webview.destroy().map_err(|error| error.to_string())
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn cancel_project_removal(webview: WebviewWindow) -> Result<(), String> {
     if webview.label() != WINDOW {

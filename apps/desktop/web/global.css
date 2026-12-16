@@ -118,11 +118,8 @@ input {
 
 @media (forced-colors: none) {
   :root[data-tray-popover-material="windows"] {
-    --popover-background: color-mix(
-      in srgb,
-      var(--tlink-window-background) 70%,
-      transparent
-    );
+    /* Let Desktop Window Manager supply the tint and blur. */
+    --popover-background: transparent;
   }
 }
 

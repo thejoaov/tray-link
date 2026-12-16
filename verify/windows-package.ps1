@@ -23,6 +23,11 @@ try {
     if (!(Test-Path -LiteralPath $desktop -PathType Leaf) -or !(Test-Path -LiteralPath $cli -PathType Leaf)) {
         throw 'The installer did not install both the desktop executable and tlink'
     }
+    foreach ($resource in 'TrayLink.Fluent.exe', 'Microsoft.UI.Xaml.Controls.pri', 'TrayLink.Fluent.pri') {
+        if (!(Test-Path -LiteralPath (Join-Path $installed "windows-ui/$resource") -PathType Leaf)) {
+            throw "The installer did not install the Fluent UI resource $resource"
+        }
+    }
 
     & $cli add $project --name 'Packaged CLI'
     if ($LASTEXITCODE -ne 0) { throw 'The installed CLI could not add the test project' }

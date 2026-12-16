@@ -251,6 +251,10 @@
         state.menu = null
         break
       case 'menu': {
+        if (document.querySelector('#popover').dataset.platform !== 'linux') {
+          void core.invoke('open_project_actions', { id }).catch(report)
+          return
+        }
         const row = button.closest('[data-row]').dataset.row
         state.menu = state.menu === row ? null : row
         state.defaults = false

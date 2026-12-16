@@ -59,6 +59,9 @@ case "$target" in
     ;;
   *)
     formats=nsis
+    dotnet publish native/windows/TrayLink.Fluent.csproj -c Release -r win-x64 -p:Platform=x64 \
+      -o src-tauri/binaries/windows-ui
+    config+=(--config '{"bundle":{"resources":{"binaries/windows-ui/":"windows-ui/"}}}')
     ;;
 esac
 

@@ -4,13 +4,15 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
 use maud::html;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use tauri::{AppHandle, Manager, State, WebviewWindow};
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
 use tauri::WindowEvent;
+use tauri::{AppHandle, Manager};
+#[cfg(target_os = "linux")]
+use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tray_core::project_list::Project;
 use tray_core::storage::Store;
@@ -19,6 +21,7 @@ use tray_core::tools::{BUILT_IN_CATALOG, ToolKind, catalog_entries};
 use crate::local_views::{self, PREFERENCES, text};
 use crate::popover::data;
 
+#[cfg(target_os = "linux")]
 const WINDOW: &str = "library-restore";
 const FORMAT: &str = "tray-link-library";
 const VERSION: u32 = 1;
@@ -431,14 +434,14 @@ fn extend_section(
     Ok(())
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub(crate) fn native_cancel(app: &AppHandle) {
     if let Ok(mut pending) = app.state::<PendingBackup>().0.lock() {
         pending.take();
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub(crate) fn native_export(app: &AppHandle) -> Result<Option<String>, String> {
     let store = app.state::<Store>();
     let profile = store.read()?;
@@ -472,7 +475,7 @@ pub(crate) fn native_export(app: &AppHandle) -> Result<Option<String>, String> {
     ))
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub(crate) fn native_preview(app: &AppHandle) -> Result<Option<Preview>, String> {
     let store = app.state::<Store>();
     let pending = app.state::<PendingBackup>();
@@ -541,7 +544,7 @@ pub(crate) fn native_preview(app: &AppHandle) -> Result<Option<Preview>, String>
     }))
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub(crate) fn native_choose_folder(app: &AppHandle) -> Result<Option<ChosenFolder>, String> {
     let store = app.state::<Store>();
     let language = local_views::locale(store.read()?.get(PREFERENCES));
@@ -566,7 +569,7 @@ pub(crate) fn native_choose_folder(app: &AppHandle) -> Result<Option<ChosenFolde
         .transpose()
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub(crate) fn native_restore(
     app: &AppHandle,
     token: String,
@@ -596,6 +599,7 @@ pub(crate) fn native_restore(
     Ok(result)
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn export_library_backup(
     window: WebviewWindow,
@@ -637,82 +641,81 @@ pub async fn export_library_backup(
 }
 
 pub fn open(app: &AppHandle, store: &Store) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     {
         let _ = store;
-        let handle = app.clone();
-        app.run_on_main_thread(move || crate::native::sheets::backup_restore(&handle))
-            .map_err(|error| error.to_string())
+        crate::system_ui::forms::backup_sheet(app)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
     {
-    if let Some(window) = app.get_webview_window(WINDOW) {
-        return window.set_focus().map_err(|error| error.to_string());
-    }
-    let config = store.read()?;
-    let language = local_views::locale(config.get(PREFERENCES));
-    let t = |key: &str| text(language, key);
-    let title = t("restoreLibrary");
-    let content = html! {
-        main class="library-dialog" id="backup-restore" data-summary=(t("backupSummary")) data-preview-count=(t("backupPreviewCount")) {
-            p class="hint" { (t("backupRestoreHint")) }
-            div class="dialog-actions source-actions" {
-                button type="button" id="choose-backup" { (t("chooseBackup")) }
-                small id="backup-file" class="hint" hidden {}
-                button type="button" id="close-restore" { (t("close")) }
-            }
-            form hidden {
-                p id="backup-counts" class="hint" role="status" {}
-                ul id="backup-projects" tabindex="0" aria-label=(t("backupProjects")) {}
-                label class="check" {
-                    input type="checkbox" id="restore-preferences" checked;
-                    (t("restorePreferences"))
+        if let Some(window) = app.get_webview_window(WINDOW) {
+            return window.set_focus().map_err(|error| error.to_string());
+        }
+        let config = store.read()?;
+        let language = local_views::locale(config.get(PREFERENCES));
+        let t = |key: &str| text(language, key);
+        let title = t("restoreLibrary");
+        let content = html! {
+            main class="library-dialog" id="backup-restore" data-summary=(t("backupSummary")) data-preview-count=(t("backupPreviewCount")) {
+                p class="hint" { (t("backupRestoreHint")) }
+                div class="dialog-actions source-actions" {
+                    button type="button" id="choose-backup" { (t("chooseBackup")) }
+                    small id="backup-file" class="hint" hidden {}
+                    button type="button" id="close-restore" { (t("close")) }
                 }
-                label class="check" {
-                    input type="checkbox" id="restore-custom-tools";
-                    (t("restoreCustomTools"))
+                form hidden {
+                    p id="backup-counts" class="hint" role="status" {}
+                    ul id="backup-projects" tabindex="0" aria-label=(t("backupProjects")) {}
+                    label class="check" {
+                        input type="checkbox" id="restore-preferences" checked;
+                        (t("restorePreferences"))
+                    }
+                    label class="check" {
+                        input type="checkbox" id="restore-custom-tools";
+                        (t("restoreCustomTools"))
+                    }
+                    p class="hint" { (t("backupTrustHint")) }
+                    div class="dialog-actions" {
+                        button type="button" id="cancel-restore" { (t("cancel")) }
+                        button type="submit" class="primary" { (title) }
+                    }
                 }
-                p class="hint" { (t("backupTrustHint")) }
-                div class="dialog-actions" {
-                    button type="button" id="cancel-restore" { (t("cancel")) }
-                    button type="submit" class="primary" { (title) }
-                }
-            }
-            p class="dialog-status" role="status" hidden {}
-            template {
-                li class="preview-project" {
-                    strong class="preview-name" {}
-                    small class="preview-path" {}
-                    small class="hint missing-folder" { (t("backupMissingFolder")) }
-                    small class="hint duplicate-project" { (t("backupDuplicate")) }
-                    div class="project-controls" {
-                        button type="button" class="remap" { (t("chooseBackupFolder")) }
-                        label class="check" { input type="checkbox" class="skip"; (t("skipBackupProject")) }
+                p class="dialog-status" role="status" hidden {}
+                template {
+                    li class="preview-project" {
+                        strong class="preview-name" {}
+                        small class="preview-path" {}
+                        small class="hint missing-folder" { (t("backupMissingFolder")) }
+                        small class="hint duplicate-project" { (t("backupDuplicate")) }
+                        div class="project-controls" {
+                            button type="button" class="remap" { (t("chooseBackupFolder")) }
+                            label class="check" { input type="checkbox" class="skip"; (t("skipBackupProject")) }
+                        }
                     }
                 }
             }
-        }
-    };
-    let document = local_views::document(
-        language,
-        title,
-        "./library-dialog.css",
-        "./library-backup.js",
-        content,
-    );
-    let window = local_views::open(app, WINDOW, title, (490., 550.), document)?;
-    let handle = app.clone();
-    window.on_window_event(move |event| {
-        if matches!(event, WindowEvent::Destroyed)
-            && let Ok(mut pending) = handle.state::<PendingBackup>().0.lock()
-        {
-            pending.take();
-        }
-    });
-    window.set_focus().map_err(|error| error.to_string())
+        };
+        let document = local_views::document(
+            language,
+            title,
+            "./library-dialog.css",
+            "./library-backup.js",
+            content,
+        );
+        let window = local_views::open(app, WINDOW, title, (490., 550.), None, document)?;
+        let handle = app.clone();
+        window.on_window_event(move |event| {
+            if matches!(event, WindowEvent::Destroyed)
+                && let Ok(mut pending) = handle.state::<PendingBackup>().0.lock()
+            {
+                pending.take();
+            }
+        });
+        window.set_focus().map_err(|error| error.to_string())
     }
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn preview_library_backup(
     window: WebviewWindow,
@@ -776,6 +779,7 @@ pub async fn preview_library_backup(
     }))
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn choose_library_folder(
     window: WebviewWindow,
@@ -805,6 +809,7 @@ pub async fn choose_library_folder(
         .transpose()
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn restore_library_backup(
     window: WebviewWindow,
@@ -836,6 +841,7 @@ pub async fn restore_library_backup(
     Ok(result)
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub fn close_library_backup(
     window: WebviewWindow,
@@ -848,6 +854,7 @@ pub fn close_library_backup(
     window.destroy().map_err(|error| error.to_string())
 }
 
+#[cfg(target_os = "linux")]
 fn require_restore(window: &WebviewWindow, store: &Store) -> Result<&'static str, String> {
     if window.label() != WINDOW {
         return Err("Only the backup restore window can use this command".into());
